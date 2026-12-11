@@ -119,8 +119,9 @@ recorte andando; Imagens → PDF mostra as páginas.
   - **Corte parado:** arraste o retângulo vermelho na prévia para escolher onde cortar (ou use
     as setas do teclado);
   - **Sem cortar nada:** o vídeo inteiro no meio, com fundo desfocado.
-  - **Zoom (100% a 300%):** aproxima nos dois primeiros jeitos. Dá para usar a rodinha do mouse
-    em cima da prévia.
+  - **Zoom (100% a 400%), como numa foto:** puxe os cantos do retângulo vermelho, ou gire a
+    rodinha (pinça no touchpad) em cima do ponto que quer aproximar. No corte parado, dá para
+    arrastar a imagem da direita para ajustar o enquadramento. Teclas + e − também funcionam.
 - **QR Code:** de um link, de um texto ou da senha do Wi-Fi. Sai em PNG (e SVG, se quiser), na
   pasta Downloads.
 
