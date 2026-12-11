@@ -110,7 +110,9 @@ recorte andando; Imagens → PDF mostra as páginas.
   modo para **Foto** e outro para **Desenho** (ilustração, anime, logo). A IA usa a placa de
   vídeo (quase todas dos últimos anos servem, inclusive as integradas Intel/AMD); se não der,
   o app faz no modo simples e avisa.
-- **Formato do vídeo:** deixa o vídeo em **9:16** (Reels, TikTok, Shorts), **16:9**, **1:1** ou
+- **Formato do vídeo** (também em **Formato**, na parte Baixar da barra lateral): aceita
+  arquivos do PC ou um **link** — cole o link (ou copie e abra a aba, que ele já aparece) e aperte
+  **Baixar e usar**; "Usar os links da aba Links" baixa todos de uma vez. Deixa o vídeo em **9:16** (Reels, TikTok, Shorts), **16:9**, **1:1** ou
   **4:5**, de três jeitos:
   - **Seguir algo:** a "câmera" acompanha, com movimento suave. Você escolhe o quê:
     *Automático* (rostos e o que se mexe), *Rostos*, *O que se mexe* ou *Eu escolho* — pause a
@@ -231,7 +233,7 @@ O SmartScreen pode avisar "aplicativo não reconhecido". Clique em
 - Temas **Escuro**, **Claro** e **Alto contraste**, e texto ajustável (**A− / A+**).
 - Tudo funciona pelo teclado. O item em foco ganha uma borda destacada.
   - **Ctrl+Enter** baixa / executa / converte, **Esc** cancela e **F1** abre a ajuda.
-  - **Ctrl+1 … 8** vai para cada seção; **↑ ↓** anda pela barra lateral.
+  - **Ctrl+1 … 9** vai para cada seção; **↑ ↓** anda pela barra lateral.
 - Funciona com leitores de tela (Narrador, NVDA): os campos têm nome e o andamento é
   anunciado.
 - Respeita a opção do Windows de reduzir animações.

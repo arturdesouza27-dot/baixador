@@ -117,6 +117,6 @@ jobs:
       - name: Publicar em "Releases"
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ github.run_number }}
-          name: Baixador (versão ${{ github.run_number }})
+          tag_name: v0.${{ github.run_number }}
+          name: Baixador 0.${{ github.run_number }} (beta)
           files: saida/Instalar Baixador.exe

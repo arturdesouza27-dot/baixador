@@ -453,6 +453,7 @@
       <div class="grupo-nav" aria-hidden="true">Baixar</div>
       <button class="item" role="tab" id="aba-links" aria-controls="p-links" aria-selected="true"><b>Links</b><small id="r-links">vazio</small></button>
       <button class="item" role="tab" id="aba-trecho" aria-controls="p-trecho" aria-selected="false" tabindex="-1"><b>Trecho</b><small id="r-trecho">vídeo inteiro</small></button>
+      <button class="item" role="tab" id="aba-formato" aria-controls="p-pdf" aria-selected="false" tabindex="-1"><b>Formato</b><small id="r-formato">9:16, 16:9… com prévia</small></button>
       <button class="item" role="tab" id="aba-pasta" aria-controls="p-pasta" aria-selected="false" tabindex="-1"><b>Salvar em</b><small id="r-pasta">Downloads</small></button>
       <button class="item" role="tab" id="aba-hist" aria-controls="p-hist" aria-selected="false" tabindex="-1"><b>Histórico</b><small id="r-hist">o que você baixou</small></button>
       <div class="grupo-nav" aria-hidden="true">Arquivos</div>
@@ -622,6 +623,16 @@
           <div id="pdfVazio" class="vazio">Nenhum arquivo ainda. Sem limite de tamanho ou de páginas.</div>
           <ul class="lista" id="pdfLista" aria-label="Arquivos escolhidos"></ul>
           <p class="dica" id="pdfDicaOrdem" hidden>Use as setas ↑ ↓ para mudar a ordem.</p>
+          <div id="pdfLinkBloco" hidden>
+            <div class="linha" style="margin-top:.9rem">
+              <label for="pdfLink" class="sr">Link do vídeo</label>
+              <input type="text" id="pdfLink" class="cresce" placeholder="Ou cole o link de um vídeo (YouTube, Instagram, TikTok…)" spellcheck="false">
+              <button class="btn" id="pdfLinkColar">Colar</button>
+              <button class="btn" id="pdfLinkBaixar">Baixar e usar</button>
+            </div>
+            <button class="btn" id="pdfLinksDaLista" hidden style="margin-top:.6rem"></button>
+            <p class="dica" id="pdfLinkMsg" role="status" aria-live="polite" style="margin-bottom:0"></p>
+          </div>
         </div>
 
         <div class="bloco" id="pdfCartaoOp">
@@ -1011,7 +1022,7 @@
     <div class="tabela-atalhos">
       <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span><span>Baixar / executar / converter</span>
       <span><kbd>Esc</kbd></span><span>Cancelar / fechar janela</span>
-      <span><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>8</kbd></span><span>Links, Trecho, Salvar em, Histórico, PDF, Converter, Ferramentas, Design</span>
+      <span><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>9</kbd></span><span>Links, Trecho, Formato, Salvar em, Histórico, PDF, Converter, Ferramentas, Design</span>
       <span><kbd>↑</kbd> <kbd>↓</kbd></span><span>Andar pela barra lateral</span>
       <span><kbd>←</kbd> <kbd>→</kbd></span><span>Trocar de ferramenta de PDF</span>
       <span><kbd>Ctrl</kbd>+<kbd>O</kbd></span><span>Escolher pasta / adicionar arquivos</span>
@@ -1054,8 +1065,8 @@ function aplicarZoom(z) {
 }
 
 /* =================================================================== seções (barra lateral) */
-const ABAS = ["links", "trecho", "pasta", "hist", "pdf", "conv", "ferr", "design"];
-const PAINEL = { ferr: "pdf" };          // Ferramentas usa a mesma tela do PDF
+const ABAS = ["links", "trecho", "formato", "pasta", "hist", "pdf", "conv", "ferr", "design"];
+const PAINEL = { ferr: "pdf", formato: "pdf" };          // Ferramentas usa a mesma tela do PDF
 const BAIXAR = ["links", "trecho"];
 function irAba(nome, focar = true) {
   for (const a of ABAS) {
@@ -1064,8 +1075,10 @@ function irAba(nome, focar = true) {
     $("#p-" + (PAINEL[a] || a)).hidden = true;
   }
   $("#p-" + (PAINEL[nome] || nome)).hidden = false;
-  $("#p-pdf").setAttribute("aria-labelledby", "aba-" + (nome === "ferr" ? "ferr" : "pdf"));
+  $("#p-pdf").setAttribute("aria-labelledby", "aba-" + (nome === "ferr" || nome === "formato" ? nome : "pdf"));
   if (nome === "pdf" || nome === "ferr") usarKit(nome);
+  if (nome === "formato") { usarKit("ferr"); abrirFerramenta("f_formato_video"); setTimeout(conferirAreaTransferencia, 100); }
+  $("#pdfVoltar").hidden = nome === "formato";
   if (nome === "hist") carregarHist();
   if (nome === "design") abrirDesign();
   if (BAIXAR.includes(nome)) conferirAreaTransferencia();
@@ -1296,6 +1309,15 @@ function avisarSeLonge(titulo, texto) { if (!document.hasFocus()) api().notifica
 const linksVistos = new Set();
 const LINK_OK = /^https?:\/\/(www\.|m\.|music\.)?(youtube\.com|youtu\.be|open\.spotify\.com|soundcloud\.com|vimeo\.com|tiktok\.com|instagram\.com|x\.com|twitter\.com|facebook\.com|twitch\.tv|dailymotion\.com)\/\S+$/i;
 async function conferirAreaTransferencia() {
+  if (pdf.atual && pdf.atual.link && !pdf.menu && !$("#p-pdf").hidden) {   // Formato do vídeo: põe o link copiado no campo
+    if ($("#pdfLink").value.trim() || lk.ocupado) return;
+    let t = ""; try { t = ((await api().area_transferencia()) || "").trim(); } catch (_) { return; }
+    if (t && !t.includes("\n") && /^https?:\/\//i.test(t) && !linksVistos.has("f:" + t)) {
+      linksVistos.add("f:" + t); $("#pdfLink").value = t;
+      $("#pdfLinkMsg").textContent = "Colei o link que você copiou. Aperte “Baixar e usar”.";
+    }
+    return;
+  }
   if (!BAIXAR.includes(abaAtual())) return;
   let t = ""; try { t = (await api().area_transferencia()) || ""; } catch (_) { return; }
   t = t.trim();
@@ -1337,6 +1359,7 @@ const TIPOS_FERR = { pdf: ["pdf"], imagem: ["imagem"], video: ["video"], midia: 
 async function soltarArquivos(arqs) {
   if (!arqs.length) return;
   let aba = abaAtual();
+  if (aba === "formato") aba = "ferr";
   if (aba === "pdf" || aba === "ferr") {
     if (pdf.menu) {          // no menu: abre a ferramenta que aceita esses arquivos (a última usada, se servir)
       const serve = f => !f.semArquivos && arqs.some(a => TIPOS_FERR[f.arquivo || "pdf"].includes(a.tipo));
@@ -1589,7 +1612,7 @@ const FERRAMENTAS_EXTRA = [
     d: "Aumenta a imagem 2 ou 4 vezes recriando os detalhes com IA (Real-ESRGAN): fotos pequenas, prints e logos ficam nítidos. Usa a placa de vídeo; se o PC não tiver uma compatível, faz no modo simples.",
     campos: [{ id: "escala", tipo: "radio", rotulo: "Aumentar", padrao: "2", opcoes: [["2", "2 vezes", "ex.: 800 → 1600 px"], ["4", "4 vezes", "ex.: 800 → 3200 px"]] },
              { id: "tipo", tipo: "radio", rotulo: "A imagem é", padrao: "foto", opcoes: [["foto", "Foto", "pessoas, paisagens, produtos"], ["desenho", "Desenho", "ilustração, anime, logo"]] }] },
-  { id: "f_formato_video", nome: "Formato do vídeo", titulo: "Mudar o formato do vídeo", arquivo: "video", botao: "Mudar formato",
+  { id: "f_formato_video", nome: "Formato do vídeo", titulo: "Mudar o formato do vídeo", arquivo: "video", botao: "Mudar formato", link: true,
     d: "Transforma um vídeo deitado em vídeo em pé (Reels, TikTok, Shorts) ou o contrário. A câmera pode seguir rostos, o que se mexe ou algo que você marcar; ou o corte fica parado onde você quiser, com zoom.",
     campos: [{ id: "formato", tipo: "radio", rotulo: "Novo formato", padrao: "9:16", largo: true, opcoes: [["9:16", "9:16 em pé", "Reels, TikTok, Shorts"], ["16:9", "16:9 deitado", "YouTube, TV"], ["1:1", "1:1 quadrado", "feed"], ["4:5", "4:5", "feed do Instagram"]] },
              { id: "modo", tipo: "radio", rotulo: "Como encaixar", padrao: "seguir", largo: true, opcoes: [["seguir", "Seguir algo", "a câmera acompanha o que você escolher"], ["centro", "Corte parado", "você escolhe o lugar na prévia"], ["fundo", "Sem cortar nada", "vídeo inteiro com fundo desfocado"]] },
@@ -1730,6 +1753,7 @@ function abrirFerramenta(id) {
   $("#pdfRotArq").textContent = f.min > 1 && !f.arquivo ? "PDFs (2 ou mais)" : rot[0];
   $("#pdfAddTxt").textContent = rot[1];
   $("#pdfBlocoArq").hidden = !!f.semArquivos;
+  $("#pdfLinkBloco").hidden = !f.link; if (f.link) linksDaLista();
   $("#pdfMesmaTxt").textContent = f.semArquivos ? "Salvar na pasta Downloads" : "Salvar na mesma pasta do original";
   $("#pdfExecTxt").textContent = f.botao;
   const campos = f.campos || [];
@@ -2030,6 +2054,7 @@ window.app = {
     else if (e.tipo === "soltar") soltarArquivos(e.arquivos || []);
     else if (e.tipo === "previa_status") (pdf.atual && pdf.atual.id === "f_formato_video" ? pfMsg : pvMsg)(e.texto);
     else if (e.tipo === "atualizacao") atuEvento(e);
+    else if (e.tipo === "link_ferr") lkEvento(e);
     else if (e.tipo === "design_status") { $("#acharStatus").textContent = e.texto; barra($("#acharBarra"), e.pct); }
     else if (e.tipo === "pdf_status") pdfStatus(e.texto, e.pct);
     else if (e.tipo === "pdf_fim") { pdfFim(e); avisarSeLonge(e.ok ? "Pronto" : "Não deu certo", e.ok ? `${(pdf.atual || {}).titulo || "Tarefa"}: ${e.arquivos.length} arquivo(s) criado(s)` : e.erro); }
@@ -2154,21 +2179,21 @@ document.addEventListener("keydown", e => {
   const aberto = document.querySelector("dialog[open]");
   if (ctrl && e.key === "Enter") {
     e.preventDefault();
-    if (aba === "pdf" || aba === "ferr") executarPdf(); else if (aba === "conv") converter();
+    if (aba === "pdf" || aba === "ferr" || aba === "formato") executarPdf(); else if (aba === "conv") converter();
     else if (aba === "design") { if (dz.aba === "achar") acharFonte(); }
     else baixar();
   }
   else if (e.key === "Escape" && !aberto) {
     if (aba === "conv" && conv.ocupado) api().conv_cancelar();
-    else if (aba === "ferr" && pdf.ocupado) api().ferr_cancelar();
+    else if ((aba === "ferr" || aba === "formato") && pdf.ocupado) api().ferr_cancelar();
     else if (aba === "design" && dz.ocupado) api().design_cancelar();
     else if (BAIXAR.includes(aba) && estado.baixando) api().cancelar();
   }
   else if (ctrl && (e.key === "l" || e.key === "L")) { e.preventDefault(); irAba("links", false); $("#links").focus(); }
-  else if (ctrl && /^[1-8]$/.test(e.key)) { e.preventDefault(); irAba(ABAS[+e.key - 1]); }
+  else if (ctrl && /^[1-9]$/.test(e.key)) { e.preventDefault(); irAba(ABAS[+e.key - 1]); }
   else if (ctrl && (e.key === "o" || e.key === "O")) {
     e.preventDefault();
-    if (aba === "pdf" || aba === "ferr") adicionarArquivos(); else if (aba === "conv") $("#convAdd").click(); else escolherPasta();
+    if (aba === "pdf" || aba === "ferr" || aba === "formato") adicionarArquivos(); else if (aba === "conv") $("#convAdd").click(); else escolherPasta();
   }
   else if (ctrl && (e.key === "+" || e.key === "=")) { e.preventDefault(); aplicarZoom(estado.zoom + 10); salvarPrefs(); }
   else if (ctrl && e.key === "-") { e.preventDefault(); aplicarZoom(estado.zoom - 10); salvarPrefs(); }
@@ -2669,7 +2694,7 @@ const atu = { info: null, ocupado: false };
 function atuMostrar(info) {
   atu.info = info;
   const b = $("#btnAtualizar");
-  $("#nomeVersao").textContent = info && info.tem ? `versão ${info.nova} disponível` : (info && info.atual ? `versão ${info.atual}` : "");
+  $("#nomeVersao").textContent = info && info.tem ? `versão 0.${info.nova} disponível` : (info && info.atual ? `versão 0.${info.atual} beta` : "beta");
   b.classList.toggle("nova", !!(info && info.tem));
 }
 async function atuProcurar(silencioso) {
@@ -2679,11 +2704,11 @@ async function atuProcurar(silencioso) {
   if (silencioso) return;
   $("#atuPagina").hidden = !r.pagina;
   if (r.erro) { $("#atuTexto").textContent = r.erro; return; }
-  if (r.dev) $("#atuTexto").textContent = `Esta cópia do Baixador não tem número de versão (foi aberta pelo TESTAR.bat ou montada pelo GERAR_EXE.bat). A versão mais nova é a ${r.nova}: baixe o instalador em “Ver o que mudou”.`;
+  if (r.dev) $("#atuTexto").textContent = `Esta cópia do Baixador não tem número de versão (foi aberta pelo TESTAR.bat ou montada pelo GERAR_EXE.bat). A versão mais nova é a 0.${r.nova}: baixe o instalador em “Ver o que mudou”.`;
   else if (r.tem) {
-    $("#atuTexto").textContent = `Tem versão nova: ${r.nova} (você está na ${r.atual}). ${r.tamanho ? "Download de " + tamanho(r.tamanho) + "." : ""} O Baixador fecha, instala e abre de novo sozinho.`;
+    $("#atuTexto").textContent = `Tem versão nova: 0.${r.nova} (você está na 0.${r.atual}). ${r.tamanho ? "Download de " + tamanho(r.tamanho) + "." : ""} O Baixador fecha, instala e abre de novo sozinho.`;
     $("#atuInstalar").hidden = !r.windows;
-  } else $("#atuTexto").textContent = `Você já está na versão mais nova (${r.atual}).`;
+  } else $("#atuTexto").textContent = `Você já está na versão mais nova (0.${r.atual} beta).`;
 }
 $("#btnAtualizar").onclick = () => { if (!atu.ocupado) atuProcurar(false); $("#dlgAtualizar").showModal(); };
 $("#atuProcurar").onclick = () => { if (!atu.ocupado) atuProcurar(false); };
@@ -2701,6 +2726,45 @@ function atuEvento(e) {
   if (e.fase === "instalando") barra.style.width = "100%";
   if (e.fase === "erro") { atu.ocupado = false; $("#atuProcurar").disabled = false; $("#atuInstalar").hidden = false; $("#atuBarra").hidden = true; }
   if (!$("#dlgAtualizar").open) $("#dlgAtualizar").showModal();
+}
+
+/* =================================================================== link direto no "Formato do vídeo" */
+const lk = { fila: [], ocupado: false };
+function linksDaLista() {
+  const ls = $("#links").value.split("\n").map(l => l.trim()).filter(l => /^https?:\/\//i.test(l) && !/spotify\.com/i.test(l));
+  const b = $("#pdfLinksDaLista");
+  b.hidden = !ls.length || lk.ocupado;
+  b.textContent = ls.length === 1 ? "Usar o link da aba Links" : `Usar os ${ls.length} links da aba Links`;
+  return ls;
+}
+async function lkProximo() {
+  if (lk.ocupado || !lk.fila.length) return;
+  const url = lk.fila.shift();
+  lk.ocupado = true; $("#pdfLinkBaixar").disabled = true; $("#pdfLinksDaLista").hidden = true;
+  const r = await api().baixar_link_ferramenta(url);
+  if (r.erro) { lk.ocupado = false; $("#pdfLinkBaixar").disabled = false; $("#pdfLinkMsg").textContent = "! " + r.erro; lkProximo(); }
+}
+function lkBaixar(urls) {
+  urls = urls.filter(u => u && /^https?:\/\//i.test(u));
+  if (!urls.length) { $("#pdfLinkMsg").textContent = "Cole o link de um vídeo (começando com http)."; $("#pdfLink").focus(); return; }
+  lk.fila.push(...urls); lkProximo();
+}
+$("#pdfLinkBaixar").onclick = () => { const u = $("#pdfLink").value.trim(); lkBaixar([u]); };
+$("#pdfLink").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("#pdfLinkBaixar").click(); } });
+$("#pdfLinkColar").onclick = async () => { const t = ((await api().area_transferencia()) || "").trim(); if (t) $("#pdfLink").value = t.split("\n")[0]; $("#pdfLink").focus(); };
+$("#pdfLinksDaLista").onclick = () => lkBaixar(linksDaLista());
+function lkEvento(e) {
+  const faltam = lk.fila.length ? ` (faltam ${lk.fila.length})` : "";
+  $("#pdfLinkMsg").textContent = e.texto + (e.fase === "baixando" ? faltam : "");
+  if (e.fase === "pronto" || e.fase === "erro") {
+    lk.ocupado = false; $("#pdfLinkBaixar").disabled = false;
+    if (e.fase === "pronto") {
+      $("#pdfLink").value = "";
+      if (pdf.atual && pdf.atual.id === "f_formato_video") pdfAdicionar(e.arquivos);
+      else kitsSalvos.ferr.arquivos.push(...e.arquivos.map(a => ({ ...a, tipoArq: "video" })));
+    }
+    if (lk.fila.length) lkProximo(); else linksDaLista();
+  }
 }
 
 /* =================================================================== DESIGN (em teste) */

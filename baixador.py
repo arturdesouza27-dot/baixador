@@ -29,7 +29,7 @@ import webbrowser
 APP_NOME = "Baixador"
 AUMID = "Baixador.Baixador"   # identidade do app no Windows (avisos e barra de tarefas)
 APP_ID = "Baixador.App.3"
-VERSAO = "3.0"
+VERSAO = "0"          # ainda em teste (beta): as versões saem como 0.12, 0.13…
 
 if os.name == "nt":
     try:
@@ -583,6 +583,7 @@ class Api:
         self._previa_gen = 0
         self._previa_gen_v = 0
         self._previa_gen_f = 0
+        self._baixando_link = False
         self._minis = {}
         self._atualizacao = None
         import conversor
@@ -1293,6 +1294,55 @@ class Api:
         self._minis[chave] = url
         return url
 
+    def baixar_link_ferramenta(self, url):
+        """Baixa um vídeo de um link (YouTube, Instagram, TikTok…) para usar no "Formato do vídeo".
+        Vai para a pasta de downloads escolhida; o andamento chega pelo evento "link_ferr"."""
+        url = (url or "").strip()
+        if not re.match(r"https?://", url, re.I):
+            return {"erro": "Cole o link de um vídeo (começando com http)."}
+        if self._baixando_link:
+            return {"erro": "Já estou baixando um link. Espere terminar."}
+        pasta = self._cfg.get("pasta") or os.path.join(os.path.expanduser("~"), "Downloads")
+        self._baixando_link = True
+
+        def gancho(d):
+            if d.get("status") == "downloading":
+                tot = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
+                pct = d.get("downloaded_bytes", 0) * 100 / tot if tot else None
+                self._emitir("link_ferr", fase="baixando", pct=pct,
+                             texto="Baixando o vídeo… " + (f"{pct:.0f}%" if pct is not None else ""))
+
+        def rodar():
+            opts = {"quiet": True, "no_warnings": True, "noprogress": True, "windowsfilenames": True,
+                    "logger": _LoggerMudo(), "noplaylist": True, "progress_hooks": [gancho],
+                    "js_runtimes": {"deno": {"path": self._deno} if self._deno else {}, "node": {}},
+                    # H.264 (avc1) primeiro: a prévia toca direto, sem cópia leve
+                    "format": ("bv*[height<=1080][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=1080]+ba/"
+                               "b[height<=1080]/bv*+ba/b"),
+                    "merge_output_format": "mp4",
+                    "outtmpl": os.path.join(pasta, "%(title).120B [%(id)s].%(ext)s")}
+            if self._ffmpeg:
+                opts["ffmpeg_location"] = os.path.dirname(self._ffmpeg)
+            try:
+                os.makedirs(pasta, exist_ok=True)
+                self._emitir("link_ferr", fase="baixando", pct=None, texto="Lendo o link…")
+                with yt_dlp.YoutubeDL(opts) as y:
+                    info = y.extract_info(url, download=True)
+                rd = (info or {}).get("requested_downloads") or []
+                arquivo = (rd[-1].get("filepath") if rd else None) or (info or {}).get("filepath") or ""
+                if not arquivo or not os.path.isfile(arquivo):
+                    raise RuntimeError("o arquivo baixado não apareceu na pasta")
+                self._emitir("link_ferr", fase="pronto", texto=f"✓ Baixado: {os.path.basename(arquivo)}",
+                             arquivos=self._infos([arquivo]))
+            except Exception as e:  # noqa: BLE001
+                msg = re.sub(r"\x1b\[[0-9;]*m", "", str(e)).replace("ERROR: ", "")
+                self._emitir("link_ferr", fase="erro", texto=f"Não consegui baixar: {msg[:200]}")
+            finally:
+                self._baixando_link = False
+
+        threading.Thread(target=rodar, daemon=True).start()
+        return {"ok": True}
+
     # ------------------------------------------------------------ atualização automática
     def atualizacao_verificar(self):
         import urllib.error
@@ -1310,7 +1360,7 @@ class Api:
             return {**base, "erro": f"O GitHub respondeu com erro {e.code}. Tente mais tarde."}
         except Exception:  # noqa: BLE001
             return {**base, "erro": "Sem internet, ou o GitHub não respondeu. Tente mais tarde."}
-        m = re.match(r"v?(\d+)$", dados.get("tag_name") or "")
+        m = re.match(r"v?(?:0\.)?(\d+)$", dados.get("tag_name") or "")     # "v0.12" (ou o antigo "v11")
         nova = int(m.group(1)) if m else 0
         exe = next((x for x in dados.get("assets") or [] if (x.get("name") or "").lower().endswith(".exe")), None)
         self._atualizacao = {"nova": nova, "url": exe and exe.get("browser_download_url"),
@@ -1335,7 +1385,7 @@ class Api:
             import urllib.request
             pasta = os.path.join(tempfile.gettempdir(), "baixador_atualizacao")
             os.makedirs(pasta, exist_ok=True)
-            destino = os.path.join(pasta, f"Instalar Baixador v{info['nova']}.exe")
+            destino = os.path.join(pasta, f"Instalar Baixador 0.{info['nova']}.exe")
             try:
                 req = urllib.request.Request(info["url"], headers={"User-Agent": "Baixador"})
                 soma = hashlib.sha256()
@@ -1353,7 +1403,7 @@ class Api:
                             ultimo = time.time()
                             pct = feito * 100 / total if total else None
                             self._emitir("atualizacao", fase="baixando", pct=pct,
-                                         texto=f"Baixando a versão {info['nova']}… " + (f"{pct:.0f}%" if pct is not None else ""))
+                                         texto=f"Baixando a versão 0.{info['nova']}… " + (f"{pct:.0f}%" if pct is not None else ""))
                 if total and feito < total:
                     raise RuntimeError("o download parou no meio")
                 dig = info.get("digest") or ""
