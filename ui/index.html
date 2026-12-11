@@ -352,7 +352,8 @@
   .pf-telas { display: flex; gap: 1.4rem; align-items: flex-start; flex-wrap: wrap; }
   .pf-telas figure { margin: 0; display: grid; gap: .35rem; }
   .pf-telas figcaption { font-size: .84rem; color: var(--suave); font-style: italic; }
-  .pf-telas canvas { display: block; background: #000; border: 1px solid var(--linha); }
+  .pf-telas canvas { display: block; background: #000; border: 1px solid var(--linha); touch-action: none; }
+  .pf-telas canvas.mover { cursor: move; } .pf-telas canvas.marcar { cursor: crosshair; }
   .pf-ctrl { display: flex; gap: .8rem; align-items: center; margin-top: .9rem; flex-wrap: wrap; }
   .pf-ctrl input[type=range] { flex: 1 1 14rem; accent-color: var(--forte); }
   .pf-hora { font-variant-numeric: tabular-nums; color: var(--suave); font-size: .9rem; min-width: 6.5rem; }
@@ -642,6 +643,7 @@
             <span class="pf-hora" id="pfHora">0:00 / 0:00</span>
             <button class="btn" id="pfSom" aria-pressed="false">Som: ligado</button>
           </div>
+          <p class="dica" id="pfDica" style="margin-bottom:0"></p>
           <p class="dica" id="pfMsg" role="status" aria-live="polite"></p>
           <video id="pfVideo" hidden playsinline loop preload="auto"></video>
         </div>
@@ -1586,9 +1588,11 @@ const FERRAMENTAS_EXTRA = [
     campos: [{ id: "escala", tipo: "radio", rotulo: "Aumentar", padrao: "2", opcoes: [["2", "2 vezes", "ex.: 800 → 1600 px"], ["4", "4 vezes", "ex.: 800 → 3200 px"]] },
              { id: "tipo", tipo: "radio", rotulo: "A imagem é", padrao: "foto", opcoes: [["foto", "Foto", "pessoas, paisagens, produtos"], ["desenho", "Desenho", "ilustração, anime, logo"]] }] },
   { id: "f_formato_video", nome: "Formato do vídeo", titulo: "Mudar o formato do vídeo", arquivo: "video", botao: "Mudar formato",
-    d: "Transforma um vídeo deitado em vídeo em pé (Reels, TikTok, Shorts) ou o contrário. Pode só cortar, seguir sozinho o elemento principal (rosto ou o que se mexe) ou manter tudo com um fundo desfocado.",
+    d: "Transforma um vídeo deitado em vídeo em pé (Reels, TikTok, Shorts) ou o contrário. A câmera pode seguir rostos, o que se mexe ou algo que você marcar; ou o corte fica parado onde você quiser, com zoom.",
     campos: [{ id: "formato", tipo: "radio", rotulo: "Novo formato", padrao: "9:16", largo: true, opcoes: [["9:16", "9:16 em pé", "Reels, TikTok, Shorts"], ["16:9", "16:9 deitado", "YouTube, TV"], ["1:1", "1:1 quadrado", "feed"], ["4:5", "4:5", "feed do Instagram"]] },
-             { id: "modo", tipo: "radio", rotulo: "Como encaixar", padrao: "seguir", largo: true, opcoes: [["seguir", "Seguir o elemento principal", "a câmera acompanha rostos e o que se mexe"], ["centro", "Só cortar o meio", "rápido"], ["fundo", "Sem cortar nada", "vídeo inteiro com fundo desfocado"]] },
+             { id: "modo", tipo: "radio", rotulo: "Como encaixar", padrao: "seguir", largo: true, opcoes: [["seguir", "Seguir algo", "a câmera acompanha o que você escolher"], ["centro", "Corte parado", "você escolhe o lugar na prévia"], ["fundo", "Sem cortar nada", "vídeo inteiro com fundo desfocado"]] },
+             { id: "seguir_o", tipo: "radio", rotulo: "O que seguir", padrao: "auto", largo: true, se: ["modo", "seguir"], opcoes: [["auto", "Automático", "rostos e o que se mexe"], ["rosto", "Rostos", "ignora o resto"], ["movimento", "O que se mexe", "carro, bola, animal…"], ["escolher", "Eu escolho", "desenhe uma caixa na prévia"]] },
+             { id: "zoom", tipo: "faixa", rotulo: "Zoom (aproximar)", padrao: 100, min: 100, max: 300, sufixo: "%", se: ["modo", "seguir|centro"] },
              { id: "tamanho", tipo: "select", rotulo: "Tamanho final", padrao: "rede", opcoes: [["rede", "Padrão das redes (Full HD)"], ["original", "Sem aumentar"]], se: ["modo", "seguir|centro"] }] },
   { id: "f_qrcode", nome: "QR Code", titulo: "Criar QR Code", semArquivos: true, botao: "Criar QR Code",
     d: "Crie um QR Code de um link, de um texto ou da senha do Wi-Fi (as visitas só apontam a câmera para entrar na rede).",
@@ -1827,6 +1831,13 @@ async function executarPdf() {
     if (el && el.closest("[hidden]")) continue;
     opcoes[c.id] = valorCampo(c);
     if (c.obrig && !String(opcoes[c.id]).trim()) { pdfStatus(`Preencha: ${c.rotulo}.`); el && el.focus(); return; }
+  }
+  if (f.id === "f_formato_video") {
+    opcoes.ajustes = {};
+    for (const a of pdf.arquivos) { const x = pf.aj[a.caminho]; if (x) opcoes.ajustes[a.caminho] = { pos: x.pos, caixa: x.caixa, t: x.t }; }
+    if (opcoes.seguir_o === "escolher" && pdf.arquivos.some(a => !(pf.aj[a.caminho] || {}).caixa)) {
+      pdfStatus("Em “Eu escolho”, desenhe uma caixa na prévia em cada vídeo (os sem caixa vão no Automático).");
+    }
   }
   if (f.reorg) {
     if (!pdf.pags.length) { pdfStatus("Nenhuma página na lista."); return; }
@@ -2164,12 +2175,13 @@ document.addEventListener("keydown", e => {
 });
 
 /* =================================================================== prévia do "Formato do vídeo" */
-const pf = { caminho: "", leve: false, traj: null, trajChave: "", pedindo: "", raf: 0 };
+const pf = { caminho: "", leve: false, traj: null, trajChave: "", pedindo: "", raf: 0, aj: {}, arrasto: null };
+function pfAj() { return pf.aj[pf.caminho] || (pf.aj[pf.caminho] = { pos: [0.5, 0.5], caixa: null, t: 0 }); }
 const PF_RAZAO = { "9:16": [9, 16], "16:9": [16, 9], "1:1": [1, 1], "4:5": [4, 5] };
 function pfMsg(t) { $("#pfMsg").textContent = t || ""; }
 function pfOpcoes() {
   const f = FERR.f_formato_video, get = id => valorCampo(f.campos.find(c => c.id === id));
-  return { formato: get("formato"), modo: get("modo") };
+  return { formato: get("formato"), modo: get("modo"), seguir: get("seguir_o"), zoom: (get("zoom") || 100) / 100 };
 }
 const pfVisivel = () => pdf.atual && pdf.atual.id === "f_formato_video" && !pdf.menu && !$("#p-pdf").hidden && !$("#pfBloco").hidden;
 async function atualizarPreviaFormato() {
@@ -2207,20 +2219,35 @@ $("#pfVideo").addEventListener("loadeddata", () => {
   pfDesenhar();
 });
 async function pfTrajetoria() {
-  const { formato, modo } = pfOpcoes();
+  const { formato, modo, seguir, zoom } = pfOpcoes();
+  pfDicaModo();
   if (modo !== "seguir" || !pf.caminho) return;
-  const chave = pf.caminho + "|" + formato;
+  const aj = pfAj();
+  if (seguir === "escolher" && !aj.caixa) { pf.traj = null; pf.trajChave = ""; return; }
+  const ajustes = { seguir_o: seguir, zoom, caixa: seguir === "escolher" ? aj.caixa : null, t: aj.t };
+  const chave = pf.caminho + "|" + formato + "|" + JSON.stringify(ajustes);
   if (pf.trajChave === chave && (pf.traj || pf.pedindo === chave)) return;
   pf.traj = null; pf.trajChave = chave; pf.pedindo = chave;
-  pfMsg("Calculando para onde a câmera vai… (enquanto isso, a prévia mostra o meio)");
-  const r = await api().previa_trajetoria(pf.caminho, formato);
+  pfMsg(seguir === "escolher" ? "Seguindo o que você marcou… (alguns segundos)" : "Calculando para onde a câmera vai… (enquanto isso, a prévia mostra o meio)");
+  const r = await api().previa_trajetoria(pf.caminho, formato, ajustes);
   if (pf.pedindo === chave) pf.pedindo = "";
   if (pf.trajChave !== chave) return;
   if (r.cancelado) { pf.trajChave = ""; return; }
   if (r.erro) { pfMsg("! " + r.erro); return; }
-  pf.traj = r; pfMsg("✓ Pronto: aperte Tocar para ver a câmera seguindo o elemento principal.");
+  pf.traj = r; pfMsg(seguir === "escolher" ? "✓ Pronto: aperte Tocar para ver a câmera seguindo o que você marcou." : "✓ Pronto: aperte Tocar para ver a câmera seguindo o elemento principal.");
 }
-function pfRecorte(W, H, formato) { const [rw, rh] = PF_RAZAO[formato]; return W / H > rw / rh ? [H * rw / rh, H] : [W, W * rh / rw]; }
+function pfDicaModo() {
+  const { modo, seguir } = pfOpcoes(), c = $("#pfOrig");
+  c.classList.toggle("mover", modo === "centro"); c.classList.toggle("marcar", modo === "seguir" && seguir === "escolher");
+  $("#pfDica").textContent = modo === "centro" ? "Arraste o retângulo vermelho (no vídeo da esquerda) para escolher onde cortar. A rodinha do mouse dá zoom."
+    : modo === "seguir" && seguir === "escolher" ? (pfAj().caixa ? "Para trocar, pause onde quiser e desenhe outra caixa no vídeo da esquerda. A rodinha do mouse dá zoom."
+      : "Pause no momento em que aparece o que você quer seguir e desenhe uma caixa em volta dele no vídeo da esquerda.")
+    : modo === "seguir" ? "A rodinha do mouse em cima da prévia dá zoom." : "";
+}
+function pfRecorte(W, H, formato, zoom = 1) {
+  const [rw, rh] = PF_RAZAO[formato], [cw, ch] = W / H > rw / rh ? [H * rw / rh, H] : [W, W * rh / rw];
+  return [cw / zoom, ch / zoom];
+}
 function pfCanto(t, W, H, cw, ch) {
   let x = 0.5, y = 0.5;
   const tr = pf.traj;
@@ -2237,15 +2264,17 @@ function pfTamanho(cv, w, h) {
 function pfDesenhar() {
   const v = $("#pfVideo"), W = v.videoWidth, H = v.videoHeight;
   if (!W || !H || $("#pfBloco").hidden) return;
-  const { formato, modo } = pfOpcoes(), [rw, rh] = PF_RAZAO[formato], dpr = window.devicePixelRatio || 1;
+  const { formato, modo, seguir, zoom } = pfOpcoes(), [rw, rh] = PF_RAZAO[formato], dpr = window.devicePixelRatio || 1;
   const largura = $("#pfTelas").clientWidth - 24, alt = Math.min(window.innerHeight * 0.42, 340);
   let ow = alt * W / H, resw = alt * rw / rh, h = alt;
   const k = Math.min(1, largura / (ow + resw)); ow *= k; resw *= k; h *= k;
   if (k < 0.55) { ow = largura; h = ow * H / W; resw = h * rw / rh; }      // janela estreita: um embaixo do outro
   pfTamanho($("#pfOrig"), ow, h); pfTamanho($("#pfRes"), resw, h);
   $("#pfRotOrig").textContent = pf.tam ? `${pf.tam[0]} × ${pf.tam[1]}` : `${W} × ${H}`; $("#pfRotRes").textContent = formato;
-  const [cw, ch] = pfRecorte(W, H, formato);
-  const [x0, y0] = modo === "seguir" ? pfCanto(v.currentTime, W, H, cw, ch) : [(W - cw) / 2, (H - ch) / 2];
+  const [cw, ch] = pfRecorte(W, H, formato, modo === "fundo" ? 1 : zoom), aj = pfAj();
+  const [x0, y0] = modo === "seguir" ? pfCanto(v.currentTime, W, H, cw, ch)
+    : [Math.max(0, Math.min(W - cw, aj.pos[0] * W - cw / 2)), Math.max(0, Math.min(H - ch, aj.pos[1] * H - ch / 2))];
+  pf.geo = { W, H, cw, ch, x0, y0 };
   const o = $("#pfOrig").getContext("2d"), OW = $("#pfOrig").width, OH = $("#pfOrig").height, s = OW / W;
   o.drawImage(v, 0, 0, OW, OH);
   if (modo !== "fundo") {
@@ -2253,6 +2282,13 @@ function pfDesenhar() {
     o.fillRect(0, 0, OW, y0 * s); o.fillRect(0, (y0 + ch) * s, OW, OH - (y0 + ch) * s);
     o.fillRect(0, y0 * s, x0 * s, ch * s); o.fillRect((x0 + cw) * s, y0 * s, OW - (x0 + cw) * s, ch * s);
     o.strokeStyle = "#ff3b30"; o.lineWidth = 2 * dpr; o.strokeRect(x0 * s + dpr, y0 * s + dpr, cw * s - 2 * dpr, ch * s - 2 * dpr);
+  }
+  // caixa do que seguir (desenhando agora, ou a marcada quando o vídeo está perto daquele momento)
+  const cx = pf.arrasto && pf.arrasto.tipo === "caixa" ? pf.arrasto.caixa
+    : (modo === "seguir" && seguir === "escolher" && aj.caixa && (!pf.traj || Math.abs(v.currentTime - aj.t) < 0.4) ? aj.caixa : null);
+  if (cx) {
+    o.save(); o.setLineDash([6 * dpr, 4 * dpr]); o.strokeStyle = "#ffd60a"; o.lineWidth = 2 * dpr;
+    o.strokeRect(cx[0] * OW, cx[1] * OH, (cx[2] - cx[0]) * OW, (cx[3] - cx[1]) * OH); o.restore();
   }
   const r = $("#pfRes").getContext("2d"), RW = $("#pfRes").width, RH = $("#pfRes").height;
   if (modo === "fundo") {
@@ -2288,6 +2324,54 @@ $("#pfSom").onclick = () => {
   const v = $("#pfVideo"); v.muted = !v.muted;
   $("#pfSom").textContent = v.muted ? "Som: desligado" : "Som: ligado"; $("#pfSom").setAttribute("aria-pressed", v.muted);
 };
+// mouse na prévia: arrastar o corte parado, desenhar a caixa do que seguir, rodinha = zoom
+function pfPonto(e) { const r = $("#pfOrig").getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; }
+$("#pfOrig").addEventListener("pointerdown", e => {
+  const { modo, seguir } = pfOpcoes(), g = pf.geo; if (!g) return;
+  const [px, py] = pfPonto(e);
+  if (modo === "centro") {
+    const aj = pfAj(), dentro = px * g.W >= g.x0 && px * g.W <= g.x0 + g.cw && py * g.H >= g.y0 && py * g.H <= g.y0 + g.ch;
+    if (!dentro) aj.pos = [px, py];                              // clicou fora: o corte pula para lá
+    const c = [(g.x0 + g.cw / 2) / g.W, (g.y0 + g.ch / 2) / g.H];
+    pf.arrasto = { tipo: "mover", dx: dentro ? px - c[0] : 0, dy: dentro ? py - c[1] : 0 };
+  } else if (modo === "seguir" && seguir === "escolher") {
+    $("#pfVideo").pause(); $("#pfPlay").textContent = "▶ Tocar";
+    pf.arrasto = { tipo: "caixa", ini: [px, py], caixa: [px, py, px, py] };
+  } else return;
+  $("#pfOrig").setPointerCapture(e.pointerId); e.preventDefault(); pfDesenhar();
+});
+$("#pfOrig").addEventListener("pointermove", e => {
+  const a = pf.arrasto; if (!a) return;
+  const [px, py] = pfPonto(e);
+  if (a.tipo === "mover") pfAj().pos = [Math.min(1, Math.max(0, px - a.dx)), Math.min(1, Math.max(0, py - a.dy))];
+  else a.caixa = [Math.min(a.ini[0], px), Math.min(a.ini[1], py), Math.max(a.ini[0], px), Math.max(a.ini[1], py)];
+  pfDesenhar();
+});
+$("#pfOrig").addEventListener("pointerup", () => {
+  const a = pf.arrasto; pf.arrasto = null; if (!a) return;
+  if (a.tipo === "mover") {                                      // guarda onde o corte realmente ficou
+    const g = pf.geo; if (g) pfAj().pos = [(g.x0 + g.cw / 2) / g.W, (g.y0 + g.ch / 2) / g.H];
+    pfMsg("✓ Corte posicionado. É assim que o vídeo vai ficar.");
+  } else if (a.caixa[2] - a.caixa[0] > 0.015 && a.caixa[3] - a.caixa[1] > 0.015) {
+    const aj = pfAj(); aj.caixa = a.caixa; aj.t = $("#pfVideo").currentTime;
+    pfTrajetoria();
+  } else pfMsg("A caixa ficou pequena demais: arraste em volta do que quer seguir.");
+  pfDicaModo(); pfDesenhar();
+});
+$("#pfOrig").addEventListener("keydown", e => {       // teclado: setas movem o corte parado
+  if (pfOpcoes().modo !== "centro") return;
+  const d = { ArrowLeft: [-.02, 0], ArrowRight: [.02, 0], ArrowUp: [0, -.02], ArrowDown: [0, .02] }[e.key]; if (!d) return;
+  e.preventDefault(); const aj = pfAj(), g = pf.geo;
+  if (g) aj.pos = [(g.x0 + g.cw / 2) / g.W, (g.y0 + g.ch / 2) / g.H];
+  aj.pos = [Math.min(1, Math.max(0, aj.pos[0] + d[0])), Math.min(1, Math.max(0, aj.pos[1] + d[1]))]; pfDesenhar();
+});
+$("#pfOrig").tabIndex = 0;
+["#pfOrig", "#pfRes"].forEach(q => $(q).addEventListener("wheel", e => {
+  const z = $("#op_zoom"); if (!z || z.closest("[hidden]")) return;
+  e.preventDefault();
+  z.value = Math.min(300, Math.max(100, +z.value + (e.deltaY < 0 ? 10 : -10)));
+  z.dispatchEvent(new Event("input", { bubbles: true })); z.dispatchEvent(new Event("change", { bubbles: true }));
+}, { passive: false }));
 $("#pdfOpcoes").addEventListener("change", () => {
   if (!pdf.atual || pdf.atual.id !== "f_formato_video") return;
   if (pfOpcoes().modo === "seguir") pfTrajetoria(); else if (!pf.pedindo && $("#pfMsg").textContent.startsWith("✓")) pfMsg("");

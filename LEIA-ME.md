@@ -112,11 +112,15 @@ recorte andando; Imagens → PDF mostra as páginas.
   o app faz no modo simples e avisa.
 - **Formato do vídeo:** deixa o vídeo em **9:16** (Reels, TikTok, Shorts), **16:9**, **1:1** ou
   **4:5**, de três jeitos:
-  - **Seguir o elemento principal:** a "câmera" acompanha sozinha os rostos e, se não houver
-    rosto, o que se mexe e mais chama a atenção; o movimento é suave e muda de lugar na hora a
-    cada troca de cena;
-  - **Só cortar o meio:** rápido;
+  - **Seguir algo:** a "câmera" acompanha, com movimento suave. Você escolhe o quê:
+    *Automático* (rostos e o que se mexe), *Rostos*, *O que se mexe* ou *Eu escolho* — pause a
+    prévia no momento certo e desenhe uma caixa em volta do que quer seguir (uma pessoa, um
+    carro, um objeto): o app acompanha aquilo e, se perder de vista, procura de novo;
+  - **Corte parado:** arraste o retângulo vermelho na prévia para escolher onde cortar (ou use
+    as setas do teclado);
   - **Sem cortar nada:** o vídeo inteiro no meio, com fundo desfocado.
+  - **Zoom (100% a 300%):** aproxima nos dois primeiros jeitos. Dá para usar a rodinha do mouse
+    em cima da prévia.
 - **QR Code:** de um link, de um texto ou da senha do Wi-Fi. Sai em PNG (e SVG, se quiser), na
   pasta Downloads.
 

@@ -69,12 +69,42 @@ def info_video(caminho):
     return {"w": w, "h": h, "fps": round(fps, 3), "dur": _duracao(info), "audio": audio}
 
 
-def tamanho_recorte(w, h, formato):
+def tamanho_recorte(w, h, formato, zoom=1.0):
+    """Tamanho do pedaço cortado. zoom > 1 corta um pedaço menor (aproxima)."""
     rw, rh = FORMATOS[formato]
     w2, h2 = w - w % 2, h - h % 2
     if w / h > rw / rh:                    # sobra dos lados: corta na largura
-        return min(w2, _par(h * rw / rh)), h2
-    return w2, min(h2, _par(w * rh / rw))
+        cw, ch = min(w2, _par(h * rw / rh)), h2
+    else:
+        cw, ch = w2, min(h2, _par(w * rh / rw))
+    zoom = min(4.0, max(1.0, float(zoom or 1)))
+    if zoom > 1.001:
+        cw, ch = max(16, _par(cw / zoom)), max(16, _par(ch / zoom))
+    return cw, ch
+
+
+def _num(v, padrao, lo, hi):
+    try:
+        return min(hi, max(lo, float(v)))
+    except (TypeError, ValueError):
+        return padrao
+
+
+def ajustes_limpos(aj):
+    """Ajustes vindos da tela: o que seguir, zoom, posição fixa e a caixa desenhada na prévia."""
+    aj = aj or {}
+    r = {"seguir_o": aj.get("seguir_o") if aj.get("seguir_o") in ("auto", "rosto", "movimento", "escolher") else "auto",
+         "zoom": _num(aj.get("zoom"), 1.0, 1.0, 4.0),
+         "pos": (_num((aj.get("pos") or [0.5, 0.5])[0], 0.5, 0, 1), _num((aj.get("pos") or [0.5, 0.5])[1], 0.5, 0, 1)),
+         "caixa": None, "t": _num(aj.get("t"), 0.0, 0, 1e7)}
+    c = aj.get("caixa")
+    if isinstance(c, (list, tuple)) and len(c) == 4:
+        x0, y0, x1, y1 = (_num(v, 0, 0, 1) for v in c)
+        if x1 - x0 > 0.01 and y1 - y0 > 0.01:
+            r["caixa"] = (x0, y0, x1, y1)
+    if r["seguir_o"] == "escolher" and not r["caixa"]:
+        r["seguir_o"] = "auto"
+    return r
 
 
 # ======================================================================= análise
@@ -153,14 +183,17 @@ def _ler_canos(proc, tamanho, cancelado):
         yield dados
 
 
-def analisar(caminho, vid, formato, progresso, cancelado, peso=40.0):
+def analisar(caminho, vid, formato, progresso, cancelado, peso=40.0, aj=None):
     """Devolve, para cada quadro, o centro (x, y) do recorte em pixels do vídeo original."""
     import cv2
     import numpy as np
+    aj = ajustes_limpos(aj)
     W, H, fps = vid["w"], vid["h"], vid["fps"]
     esc = LADO_ANALISE / max(W, H)
     aw, ah = _par(W * esc), _par(H * esc)
-    cw, ch = tamanho_recorte(W, H, formato)
+    cw, ch = tamanho_recorte(W, H, formato, aj["zoom"])
+    if aj["seguir_o"] == "escolher":
+        return _analisar_escolhido(np, cv2, caminho, vid, aj, esc, aw, ah, cw, ch, progresso, cancelado, peso)
     ffmpeg = _bin("ffmpeg")
     cmd = [ffmpeg, "-hide_banner", "-nostdin", "-loglevel", "error", "-i", caminho, "-an", "-sn",
            "-vf", f"fps={fps},scale={aw}:{ah}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
@@ -186,7 +219,7 @@ def analisar(caminho, vid, formato, progresso, cancelado, peso=40.0):
                 cinza_ant, ultimo = None, None
             if corte or i % passo == 0:
                 cinza = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-                alvo = _alvo(np, cv2, det, img, cinza, cinza_ant, ultimo, cw * esc, ch * esc)
+                alvo = _alvo(np, cv2, det, img, cinza, cinza_ant, ultimo, cw * esc, ch * esc, aj["seguir_o"])
                 if alvo:
                     alvos.append((i, *alvo))
                     ultimo = alvo
@@ -207,16 +240,19 @@ def analisar(caminho, vid, formato, progresso, cancelado, peso=40.0):
 _cache_traj = {}
 
 
-def trajetoria(caminho, vid, formato, progresso, cancelado, peso=40.0):
+def trajetoria(caminho, vid, formato, progresso, cancelado, peso=40.0, aj=None):
     """analisar() com memória: a prévia e o "Mudar formato" usam a mesma análise."""
+    a = ajustes_limpos(aj)
     try:
         st = os.stat(caminho)
-        chave = (os.path.abspath(caminho), st.st_mtime, st.st_size, formato)
+        chave = (os.path.abspath(caminho), st.st_mtime, st.st_size, formato, a["seguir_o"], round(a["zoom"], 2),
+                 tuple(round(v, 3) for v in a["caixa"]) if a["caixa"] and a["seguir_o"] == "escolher" else None,
+                 round(a["t"], 2) if a["seguir_o"] == "escolher" else None)
     except OSError:
         chave = None
     if chave and chave in _cache_traj:
         return _cache_traj[chave]
-    r = analisar(caminho, vid, formato, progresso, cancelado, peso)
+    r = analisar(caminho, vid, formato, progresso, cancelado, peso, aj)
     if chave:
         if len(_cache_traj) > 8:
             _cache_traj.pop(next(iter(_cache_traj)))
@@ -224,10 +260,10 @@ def trajetoria(caminho, vid, formato, progresso, cancelado, peso=40.0):
     return r
 
 
-def _alvo(np, cv2, det, img, cinza, cinza_ant, ultimo, cw, ch):
+def _alvo(np, cv2, det, img, cinza, cinza_ant, ultimo, cw, ch, seguir_o="auto"):
     ah, aw = cinza.shape
     min_lado = min(aw, ah) * 0.035
-    rostos = [r for r in det.rostos(img, cinza) if r[2] >= min_lado and r[4] >= 0.6]
+    rostos = [] if seguir_o == "movimento" else [r for r in det.rostos(img, cinza) if r[2] >= min_lado and r[4] >= 0.6]
     if rostos:
         def nota(r):
             area = r[2] * r[3] * r[4]
@@ -252,6 +288,8 @@ def _alvo(np, cv2, det, img, cinza, cinza_ant, ultimo, cw, ch):
         y1 = max(g[1] + g[3] for g in grupo)
         # o rosto fica um pouco acima do meio (como um fotógrafo enquadraria)
         return ((x0 + x1) / 2, (y0 + y1) / 2 + ch * 0.12, 1.0)
+    if seguir_o == "rosto":
+        return None                         # só rostos: sem rosto, a câmera fica onde estava
     sal = _saliencia(np, cv2, cinza)
     # leve preferência pelo centro: o elemento principal raramente está colado na borda
     ys, xs = np.indices(sal.shape)
@@ -263,10 +301,106 @@ def _alvo(np, cv2, det, img, cinza, cinza_ant, ultimo, cw, ch):
         ativo = (mov > 12).mean()
         if 0.003 < ativo < 0.35:            # algo se mexe (e não é a câmera toda andando)
             mov /= mov.max() + 1e-9
-            mapa = 0.4 * mapa + 0.6 * mov
+            mapa = (0.15 * mapa + 0.85 * mov) if seguir_o == "movimento" else (0.4 * mapa + 0.6 * mov)
             conf = 0.6
     c = _centro_de_massa(np, mapa)
     return (c[0], c[1], conf) if c else None
+
+
+def _analisar_escolhido(np, cv2, caminho, vid, aj, esc, aw, ah, cw, ch, progresso, cancelado, peso):
+    """Segue o que a pessoa marcou na prévia (uma caixa num momento do vídeo).
+    Antes desse momento a câmera fica parada no lugar marcado; depois, um rastreador (MIL, do
+    OpenCV) acompanha. Se ele se perde (troca de cena, algo passa na frente), procura de novo pela
+    aparência guardada e, enquanto não acha, a câmera espera parada."""
+    W, H, fps = vid["w"], vid["h"], vid["fps"]
+    x0, y0, x1, y1 = aj["caixa"]
+    caixa = [x0 * aw, y0 * ah, max(8.0, (x1 - x0) * aw), max(8.0, (y1 - y0) * ah)]
+    q_ini = int(aj["t"] * fps)
+    ffmpeg = _bin("ffmpeg")
+    cmd = [ffmpeg, "-hide_banner", "-nostdin", "-loglevel", "error", "-i", caminho, "-an", "-sn",
+           "-vf", f"fps={fps},scale={aw}:{ah}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=SEM_JANELA,
+                         bufsize=aw * ah * 3 * 4)
+    total = max(1, int(vid["dur"] * fps))
+    passo = max(1, int(round(fps / 15)))       # ~15 vezes por segundo basta
+    alvos = []
+    rastreador, modelo, perdido = None, None, 0
+    i = 0
+
+    def centro(b):
+        return b[0] + b[2] / 2, b[1] + b[3] / 2
+
+    def procurar(img):
+        """Acha o modelo guardado na imagem (correlação). Devolve a caixa ou None."""
+        if modelo is None:
+            return None
+        mh, mw = modelo.shape[:2]
+        if mh >= ah or mw >= aw:
+            return None
+        r = cv2.matchTemplate(img, modelo, cv2.TM_CCOEFF_NORMED)
+        _, val, _, pos = cv2.minMaxLoc(r)
+        return [float(pos[0]), float(pos[1]), float(mw), float(mh)] if val > 0.55 else None
+
+    def novo(img, b):
+        t = cv2.TrackerMIL_create()
+        t.init(img, tuple(int(round(v)) for v in b))
+        return t
+    try:
+        for dados in _ler_canos(p, aw * ah * 3, cancelado):
+            if i < q_ini:
+                i += 1
+                if i % 30 == 0:
+                    progresso("Indo até o ponto marcado…", min(99.0, i * 100 / total) * peso / 100)
+                continue
+            if (i - q_ini) % passo:
+                i += 1
+                continue
+            img = np.frombuffer(dados, np.uint8).reshape(ah, aw, 3).copy()
+            if rastreador is None and modelo is None:          # primeiro quadro: o que foi marcado
+                bx = [int(round(v)) for v in caixa]
+                bx[2] = min(bx[2], aw - bx[0])
+                bx[3] = min(bx[3], ah - bx[1])
+                modelo = img[bx[1]:bx[1] + bx[3], bx[0]:bx[0] + bx[2]].copy()
+                rastreador = novo(img, bx)
+                alvos.append((i, *centro(bx), 1.0))
+            else:
+                ok, b = rastreador.update(img) if rastreador is not None else (False, None)
+                if ok and b[2] > 2 and b[3] > 2:
+                    # confere de vez em quando se ainda é a mesma coisa
+                    if (i - q_ini) % int(fps) < passo and modelo is not None:
+                        x, y, w, h = (int(round(v)) for v in b)
+                        pedaco = img[max(0, y):y + h, max(0, x):x + w]
+                        if pedaco.shape[0] > 4 and pedaco.shape[1] > 4:
+                            pedaco = cv2.resize(pedaco, (modelo.shape[1], modelo.shape[0]))
+                            sim = float(cv2.matchTemplate(pedaco, modelo, cv2.TM_CCOEFF_NORMED)[0][0])
+                            if sim < 0.15:
+                                ok = False
+                if ok:
+                    alvos.append((i, *centro(b), 1.0))
+                    perdido = 0
+                else:
+                    perdido += 1
+                    achado = procurar(img) if perdido % 3 == 1 else None
+                    if achado:
+                        rastreador = novo(img, achado)
+                        alvos.append((i, *centro(achado), 1.0))
+                        perdido = 0
+                    else:
+                        rastreador = None
+            i += 1
+            if i % 15 == 0:
+                pct = min(99.0, i * 100 / total)
+                progresso(f"Seguindo o que você marcou… {pct:.0f}%", pct * peso / 100)
+    finally:
+        if p.poll() is None:
+            p.kill()
+        p.wait()
+    if i == 0:
+        raise ErroConversao("Não consegui ler as imagens do vídeo.")
+    cx0, cy0 = centro(caixa)
+    if q_ini > 0:                       # antes do ponto marcado: parado no lugar marcado
+        alvos = [(0, cx0, cy0, 1.0), (max(0, q_ini - 1), cx0, cy0, 1.0)] + alvos
+    return _trajetoria(np, alvos, [0], i, esc, W, H, cw, ch, fps, parar=False)
 
 
 def _suavizar(np, v, janela):
@@ -285,7 +419,7 @@ def _mediana(np, v, n=5):
     return np.array([np.median(pad[i:i + n]) for i in range(len(v))])
 
 
-def _trajetoria(np, alvos, cortes, nquadros, esc, W, H, cw, ch, fps):
+def _trajetoria(np, alvos, cortes, nquadros, esc, W, H, cw, ch, fps, parar=True):
     cx = np.full(nquadros, W / 2.0)
     cy = np.full(nquadros, H / 2.0)
     limites = cortes + [nquadros]
@@ -303,7 +437,7 @@ def _trajetoria(np, alvos, cortes, nquadros, esc, W, H, cw, ch, fps):
             meio = rec / 2
             v = np.clip(v, meio, total - meio)
             # se o elemento quase não sai do lugar, a câmera fica parada (fica mais bonito)
-            if np.percentile(v, 95) - np.percentile(v, 5) < total * 0.07:
+            if parar and np.percentile(v, 95) - np.percentile(v, 5) < total * 0.07:
                 saida[ini:fim] = float(np.median(v))
                 continue
             quadros = np.arange(ini, fim)
@@ -324,10 +458,10 @@ def _args_audio(vid):
     return ["-c:a", "aac", "-b:a", "192k"]
 
 
-def _gravar_seguindo(caminho, saida, vid, formato, tam_saida, cx, cy, progresso, cancelado, base_pct=40.0):
+def _gravar_seguindo(caminho, saida, vid, formato, tam_saida, cx, cy, progresso, cancelado, base_pct=40.0, zoom=1.0):
     import numpy as np
     W, H, fps = vid["w"], vid["h"], vid["fps"]
-    cw, ch = tamanho_recorte(W, H, formato)
+    cw, ch = tamanho_recorte(W, H, formato, zoom)
     ow, oh = tam_saida
     ffmpeg = _bin("ffmpeg")
     ler = subprocess.Popen([ffmpeg, "-hide_banner", "-nostdin", "-loglevel", "error", "-i", caminho, "-an", "-sn",
@@ -390,23 +524,24 @@ def _gravar_seguindo(caminho, saida, vid, formato, tam_saida, cx, cy, progresso,
         raise ErroConversao("O ffmpeg não conseguiu montar o vídeo: " + (msg[-1] if msg else "erro desconhecido"))
 
 
-def reenquadrar_um(caminho, formato, modo, tamanho, destino, progresso, cancelado, rotulo=""):
+def reenquadrar_um(caminho, formato, modo, tamanho, destino, progresso, cancelado, rotulo="", aj=None):
     if formato not in FORMATOS:
         formato = "9:16"
+    aj = ajustes_limpos(aj)
     vid = info_video(caminho)
     W, H = vid["w"], vid["h"]
     if not W or not H:
         raise ErroConversao(f"Não consegui ler as medidas de “{os.path.basename(caminho)}”.")
-    cw, ch = tamanho_recorte(W, H, formato)
+    cw, ch = tamanho_recorte(W, H, formato, aj["zoom"])
     if tamanho == "original" and modo != "fundo":
-        ow, oh = cw, ch
+        ow, oh = tamanho_recorte(W, H, formato)
     else:
         ow, oh = TAMANHO_REDE[formato]
     nome = formato.replace(":", "x")
     saida = nome_livre(_pasta(destino, caminho), f"{_base(caminho)} ({nome})", ".mp4")
     rot = (rotulo + " ") if rotulo else ""
 
-    if abs(W / H - FORMATOS[formato][0] / FORMATOS[formato][1]) < 0.01:
+    if abs(W / H - FORMATOS[formato][0] / FORMATOS[formato][1]) < 0.01 and aj["zoom"] <= 1.001:
         modo = "centro"                    # já está no formato: só ajusta o tamanho
     if modo == "fundo":
         filtro = (f"[0:v]split=2[a][b];"
@@ -421,7 +556,10 @@ def reenquadrar_um(caminho, formato, modo, tamanho, destino, progresso, cancelad
         _rodar_ffmpeg(args, vid["dur"], progresso, cancelado, f"{rot}Montando o vídeo…")
         return saida
     if modo == "centro":
-        filtro = (f"crop={cw}:{ch}:(iw-{cw})/2:(ih-{ch})/2,scale={ow}:{oh}:flags=lanczos,"
+        px, py = aj["pos"]                 # onde a pessoa pôs o recorte (centro, de 0 a 1)
+        x0 = int(min(max(0, px * W - cw / 2), W - cw)) // 2 * 2
+        y0 = int(min(max(0, py * H - ch / 2), H - ch)) // 2 * 2
+        filtro = (f"crop={cw}:{ch}:{x0}:{y0},scale={ow}:{oh}:flags=lanczos,"
                   "setsar=1,format=yuv420p")
         args = ["-i", caminho, "-map", "0:v:0", "-map", "0:a:0?", "-vf", filtro,
                 "-c:v", "libx264", "-preset", "medium", "-crf", "19", *_args_audio(vid),
@@ -436,9 +574,9 @@ def reenquadrar_um(caminho, formato, modo, tamanho, destino, progresso, cancelad
     except ImportError as e:
         raise ErroConversao("Falta o componente de visão (OpenCV). Rode o GERAR_EXE.bat de novo.") from e
     try:
-        cx, cy = trajetoria(caminho, vid, formato, lambda t, p: progresso(rot + t, p), cancelado)
+        cx, cy = trajetoria(caminho, vid, formato, lambda t, p: progresso(rot + t, p), cancelado, aj=aj)
         _gravar_seguindo(caminho, saida, vid, formato, (ow, oh), cx, cy,
-                         lambda t, p: progresso(rot + t, p), cancelado)
+                         lambda t, p: progresso(rot + t, p), cancelado, zoom=aj["zoom"])
     except Cancelado:
         raise ErroConversao("Cancelado.") from None
     return saida
@@ -448,8 +586,10 @@ def reenquadrar(arquivos, op, destino, progresso, cancelado):
     formato = op.get("formato") or "9:16"
     modo = op.get("modo") or "seguir"
     tamanho = op.get("tamanho") or "rede"
+    por_arquivo = op.get("ajustes") or {}
     criados = []
     for n, a in enumerate(arquivos, 1):
         rotulo = f"[{n}/{len(arquivos)}]" if len(arquivos) > 1 else ""
-        criados.append(reenquadrar_um(a, formato, modo, tamanho, destino, progresso, cancelado, rotulo))
+        aj = {"seguir_o": op.get("seguir_o"), "zoom": (op.get("zoom") or 100) / 100, **(por_arquivo.get(a) or {})}
+        criados.append(reenquadrar_um(a, formato, modo, tamanho, destino, progresso, cancelado, rotulo, aj))
     return criados

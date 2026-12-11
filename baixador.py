@@ -1189,7 +1189,7 @@ class Api:
                 return {"erro": "Não consegui preparar a prévia: " + str(e)[:150]}
         return {"url": self._servidor.url(saida), **info}
 
-    def previa_trajetoria(self, caminho, formato):
+    def previa_trajetoria(self, caminho, formato, ajustes=None):
         """Para onde a "câmera" vai em cada momento (modo Seguir), em frações de 0 a 1."""
         import reenquadrar
         self._previa_gen += 1
@@ -1203,7 +1203,8 @@ class Api:
                     ultimo[0] = time.time()
                     self._emitir("previa_status", texto="Calculando para onde a câmera vai… " +
                                  (f"{pct * 2.5:.0f}%" if pct is not None else ""), pct=None if pct is None else pct * 2.5)
-            cx, cy = reenquadrar.trajetoria(caminho, vid, formato, progresso, lambda: gen != self._previa_gen)
+            cx, cy = reenquadrar.trajetoria(caminho, vid, formato, progresso, lambda: gen != self._previa_gen,
+                                            aj=ajustes)
         except reenquadrar.Cancelado:
             return {"cancelado": True}
         except Exception as e:  # noqa: BLE001
