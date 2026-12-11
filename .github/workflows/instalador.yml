@@ -79,6 +79,11 @@ jobs:
             $saida[0]
           }
           "Tamanho do programa: {0:N0} MB" -f ((Get-ChildItem dist\Baixador -Recurse | Measure-Object Length -Sum).Sum / 1MB)
+          Get-ChildItem dist\Baixador -Recurse -File | Sort-Object Length -Descending | Select-Object -First 25 |
+            ForEach-Object { "GRANDE {0,8:N1} MB  {1}" -f ($_.Length / 1MB), $_.FullName.Replace((Resolve-Path dist\Baixador).Path, '') }
+          Get-ChildItem dist\Baixador\_internal -Directory | ForEach-Object {
+            "PASTA {0,8:N1} MB  {1}" -f ((Get-ChildItem $_.FullName -Recurse -File | Measure-Object Length -Sum).Sum / 1MB), $_.Name } |
+            Sort-Object -Descending | Select-Object -First 15
 
       - name: Montar o instalador (Inno Setup)
         shell: pwsh
