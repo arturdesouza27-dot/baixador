@@ -13,9 +13,9 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -28,13 +28,22 @@ jobs:
         shell: pwsh
         run: |
           $ProgressPreference = 'SilentlyContinue'
-          Invoke-WebRequest 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip' -OutFile ffmpeg.zip
+          function Baixar($urls, $saida) {
+            foreach ($u in $urls) {
+              for ($t = 1; $t -le 3; $t++) {
+                try { Invoke-WebRequest $u -OutFile $saida; return } catch { Write-Warning "$u falhou ($t): $_"; Start-Sleep 10 }
+              }
+            }
+            throw "não consegui baixar $saida"
+          }
+          Baixar @('https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip',
+                   'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip') ffmpeg.zip
           Expand-Archive ffmpeg.zip ffmpeg_tmp
           New-Item -ItemType Directory -Force ffmpeg | Out-Null
           Get-ChildItem ffmpeg_tmp -Recurse -Include ffmpeg.exe,ffprobe.exe | Copy-Item -Destination ffmpeg
-          Invoke-WebRequest 'https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip' -OutFile deno.zip
+          Baixar @('https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip') deno.zip
           Expand-Archive deno.zip deno
-          Invoke-WebRequest 'https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-windows.zip' -OutFile re.zip
+          Baixar @('https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-windows.zip') re.zip
           Expand-Archive re.zip re_tmp
           New-Item -ItemType Directory -Force realesrgan\models | Out-Null
           Get-ChildItem re_tmp -Recurse -Include *.exe,*.dll | Copy-Item -Destination realesrgan
