@@ -204,6 +204,26 @@ def analisar(caminho, vid, formato, progresso, cancelado, peso=40.0):
     return _trajetoria(np, alvos, cortes, i, esc, W, H, cw, ch, fps)
 
 
+_cache_traj = {}
+
+
+def trajetoria(caminho, vid, formato, progresso, cancelado, peso=40.0):
+    """analisar() com memória: a prévia e o "Mudar formato" usam a mesma análise."""
+    try:
+        st = os.stat(caminho)
+        chave = (os.path.abspath(caminho), st.st_mtime, st.st_size, formato)
+    except OSError:
+        chave = None
+    if chave and chave in _cache_traj:
+        return _cache_traj[chave]
+    r = analisar(caminho, vid, formato, progresso, cancelado, peso)
+    if chave:
+        if len(_cache_traj) > 8:
+            _cache_traj.pop(next(iter(_cache_traj)))
+        _cache_traj[chave] = r
+    return r
+
+
 def _alvo(np, cv2, det, img, cinza, cinza_ant, ultimo, cw, ch):
     ah, aw = cinza.shape
     min_lado = min(aw, ah) * 0.035
@@ -416,7 +436,7 @@ def reenquadrar_um(caminho, formato, modo, tamanho, destino, progresso, cancelad
     except ImportError as e:
         raise ErroConversao("Falta o componente de visão (OpenCV). Rode o GERAR_EXE.bat de novo.") from e
     try:
-        cx, cy = analisar(caminho, vid, formato, lambda t, p: progresso(rot + t, p), cancelado)
+        cx, cy = trajetoria(caminho, vid, formato, lambda t, p: progresso(rot + t, p), cancelado)
         _gravar_seguindo(caminho, saida, vid, formato, (ow, oh), cx, cy,
                          lambda t, p: progresso(rot + t, p), cancelado)
     except Cancelado:

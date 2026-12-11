@@ -111,6 +111,80 @@ def achar_binario(nome, subpasta):
     return shutil.which(nome)
 
 
+class _ServidorPrevia:
+    """Servidor local (só 127.0.0.1) que entrega um vídeo do PC para a prévia da interface,
+    com suporte a "Range" (para dar para pular no vídeo). Cada arquivo ganha um código aleatório."""
+
+    def __init__(self):
+        self.arquivos = {}
+        self.porta = None
+        self._trava = threading.Lock()
+
+    def _iniciar(self):
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        dono = self
+
+        class H(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):  # noqa: N802
+                cod = self.path.split("/")[2] if self.path.count("/") >= 2 else ""
+                caminho = dono.arquivos.get(cod)
+                if not caminho or not os.path.isfile(caminho):
+                    self.send_error(404)
+                    return
+                tam = os.path.getsize(caminho)
+                ini, fim = 0, tam - 1
+                m = re.match(r"bytes=(\d*)-(\d*)", self.headers.get("Range") or "")
+                if m:
+                    if m.group(1):
+                        ini = int(m.group(1))
+                        if m.group(2):
+                            fim = min(int(m.group(2)), tam - 1)
+                    elif m.group(2):
+                        ini = max(0, tam - int(m.group(2)))
+                    if ini > fim:
+                        self.send_error(416)
+                        return
+                    self.send_response(206)
+                    self.send_header("Content-Range", f"bytes {ini}-{fim}/{tam}")
+                else:
+                    self.send_response(200)
+                ext = os.path.splitext(caminho)[1].lower()
+                tipo = {".webm": "video/webm", ".mkv": "video/x-matroska", ".ogv": "video/ogg"}.get(ext, "video/mp4")
+                self.send_header("Content-Type", tipo)
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Content-Length", str(fim - ini + 1))
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                try:
+                    with open(caminho, "rb") as f:
+                        f.seek(ini)
+                        falta = fim - ini + 1
+                        while falta > 0:
+                            bloco = f.read(min(1 << 20, falta))
+                            if not bloco:
+                                break
+                            self.wfile.write(bloco)
+                            falta -= len(bloco)
+                except (BrokenPipeError, ConnectionError, OSError):
+                    pass
+
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+        srv.daemon_threads = True
+        self.porta = srv.server_address[1]
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    def url(self, caminho):
+        with self._trava:
+            if self.porta is None:
+                self._iniciar()
+            cod = next((k for k, v in self.arquivos.items() if v == caminho), None) or uuid.uuid4().hex
+            self.arquivos[cod] = caminho
+        return f"http://127.0.0.1:{self.porta}/v/{cod}/{urllib.parse.quote(os.path.basename(caminho))}"
+
+
 def _dir_config(nome=APP_NOME):
     base = os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), ".config")
     return os.path.join(base, nome)
@@ -490,6 +564,9 @@ class Api:
         self._conv_cancelar = False
         self._ferr_cancelar = False
         self._design_cancelar = False
+        self._servidor = _ServidorPrevia()
+        self._previa_gen = 0
+        self._previa_gen_v = 0
         import conversor
         conversor.usar_ffmpeg(self._ffmpeg)
         if os.name == "nt":
@@ -1050,6 +1127,68 @@ class Api:
     def ferr_cancelar(self):
         self._ferr_cancelar = True
         return True
+
+    # ------------------------------------------------------------ prévia do "Formato do vídeo"
+    def previa_video(self, caminho, leve=False):
+        """URL para tocar o vídeo na prévia. leve=True: faz uma cópia pequena em MP4 (para formatos
+        que o navegador não toca, como MKV/AVI/WMV ou HEVC)."""
+        import conversor
+        import reenquadrar
+        if not caminho or not os.path.isfile(caminho):
+            return {"erro": "Arquivo não encontrado."}
+        try:
+            vid = reenquadrar.info_video(caminho)
+        except Exception as e:  # noqa: BLE001
+            return {"erro": str(e)[:200]}
+        info = {"dur": vid["dur"], "w": vid["w"], "h": vid["h"], "fps": vid["fps"]}
+        if not leve:
+            return {"url": self._servidor.url(caminho), **info}
+        import hashlib
+        import tempfile
+        st = os.stat(caminho)
+        chave = hashlib.sha1(f"{os.path.abspath(caminho)}|{st.st_mtime}|{st.st_size}".encode()).hexdigest()[:16]
+        pasta = os.path.join(tempfile.gettempdir(), "baixador_previa")
+        os.makedirs(pasta, exist_ok=True)
+        saida = os.path.join(pasta, chave + ".mp4")
+        if not os.path.exists(saida):
+            self._previa_gen_v += 1
+            gen = self._previa_gen_v
+            tmp = saida[:-4] + ".tmp.mp4"
+            try:
+                conversor._rodar_ffmpeg(
+                    ["-i", caminho, "-map", "0:v:0", "-map", "0:a:0?", "-vf", "scale=-2:'min(480,ih)'",
+                     "-c:v", "libx264", "-preset", "veryfast", "-crf", "28", "-pix_fmt", "yuv420p",
+                     "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", tmp],
+                    vid["dur"], lambda t, p=None: self._emitir("previa_status", texto="Preparando a prévia… " +
+                                                                (f"{p:.0f}%" if p is not None else ""), pct=p),
+                    lambda: gen != self._previa_gen_v, "")
+                os.replace(tmp, saida)
+            except Exception as e:  # noqa: BLE001
+                return {"erro": "Não consegui preparar a prévia: " + str(e)[:150]}
+        return {"url": self._servidor.url(saida), **info}
+
+    def previa_trajetoria(self, caminho, formato):
+        """Para onde a "câmera" vai em cada momento (modo Seguir), em frações de 0 a 1."""
+        import reenquadrar
+        self._previa_gen += 1
+        gen = self._previa_gen
+        try:
+            vid = reenquadrar.info_video(caminho)
+            ultimo = [0.0]
+
+            def progresso(t, pct=None):
+                if time.time() - ultimo[0] > 0.2:
+                    ultimo[0] = time.time()
+                    self._emitir("previa_status", texto="Calculando para onde a câmera vai… " +
+                                 (f"{pct * 2.5:.0f}%" if pct is not None else ""), pct=None if pct is None else pct * 2.5)
+            cx, cy = reenquadrar.trajetoria(caminho, vid, formato, progresso, lambda: gen != self._previa_gen)
+        except reenquadrar.Cancelado:
+            return {"cancelado": True}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": str(e)[:200]}
+        passo = max(1, int(round(vid["fps"] / 10)))
+        return {"fps": vid["fps"] / passo, "x": [round(float(v) / vid["w"], 4) for v in cx[::passo]],
+                "y": [round(float(v) / vid["h"], 4) for v in cy[::passo]]}
 
     # ------------------------------------------------------------ Design (em teste)
     def design_fontes_google(self, forcar=False):
