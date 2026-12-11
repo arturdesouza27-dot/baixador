@@ -73,9 +73,11 @@ jobs:
           $p = Start-Process dist\Baixador\Baixador.exe -ArgumentList '--instalar-menu' -PassThru -Wait
           if ($p.ExitCode -ne 0) { Write-Warning "instalar-menu saiu com $($p.ExitCode)" }
           & dist\Baixador\Baixador.exe --remover-menu
-          & dist\Baixador\_internal\ffmpeg\ffmpeg.exe -hide_banner -version | Select-Object -First 1
-          if ($LASTEXITCODE -ne 0) { throw "o ffmpeg embutido não roda" }
-          & dist\Baixador\_internal\ffmpeg\ffprobe.exe -hide_banner -version | Select-Object -First 1
+          foreach ($b in 'ffmpeg', 'ffprobe') {
+            $saida = & "dist\Baixador\_internal\ffmpeg\$b.exe" -hide_banner -version
+            if ($LASTEXITCODE -ne 0) { throw "o $b embutido não roda" }
+            $saida[0]
+          }
           "Tamanho do programa: {0:N0} MB" -f ((Get-ChildItem dist\Baixador -Recurse | Measure-Object Length -Sum).Sum / 1MB)
 
       - name: Montar o instalador (Inno Setup)
