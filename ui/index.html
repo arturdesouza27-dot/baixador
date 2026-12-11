@@ -126,7 +126,7 @@
   .opcoes-baixar .btn { white-space: nowrap; }
   .opcoes-baixar { grid-template-columns: minmax(0, 1fr); }
   .opcoes-baixar .linha .cresce { max-width: 26rem; }
-  #p-trecho #links { min-height: 4.6rem; height: 4.6rem; }
+  #links { min-height: 3.4rem; height: 3.4rem; max-height: 14rem; resize: vertical; }
   #lugarLinksTrecho { margin-bottom: 1.4rem; }
   #btnBaixarTrecho { padding: .5rem 1.4rem; font-size: 1rem; min-height: 0; }
   #p-trecho #dicaLinks, #p-trecho .aviso-spotify { display: none; }
@@ -379,6 +379,11 @@
   .f-topo .meta { color: var(--fraco); font-size: .84rem; font-style: italic; flex: 1 1 auto; }
   .f-topo .btn { padding: .2rem .7rem; font-size: .86rem; }
   .f-topo .tag { font-size: .72rem; border: 1px solid var(--linha2); padding: 0 .4rem; border-radius: 2px; color: var(--suave); font-style: normal; }
+  .f-topo .tag.livre { border-color: #2e7d32; color: #2e7d32; }
+  .f-topo .tag.pessoal { border-color: #b26a00; color: #b26a00; }
+  .f-amostra.carregando { opacity: .35; }
+  .f-img { display: block; margin-top: .35rem; max-width: 100%; max-height: 5.5rem; background: #fff; padding: .2rem .4rem; }
+  #fonteSite { width: auto; }
   .f-amostra { margin-top: .35rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
                font-family: var(--fonte-teste, inherit); min-height: 1.25em; }
   /* ------------------------------------------------ design: achar a fonte */
@@ -490,8 +495,7 @@
         <button class="mini" id="avisoLinkFechar" aria-label="Ignorar este link">×</button>
       </div>
       <label for="links" class="sr">Links ou músicas, um por linha</label>
-      <textarea id="links" spellcheck="false" aria-describedby="dicaLinks"
-        placeholder="https://www.youtube.com/watch?v=…&#10;https://open.spotify.com/playlist/…&#10;Artista - Música"></textarea>
+      <textarea id="links" spellcheck="false" aria-describedby="dicaLinks" rows="2"></textarea>
       <div class="botoes">
         <button class="btn" id="btnColar">Colar</button>
         <button class="btn" id="btnImportar" title="Importar CSV ou TXT com músicas">Importar lista</button>
@@ -744,12 +748,19 @@
       <!-- ---------- Fontes ---------- -->
       <div role="tabpanel" id="dz-fontes" aria-labelledby="dzb-fontes">
         <h2>Fontes</h2>
-        <p class="sub">As fontes grátis do Google Fonts e as que já estão no seu PC. Instale com um clique ou arraste arquivos .ttf/.otf para cá.</p>
+        <p class="sub">Fontes grátis do Google Fonts, DaFont, Fontshare e Font Squirrel, e as que já estão no seu PC. Instale com um clique ou arraste arquivos .ttf/.otf para cá.</p>
         <div class="fontes-topo">
           <div class="segmentos" role="radiogroup" aria-label="Onde procurar" id="fonteOrigem">
             <button type="button" role="radio" aria-checked="true" data-v="google">Google Fonts</button>
+            <button type="button" role="radio" aria-checked="false" data-v="sites" tabindex="-1">Outros sites</button>
             <button type="button" role="radio" aria-checked="false" data-v="pc" tabindex="-1">No meu PC</button>
           </div>
+          <label for="fonteSite" class="sr">Site</label>
+          <select id="fonteSite" hidden>
+            <option value="dafont">DaFont</option>
+            <option value="fontshare">Fontshare</option>
+            <option value="fontsquirrel">Font Squirrel</option>
+          </select>
           <label for="fonteBusca" class="sr">Procurar fonte pelo nome</label>
           <input type="search" id="fonteBusca" placeholder="Procurar pelo nome…" autocomplete="off">
         </div>
@@ -767,6 +778,10 @@
           <label class="tam-fonte" for="fonteTam">Tamanho <input type="range" id="fonteTam" min="14" max="110" value="38"></label>
           <label for="fonteOrdem" class="sr">Ordem</label>
           <select id="fonteOrdem"><option value="pop">Mais usadas</option><option value="az">A–Z</option><option value="nova">Mais novas</option></select>
+        </div>
+        <div class="fontes-ctrl" id="fonteSiteOp" hidden>
+          <label class="interruptor"><input type="checkbox" id="fonteComercial" role="switch"><span class="trilho" aria-hidden="true"></span>Só as liberadas para trabalho comercial</label>
+          <span class="dica" id="fonteSiteSobre"></span>
         </div>
         <p class="dica" id="fonteInfo" role="status" aria-live="polite">Carregando…</p>
         <ul class="fontes-lista" id="fonteLista" aria-label="Fontes"></ul>
@@ -1125,7 +1140,14 @@ function preencherFormatos(tipo, escolhido) {
   });
   resumos();
 }
+function ajustarLinks() {
+  const t = $("#links"); t.style.height = "";
+  const alvo = Math.min(t.scrollHeight + 2, 14 * 16);
+  if (alvo > t.offsetHeight) t.style.height = alvo + "px";
+}
+$("#links").addEventListener("input", ajustarLinks);
 function detectar() {
+  ajustarLinks();
   const linhas = $("#links").value.split("\n").map(l => l.trim()).filter(Boolean);
   const c = { "playlist/álbum do Spotify|playlists/álbuns do Spotify": 0, "música do Spotify|músicas do Spotify": 0,
               "link do YouTube Music|links do YouTube Music": 0, "link do YouTube|links do YouTube": 0,
@@ -2769,6 +2791,7 @@ function lkEvento(e) {
 
 /* =================================================================== DESIGN (em teste) */
 const dz = { aba: "fontes", iniciado: false, google: null, pc: [], instaladas: new Set(), origem: "google", mostrar: 40,
+             site: "dafont", sites: {}, daf: { itens: [], pagina: 0, mais: false, chave: "" }, previaSite: new Map(),
              cssFeito: new Set(), obs: null, achar: { caminho: "", caixa: null }, ocupado: false, minhas: [] };
 const AMOSTRA = "Uma boa fonte muda tudo · Áá Çç Ññ 0123";
 const NOME_CAT = { serifa: "Serifada", sem: "Sem serifa", display: "Display", manuscrita: "Manuscrita", mono: "Monoespaçada" };
@@ -2806,6 +2829,11 @@ async function copiarTexto(t, onde) {
 }
 
 /* ---------- fontes ---------- */
+const SOBRE_SITE = {
+  dafont: "DaFont: milhares de fontes de autores independentes. Muitas são grátis só para uso pessoal; veja a etiqueta de cada uma.",
+  fontshare: "Fontshare (Indian Type Foundry): fontes profissionais, todas grátis até para trabalho comercial.",
+  fontsquirrel: "Font Squirrel: só fontes liberadas para trabalho comercial. A amostra aparece depois que a fonte é baixada (é rápido).",
+};
 async function carregarFontes(forcar) {
   $("#fonteInfo").textContent = "Carregando a lista de fontes…";
   const [g, p] = await Promise.all([api().design_fontes_google(!!forcar), api().design_fontes_pc()]);
@@ -2814,13 +2842,50 @@ async function carregarFontes(forcar) {
   dz.instaladas = new Set(dz.pc.map(x => x.f.toLowerCase()));
   listarFontes();
 }
+/* DaFont procura no próprio site (busca e texto de exemplo vão junto); os outros vêm inteiros e filtramos aqui */
+async function carregarSite(maisPagina) {
+  const site = dz.site;
+  if (site !== "dafont") {
+    if (!dz.sites[site]) {
+      $("#fonteInfo").textContent = `Carregando a lista do ${$("#fonteSite").selectedOptions[0].text}…`;
+      $("#fonteLista").innerHTML = ""; $("#fonteMais").hidden = true;
+      const r = await api().design_fontes_site(site, "", "", 1);
+      dz.sites[site] = r.erro ? { erro: r.erro, itens: [] } : { itens: r.itens || [] };
+    }
+    if (dz.origem === "sites" && dz.site === site) listarFontes(maisPagina);
+    return;
+  }
+  const busca = $("#fonteBusca").value.trim(), texto = $("#fonteTexto").value.trim();
+  const chave = busca + "\n" + texto;
+  if (!maisPagina || chave !== dz.daf.chave) dz.daf = { itens: [], pagina: 0, mais: false, chave, erro: "" };
+  const pg = dz.daf.pagina + 1, pedido = dz.dafPedido = (dz.dafPedido || 0) + 1;
+  $("#fonteInfo").textContent = busca ? `Procurando “${busca}” no DaFont…` : "Carregando as mais baixadas do DaFont…";
+  if (!maisPagina) { $("#fonteLista").innerHTML = ""; $("#fonteMais").hidden = true; }
+  const r = await api().design_fontes_site("dafont", busca, texto, pg);
+  if (dz.dafPedido !== pedido || dz.daf.chave !== chave) return;          // já pediram outra busca
+  if (r.erro) { dz.daf.erro = r.erro; }
+  else { dz.daf.itens = dz.daf.itens.concat(r.itens || []); dz.daf.pagina = pg; dz.daf.mais = !!r.mais; }
+  if (dz.origem === "sites" && dz.site === "dafont") listarFontes(true);
+}
 function fontesFiltradas() {
   const busca = $("#fonteBusca").value.trim().toLowerCase();
   const cat = (document.querySelector('input[name="fcat"]:checked') || {}).value || "";
-  let l = dz.origem === "google" ? (dz.google || []) : dz.pc;
+  const ordem = $("#fonteOrdem").value;
+  let l;
+  if (dz.origem === "sites") {
+    if (dz.site === "dafont") l = dz.daf.itens;
+    else {
+      l = (dz.sites[dz.site] || {}).itens || [];
+      if (busca) l = l.filter(x => x.f.toLowerCase().includes(busca) || (x.de || "").toLowerCase().includes(busca));
+      if (cat) l = l.filter(x => x.c === cat);
+    }
+    if ($("#fonteComercial").checked) l = l.filter(x => x.livre);
+    if (ordem === "az") l = [...l].sort((a, b) => a.f.localeCompare(b.f));
+    return l;
+  }
+  l = dz.origem === "google" ? (dz.google || []) : dz.pc;
   if (busca) l = l.filter(x => x.f.toLowerCase().includes(busca));
   if (cat && dz.origem === "google") l = l.filter(x => x.c === cat);
-  const ordem = $("#fonteOrdem").value;
   if (ordem === "az") l = [...l].sort((a, b) => a.f.localeCompare(b.f));
   else if (ordem === "nova" && dz.origem === "google") l = [...l].sort((a, b) => (b.d || "").localeCompare(a.d || ""));
   return l;
@@ -2834,19 +2899,64 @@ function carregarCssGoogle(f) {
   l.href = `https://fonts.googleapis.com/css?family=${encodeURIComponent(f.f)}:${v.replace(/i$/, "italic")}&display=swap`;
   document.head.appendChild(l);
 }
-function listarFontes(mais) {
-  if (!mais) dz.mostrar = 40;
-  const l = fontesFiltradas(), ul = $("#fonteLista");
-  $("#fonteCat").hidden = dz.origem !== "google";
-  const texto = $("#fonteTexto").value || AMOSTRA, tam = $("#fonteTam").value + "px";
-  if (dz.obs) dz.obs.disconnect();
-  if (dz.origem === "google" && dz.gErro && !(dz.google || []).length) {
-    ul.innerHTML = ""; $("#fonteMais").hidden = true;
-    $("#fonteInfo").textContent = dz.gErro + " As fontes do PC continuam em “No meu PC”.";
+function familiaSite(f) { return "bx-" + f.s + "-" + f.id; }
+/* amostra de verdade das fontes do Fontshare (CSS do site) e do Font Squirrel (arquivo baixado no PC) */
+async function carregarAmostraSite(f, li) {
+  const fam = familiaSite(f);
+  if (f.s === "fontshare") {
+    if (!dz.cssFeito.has(fam)) {
+      dz.cssFeito.add(fam);
+      try {
+        const css = await (await fetch(`https://api.fontshare.com/v2/css?f[]=${encodeURIComponent(f.id)}@${f.w || 400}&display=swap`)).text();
+        const u = (css.match(/url\(['"]?([^'")]+\.woff2)['"]?\)/) || css.match(/url\(['"]?([^'")]+)['"]?\)/) || [])[1];
+        if (u) { const ff = new FontFace(fam, `url(${u.startsWith("//") ? "https:" + u : u})`); await ff.load(); document.fonts.add(ff); }
+      } catch (e) { /* sem amostra: fica a letra padrão */ }
+    }
     return;
   }
-  const n = Math.min(l.length, dz.mostrar);
+  if (f.s === "fontsquirrel") {
+    if (dz.cssFeito.has(fam)) return;
+    dz.cssFeito.add(fam);
+    const am = li && li.querySelector(".f-amostra");
+    if (am) am.classList.add("carregando");
+    const r = await api().design_previa_site(f.s, f.id);
+    if (r.url) {
+      try { const ff = new FontFace(fam, `url(${r.url})`); await ff.load(); document.fonts.add(ff); } catch (e) { /* idem */ }
+    }
+    document.querySelectorAll(`#fonteLista li[data-fam="${fam}"] .f-amostra`).forEach(a => a.classList.remove("carregando"));
+  }
+}
+function etiquetaLicenca(f) {
+  return `<span class="tag ${f.livre ? "livre" : "pessoal"}" title="Licença">${esc(f.lic || "")}</span>`;
+}
+function listarFontes(mais) {
+  if (!mais) dz.mostrar = 40;
+  const sites = dz.origem === "sites";
+  const l = fontesFiltradas(), ul = $("#fonteLista");
+  $("#fonteCat").hidden = !(dz.origem === "google" || (sites && dz.site !== "dafont"));
+  $("#fonteSite").hidden = !sites; $("#fonteSiteOp").hidden = !sites;
+  $("#fonteSiteSobre").textContent = sites ? SOBRE_SITE[dz.site] : "";
+  $("#fonteOrdem").querySelector('[value="nova"]').hidden = dz.origem !== "google";
+  const texto = $("#fonteTexto").value || AMOSTRA, tam = $("#fonteTam").value + "px";
+  if (dz.obs) dz.obs.disconnect();
+  const erro = dz.origem === "google" && dz.gErro && !(dz.google || []).length ? dz.gErro + " As fontes do PC continuam em “No meu PC”."
+    : sites && dz.site === "dafont" && dz.daf.erro && !dz.daf.itens.length ? dz.daf.erro
+    : sites && (dz.sites[dz.site] || {}).erro ? dz.sites[dz.site].erro : "";
+  if (erro) { ul.innerHTML = ""; $("#fonteMais").hidden = true; $("#fonteInfo").textContent = erro; return; }
+  const n = sites && dz.site === "dafont" ? l.length : Math.min(l.length, dz.mostrar);
   ul.innerHTML = l.slice(0, n).map((f, i) => {
+    const copiar = `<button class="mini" data-copiar="${i}" title="Copiar o nome" aria-label="Copiar o nome ${esc(f.f)}">⧉</button>`;
+    if (sites) {
+      const meta = [f.de, f.tipo, f.n > 1 ? `${f.n} estilos` : "", f.dl ? `${f.dl.toLocaleString("pt-BR")} downloads` : "",
+                    f.s === "dafont" && f.acento === false ? "pode não ter acentos" : ""].filter(Boolean).join(" · ");
+      const inst = dz.instaladas.has(f.f.toLowerCase());
+      const amostra = f.img
+        ? `<img class="f-img" loading="lazy" alt="Amostra da fonte ${esc(f.f)}" src="${esc(f.img)}">`
+        : `<div class="f-amostra" style="font-family:'${familiaSite(f)}', var(--serifa);font-size:${tam};">${esc(texto)}</div>`;
+      return `<li data-i="${i}" data-fam="${familiaSite(f)}"><div class="f-topo"><b>${esc(f.f)}</b>${etiquetaLicenca(f)}<span class="meta">${esc(meta)}</span>
+          ${inst ? '<span class="tag">instalada</span>' : `<button class="btn" data-inst="${i}">Instalar</button>`}
+          <button class="btn" data-baixar="${i}">Baixar</button>${copiar}</div>${amostra}</li>`;
+    }
     const inst = dz.instaladas.has(f.f.toLowerCase());
     const meta = dz.origem === "google"
       ? [NOME_CAT[f.c], `${f.v.length} estilo${f.v.length > 1 ? "s" : ""}`, f.a && f.a.length ? "variável" : "", f.de].filter(Boolean).join(" · ")
@@ -2857,18 +2967,29 @@ function listarFontes(mais) {
          <button class="btn" data-baixar="${i}">Baixar .ttf</button>`
       : "";
     return `<li data-i="${i}"><div class="f-topo"><b>${esc(f.f)}</b><span class="meta">${esc(meta)}</span>${botoes}
-        <button class="mini" data-copiar="${i}" title="Copiar o nome" aria-label="Copiar o nome ${esc(f.f)}">⧉</button></div>
+        ${copiar}</div>
       <div class="f-amostra" style="font-family:'${esc(f.f).replace(/'/g, "")}', var(--serifa);font-size:${tam};${italico ? "font-style:italic;" : ""}">${esc(texto)}</div></li>`;
   }).join("");
   const total = l.length.toLocaleString("pt-BR");
-  $("#fonteInfo").textContent = l.length
-    ? `${total} fonte${l.length > 1 ? "s" : ""}${dz.origem === "google" ? " grátis do Google Fonts (pode usar até em trabalho comercial)" : " no seu PC"}. Mostrando ${n}.`
-    : "Nenhuma fonte com esse nome.";
-  $("#fonteMais").hidden = n >= l.length;
-  if (dz.origem === "google") {
+  if (sites) {
+    const nomeSite = $("#fonteSite").selectedOptions[0].text;
+    $("#fonteInfo").textContent = l.length
+      ? (dz.site === "dafont" ? `${total} fonte${l.length > 1 ? "s" : ""} do DaFont${$("#fonteBusca").value.trim() ? "" : " (as mais baixadas)"}.`
+                              : `${total} fonte${l.length > 1 ? "s" : ""} do ${nomeSite}. Mostrando ${n}.`)
+      : (dz.site === "dafont" && !dz.daf.pagina ? "Carregando…" : "Nenhuma fonte encontrada.");
+    $("#fonteMais").hidden = dz.site === "dafont" ? !dz.daf.mais : n >= l.length;
+  } else {
+    $("#fonteInfo").textContent = l.length
+      ? `${total} fonte${l.length > 1 ? "s" : ""}${dz.origem === "google" ? " grátis do Google Fonts (pode usar até em trabalho comercial)" : " no seu PC"}. Mostrando ${n}.`
+      : "Nenhuma fonte com esse nome.";
+    $("#fonteMais").hidden = n >= l.length;
+  }
+  if (dz.origem === "google" || (sites && dz.site !== "dafont")) {
     dz.obs = new IntersectionObserver(es => es.forEach(e => {
-      if (!e.isIntersecting) return; dz.obs.unobserve(e.target); carregarCssGoogle(l[+e.target.dataset.i]);
-    }), { rootMargin: "400px 0px" });
+      if (!e.isIntersecting) return; dz.obs.unobserve(e.target);
+      const f = l[+e.target.dataset.i];
+      if (sites) carregarAmostraSite(f, e.target); else carregarCssGoogle(f);
+    }), { rootMargin: sites && dz.site === "fontsquirrel" ? "150px 0px" : "400px 0px" });
     ul.querySelectorAll("li").forEach(li => dz.obs.observe(li));
   }
   dz.listaVista = l;
@@ -2879,40 +3000,58 @@ $("#fonteLista").addEventListener("click", async e => {
   if (b.dataset.copiar != null) { copiarTexto(l[+b.dataset.copiar].f, t => $("#fonteInfo").textContent = t); return; }
   const f = l[+(b.dataset.inst ?? b.dataset.baixar)]; if (!f) return;
   const txt = b.textContent; b.disabled = true; b.textContent = "Aguarde…";
+  const site = !!f.s;
   if (b.dataset.inst != null) {
-    const r = await api().design_instalar(f.f);
+    const r = site ? await api().design_instalar_site(f.s, f.id, f.f) : await api().design_instalar(f.f);
     if (r.erro) { b.disabled = false; b.textContent = txt; $("#fonteInfo").textContent = "! " + r.erro; return; }
     dz.instaladas.add(f.f.toLowerCase());
     b.outerHTML = '<span class="tag">instalada</span>';
-    $("#fonteInfo").textContent = `✓ ${f.f} instalada (${r.n} estilo${r.n > 1 ? "s" : ""}). Já aparece no Word, Photoshop, Canva para PC… (abra o programa de novo se ele já estava aberto).`;
+    $("#fonteInfo").textContent = `✓ ${f.f} instalada (${r.n} estilo${r.n > 1 ? "s" : ""}). Já aparece no Word, Photoshop, Canva para PC… (abra o programa de novo se ele já estava aberto).`
+      + (site && !f.livre ? " Lembre: esta é grátis só para uso pessoal." : "");
   } else {
-    const r = await api().design_baixar_fonte(f.f);
+    const r = site ? await api().design_baixar_site(f.s, f.id, f.f) : await api().design_baixar_fonte(f.f);
     b.disabled = false; b.textContent = txt;
     if (r.erro) { $("#fonteInfo").textContent = "! " + r.erro; return; }
     $("#fonteInfo").textContent = `✓ ${r.n} arquivo${r.n > 1 ? "s" : ""} de ${f.f} em ${r.pasta}`;
     api().abrir_pasta(r.pasta);
   }
 });
-$("#fonteOrigem").addEventListener("click", e => {
-  const b = e.target.closest("[data-v]"); if (!b) return;
-  dz.origem = b.dataset.v;
-  $("#fonteOrigem").querySelectorAll("[data-v]").forEach(x => { x.setAttribute("aria-checked", x === b); x.tabIndex = x === b ? 0 : -1; });
-  if (dz.origem === "pc") { $("#fonteOrdem").value = "az"; api().design_fontes_pc().then(p => { dz.pc = p.itens || []; dz.instaladas = new Set(dz.pc.map(x => x.f.toLowerCase())); listarFontes(); }); }
+function escolherOrigem(v) {
+  dz.origem = v;
+  $("#fonteOrigem").querySelectorAll("[data-v]").forEach(x => { const s = x.dataset.v === v; x.setAttribute("aria-checked", s); x.tabIndex = s ? 0 : -1; });
+  if (v === "pc") { $("#fonteOrdem").value = "az"; api().design_fontes_pc().then(p => { dz.pc = p.itens || []; dz.instaladas = new Set(dz.pc.map(x => x.f.toLowerCase())); listarFontes(); }); }
+  else if (v === "sites") { $("#fonteOrdem").value = "pop"; listarFontes(); if (dz.site === "dafont" ? !dz.daf.pagina : !dz.sites[dz.site]) carregarSite(); }
   else { $("#fonteOrdem").value = "pop"; listarFontes(); }
-});
+}
+$("#fonteOrigem").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b) escolherOrigem(b.dataset.v); });
 $("#fonteOrigem").addEventListener("keydown", e => {
   if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
   e.preventDefault(); const bs = [...$("#fonteOrigem").querySelectorAll("[data-v]")];
-  const o = bs.find(x => x.dataset.v !== dz.origem); o.click(); o.focus();
+  let i = bs.findIndex(x => x.dataset.v === dz.origem) + (e.key === "ArrowRight" ? 1 : -1);
+  i = (i + bs.length) % bs.length; escolherOrigem(bs[i].dataset.v); bs[i].focus();
 });
-let tBusca = null;
-$("#fonteBusca").addEventListener("input", () => { clearTimeout(tBusca); tBusca = setTimeout(() => listarFontes(), 160); });
+$("#fonteSite").addEventListener("change", () => {
+  dz.site = $("#fonteSite").value;
+  listarFontes();
+  if (dz.site === "dafont" ? !dz.daf.pagina || dz.daf.chave !== $("#fonteBusca").value.trim() + "\n" + $("#fonteTexto").value.trim() : !dz.sites[dz.site]) carregarSite();
+});
+$("#fonteComercial").addEventListener("change", () => listarFontes());
+let tBusca = null, tTexto = null;
+$("#fonteBusca").addEventListener("input", () => {
+  clearTimeout(tBusca);
+  if (dz.origem === "sites" && dz.site === "dafont") tBusca = setTimeout(() => carregarSite(), 600);
+  else tBusca = setTimeout(() => listarFontes(), 160);
+});
 $("#fonteCat").addEventListener("change", () => listarFontes());
 $("#fonteOrdem").addEventListener("change", () => listarFontes());
-$("#fonteMais").onclick = () => { dz.mostrar += 60; listarFontes(true); };
+$("#fonteMais").onclick = () => {
+  if (dz.origem === "sites" && dz.site === "dafont") { $("#fonteMais").hidden = true; carregarSite(true); return; }
+  dz.mostrar += 60; listarFontes(true);
+};
 $("#fonteTexto").addEventListener("input", () => {
   const t = $("#fonteTexto").value || AMOSTRA;
   document.querySelectorAll("#fonteLista .f-amostra").forEach(d => d.textContent = t);
+  if (dz.origem === "sites" && dz.site === "dafont") { clearTimeout(tTexto); tTexto = setTimeout(() => carregarSite(), 900); }
 });
 $("#fonteTam").addEventListener("input", () => {
   const t = $("#fonteTam").value + "px";

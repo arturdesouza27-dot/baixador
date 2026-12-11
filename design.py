@@ -1,7 +1,8 @@
 """
 Baixador — aba "Design" (em teste).
 
-  • Fontes        catálogo do Google Fonts (todas grátis, licença aberta) + fontes do PC;
+  • Fontes        catálogo do Google Fonts (todas grátis, licença aberta), DaFont, Fontshare,
+                  Font Squirrel e as fontes do PC;
                   instala no Windows só para o usuário (sem pedir administrador) ou baixa os .ttf
   • Achar a fonte compara o texto de uma imagem com fontes do PC e as mais populares do
                   Google Fonts, desenhando o MESMO texto em cada uma e medindo a diferença de forma
@@ -266,6 +267,233 @@ def instalar_google(familia):
     tmp = os.path.join(_dir_dados("baixadas"), re.sub(r"[^\w-]", "_", familia))
     arqs = baixar_familia(familia, tmp)
     return instalar_arquivos(arqs)
+
+
+# ======================================================================= outros sites de fontes
+SITES = {
+    "dafont": "DaFont",
+    "fontshare": "Fontshare",
+    "fontsquirrel": "Font Squirrel",
+}
+CAT_FONTSHARE = {"Sans": "sem", "Serif": "serifa", "Slab": "serifa", "Display": "display",
+                 "Handwritten": "manuscrita", "Script": "manuscrita"}
+CAT_SQUIRREL = {"Sans Serif": "sem", "Serif": "serifa", "Slab Serif": "serifa", "Script": "manuscrita",
+                "Calligraphic": "manuscrita", "Handdrawn": "manuscrita", "Comic": "manuscrita",
+                "Monospaced": "mono", "Programming": "mono", "Typewriter": "mono"}
+LIC_DAFONT = {
+    "100% Free": ("Grátis para tudo (até trabalho comercial)", True),
+    "Public domain / GPL / OFL": ("Domínio público / licença aberta", True),
+    "Free for personal use": ("Grátis só para uso pessoal", False),
+    "Donationware": ("Grátis, o autor aceita doação", False),
+    "Shareware": ("Shareware (teste; pede pagamento)", False),
+    "Demo": ("Versão de demonstração (incompleta)", False),
+}
+
+
+def _json_site(nome, buscar, dias=3):
+    """Lista guardada em disco por alguns dias (usa a cópia antiga se estiver sem internet)."""
+    arq = os.path.join(_dir_dados(), f"fontes_{nome}.json")
+    if os.path.exists(arq) and time.time() - os.path.getmtime(arq) < dias * 86400:
+        try:
+            with open(arq, encoding="utf-8") as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            pass
+    try:
+        itens = buscar()
+    except Exception as e:  # noqa: BLE001
+        if os.path.exists(arq):
+            with open(arq, encoding="utf-8") as f:
+                return json.load(f)
+        raise ErroDesign(f"Sem internet para buscar a lista do {SITES[nome]}.") from e
+    tmp = arq + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(itens, f, ensure_ascii=False)
+    os.replace(tmp, arq)
+    return itens
+
+
+def _lista_fontshare():
+    itens, offset = [], 0
+    while offset < 2000:
+        d = json.loads(_baixar(f"https://api.fontshare.com/v2/fonts?limit=100&offset={offset}", 40).decode("utf-8"))
+        for x in d.get("fonts") or []:
+            estilos = x.get("styles") or []
+            pesos = sorted({(s.get("weight") or {}).get("weight") or 400 for s in estilos})
+            cat = (x.get("category") or "").split(",")[0].strip()
+            itens.append({
+                "f": x.get("name") or x.get("slug"), "id": x.get("slug"), "s": "fontshare",
+                "c": CAT_FONTSHARE.get(cat, "display"), "tipo": x.get("category") or "",
+                "de": ((x.get("publisher") or {}).get("name") or ""),
+                "n": len(estilos), "w": 400 if 400 in pesos else (pesos[0] if pesos else 400),
+                "lic": "Grátis para tudo (até trabalho comercial)", "livre": True,
+                "p": -(x.get("views") or 0),
+            })
+        if not d.get("has_more") or not d.get("fonts"):
+            break
+        offset += 100
+    itens.sort(key=lambda x: x["p"])
+    return itens
+
+
+def _lista_squirrel():
+    d = json.loads(_baixar("https://www.fontsquirrel.com/api/fontlist/all", 40).decode("utf-8"))
+    itens = []
+    for x in d:
+        itens.append({
+            "f": x.get("family_name") or x.get("family_urlname"), "id": x.get("family_urlname"), "s": "fontsquirrel",
+            "c": CAT_SQUIRREL.get(x.get("classification"), "display"), "tipo": x.get("classification") or "",
+            "de": x.get("foundry_name") or "", "n": int(x.get("family_count") or 1),
+            "lic": "Grátis para tudo (até trabalho comercial)", "livre": True,
+        })
+    return itens
+
+
+def _html_texto(t):
+    import html
+    return html.unescape(re.sub(r"<[^>]+>", "", t)).strip()
+
+
+def _dafont(busca, texto, pagina):
+    texto = (texto or "").strip()[:60]
+    q = {"text": texto} if texto else {}
+    q["psize"] = "m"
+    if pagina > 1:
+        q["page"] = str(pagina)
+    if busca:
+        q["q"] = busca
+        url = "https://www.dafont.com/search.php?" + urllib.parse.urlencode(q)
+    else:
+        url = "https://www.dafont.com/top.php?" + urllib.parse.urlencode(q)
+    try:
+        bruto = _baixar(url, 30)
+        try:
+            h = bruto.decode("utf-8")
+        except UnicodeDecodeError:
+            h = bruto.decode("cp1252", "replace")          # o DaFont usa ISO-8859-1
+    except Exception as e:  # noqa: BLE001
+        raise ErroDesign("Não consegui falar com o DaFont. Veja a internet.") from e
+    itens = []
+    for bloco in h.split('<div class="lv1left dfbg">')[1:]:
+        nome_autor = bloco.split("</div>", 1)[0]
+        acento = 'title="Accents"' in nome_autor
+        nome_autor = re.sub(r"<b>\s*\d+\.\s*</b>|<span[^>]*class=\"contain\"[^>]*>.*?</span>", "", nome_autor)
+        partes = re.split(r"\s+by\s+", nome_autor, 1)
+        nome = _html_texto(partes[0]).replace("\xa0", " ").strip()
+        autor = _html_texto(re.sub(r'<a class="tdn".*', "", partes[1], flags=re.S)) if len(partes) > 1 else ""
+        dl = re.search(r'href="//dl\.dafont\.com/dl/\?f=([\w-]+)"', bloco)
+        if not nome or not dl:
+            continue
+        cat = re.search(r'class="lv1right dfbg">(.*?)</div>', bloco, re.S)
+        lic = re.search(r'faq\.php#copyright">([^<]+)<', bloco)
+        lic = _html_texto(lic.group(1)) if lic else ""
+        lic_pt, livre = LIC_DAFONT.get(lic, (lic or "Veja a licença no site", False))
+        downloads = re.search(r'<span class="light">([\d,.]+) downloads', bloco)
+        prev = re.search(r"background-image:url\(([^)]*(?:preview\.php|/img/preview/)[^)]*)\)", bloco)
+        img = ""
+        if prev:
+            img = prev.group(1).replace("&amp;", "&")
+            if img.startswith("//"):
+                img = "https:" + img
+            elif img.startswith("/"):
+                img = "https://www.dafont.com" + img
+            elif not img.startswith("http"):
+                img = "https://www.dafont.com/" + img
+        itens.append({
+            "f": nome, "id": dl.group(1), "s": "dafont", "de": autor,
+            "tipo": re.sub(r"^in\s+", "", _html_texto(cat.group(1))) if cat else "",
+            "lic": lic_pt, "livre": livre, "img": img, "acento": acento,
+            "dl": int(re.sub(r"\D", "", downloads.group(1)) or 0) if downloads else 0,
+        })
+    mais = f"page={pagina + 1}" in h
+    return {"itens": itens, "mais": mais and bool(itens)}
+
+
+def fontes_site(site, busca="", texto="", pagina=1):
+    """{itens:[...], mais, tudo}. "tudo" = a lista veio inteira (a interface filtra sozinha)."""
+    if site == "dafont":
+        return {**_dafont((busca or "").strip()[:60], texto, max(1, int(pagina or 1))), "tudo": False}
+    if site == "fontshare":
+        return {"itens": _json_site("fontshare", _lista_fontshare), "mais": False, "tudo": True}
+    if site == "fontsquirrel":
+        return {"itens": _json_site("fontsquirrel", _lista_squirrel, 7), "mais": False, "tudo": True}
+    raise ErroDesign("Site de fontes desconhecido.")
+
+
+def _url_zip(site, ident):
+    if site not in SITES:
+        raise ErroDesign("Site de fontes desconhecido.")
+    if not re.fullmatch(r"[\w.-]{1,120}", ident or ""):
+        raise ErroDesign("Fonte inválida.")
+    return {
+        "dafont": f"https://dl.dafont.com/dl/?f={ident}",
+        "fontshare": f"https://api.fontshare.com/v2/fonts/download/{ident}",
+        "fontsquirrel": f"https://www.fontsquirrel.com/fonts/download/{ident}",
+    }[site]
+
+
+def baixar_fonte_site(site, ident, pasta, nome=""):
+    """Baixa o .zip do site e tira só os arquivos de fonte (.ttf/.otf). Devolve os caminhos."""
+    import zipfile
+    url = _url_zip(site, ident)
+    try:
+        dados = _baixar(url, 90)
+    except Exception as e:  # noqa: BLE001
+        raise ErroDesign(f"Não consegui baixar do {SITES[site]}. Veja a internet.") from e
+    if dados[:4] != b"PK\x03\x04":
+        raise ErroDesign(f"O {SITES[site]} não mandou um arquivo .zip para “{nome or ident}”.")
+    os.makedirs(pasta, exist_ok=True)
+    feitos, vistos = [], set()
+    with zipfile.ZipFile(io.BytesIO(dados)) as z:
+        membros = [m for m in z.infolist() if not m.is_dir() and "__macosx" not in m.filename.lower()
+                   and m.filename.lower().endswith((".ttf", ".otf")) and m.file_size < 40 << 20]
+        # alguns sites mandam a mesma fonte em vários formatos: fica fora a pasta de "web"
+        desk = [m for m in membros if "/web" not in "/" + m.filename.lower().replace("\\", "/")]
+        membros = desk or membros
+        estaticas = [m for m in membros if "variable" not in m.filename.lower()]
+        membros = estaticas or membros            # com os estilos separados, a "variável" sobra
+        com_otf = {os.path.splitext(os.path.basename(m.filename))[0].lower() for m in membros
+                   if m.filename.lower().endswith(".otf")}
+        for m in membros:
+            base = os.path.basename(m.filename.replace("\\", "/"))
+            raiz, ext = os.path.splitext(base)
+            if ext.lower() == ".ttf" and raiz.lower() in com_otf:
+                continue                          # o mesmo estilo em .otf e .ttf: um basta
+            base = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", base).strip(". ") or "fonte.ttf"
+            if base.lower() in vistos:
+                continue
+            vistos.add(base.lower())
+            c = os.path.join(pasta, base)
+            with z.open(m) as src, open(c, "wb") as f:
+                f.write(src.read())
+            feitos.append(c)
+    if not feitos:
+        raise ErroDesign(f"O .zip de “{nome or ident}” não tem arquivo .ttf nem .otf.")
+    return feitos
+
+
+def _pasta_site(site, ident):
+    _url_zip(site, ident)                                     # confere site e nome
+    return os.path.join(_dir_dados("fontes_sites"), site, ident)
+
+
+def instalar_site(site, ident, nome=""):
+    return instalar_arquivos(baixar_fonte_site(site, ident, _pasta_site(site, ident), nome))
+
+
+def previa_site(site, ident):
+    """Arquivo da fonte (o estilo mais "normal") guardado no PC, para a amostra da lista."""
+    pasta = _pasta_site(site, ident)
+    arqs = [os.path.join(pasta, a) for a in os.listdir(pasta)
+            if a.lower().endswith((".ttf", ".otf"))] if os.path.isdir(pasta) else []
+    if not arqs:
+        arqs = baixar_fonte_site(site, ident, pasta)
+
+    def nota(c):
+        n = os.path.basename(c).lower()
+        ruins = ("italic", "oblique", "bold", "black", "thin", "light", "heavy", "medium", "semi", "extra", "hair")
+        return (sum(r in n for r in ruins), "regular" not in n, len(n))
+    return sorted(arqs, key=nota)[0]
 
 
 # ======================================================================= imagens

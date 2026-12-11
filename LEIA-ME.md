@@ -134,6 +134,11 @@ recorte andando; Imagens → PDF mostra as páginas.
   (serifada, sem serifa, display, manuscrita, mono) e busca. **Instalar** instala só para o seu
   usuário, sem pedir administrador; **Baixar .ttf** salva em Downloads\Fontes. Arrastar arquivos
   .ttf/.otf para a janela também instala.
+- **Outros sites:** a mesma lista com fontes do **DaFont** (milhares de fontes de autores
+  independentes, com amostra do seu texto; a busca é feita no próprio site), do **Fontshare**
+  e do **Font Squirrel** (todas liberadas para trabalho comercial). Cada fonte mostra a licença:
+  verde = pode usar em trabalho comercial, laranja = grátis só para uso pessoal (o mais comum no
+  DaFont). O botão "Só as liberadas para trabalho comercial" esconde as outras.
 - **Achar a fonte:** escolha, arraste ou cole (Ctrl+V) um print, marque uma linha do texto,
   digite o que está escrito e o app compara com as fontes do PC e as 300 mais usadas do Google
   Fonts (baixadas só da primeira vez, ~25 MB). Mostra as 12 mais parecidas, com prévia e botão

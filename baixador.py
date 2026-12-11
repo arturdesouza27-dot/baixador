@@ -167,7 +167,8 @@ class _ServidorPrevia:
                 ext = os.path.splitext(caminho)[1].lower()
                 tipo = {".webm": "video/webm", ".mkv": "video/x-matroska", ".ogv": "video/ogg", ".m4a": "audio/mp4",
                         ".mp3": "audio/mpeg", ".wav": "audio/wav", ".ogg": "audio/ogg", ".opus": "audio/ogg",
-                        ".flac": "audio/flac", ".aac": "audio/aac"}.get(ext, "video/mp4")
+                        ".flac": "audio/flac", ".aac": "audio/aac", ".ttf": "font/ttf",
+                        ".otf": "font/otf"}.get(ext, "video/mp4")
                 self.send_header("Content-Type", tipo)
                 self.send_header("Accept-Ranges", "bytes")
                 self.send_header("Content-Length", str(fim - ini + 1))
@@ -1495,6 +1496,44 @@ class Api:
             im.save(caminho, "PNG")
         return {"caminho": caminho, "nome": os.path.basename(caminho), "previa": design.previa(im),
                 "w": im.size[0], "h": im.size[1]}
+
+    def design_fontes_site(self, site, busca="", texto="", pagina=1):
+        import design
+        try:
+            return design.fontes_site(site, busca, texto, pagina)
+        except design.ErroDesign as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui carregar a lista: {str(e)[:150]}"}
+
+    def design_instalar_site(self, site, ident, nome=""):
+        import design
+        try:
+            return {"ok": True, "n": len(design.instalar_site(site, ident, nome))}
+        except design.ErroDesign as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui instalar: {str(e)[:150]}"}
+
+    def design_baixar_site(self, site, ident, nome=""):
+        import design
+        try:
+            pasta = os.path.join(design.pasta_downloads(), "Fontes",
+                                 re.sub(r'[<>:"/\\|?*]', "_", nome or ident).strip(". ") or ident)
+            arqs = design.baixar_fonte_site(site, ident, pasta, nome)
+            return {"ok": True, "pasta": pasta, "n": len(arqs)}
+        except design.ErroDesign as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui baixar: {str(e)[:150]}"}
+
+    def design_previa_site(self, site, ident):
+        """Endereço local do arquivo da fonte, para a amostra (Font Squirrel não tem imagem pronta)."""
+        import design
+        try:
+            return {"url": self._servidor.url(design.previa_site(site, ident))}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": str(e)[:150]}
 
     def design_escolher_imagem(self):
         import webview
