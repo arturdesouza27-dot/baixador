@@ -180,6 +180,15 @@ playlist pode ter mais). Para playlists maiores:
 3. **Chaves da API (opcional):** no botão **Spotify** do app há o passo a passo. Configurando
    uma vez, colar o link já traz a lista **completa**, de qualquer tamanho.
 
+## Instalar sem o .bat (instalador pronto)
+
+Em **Releases** (lado direito da página do projeto no GitHub), baixe o **Instalar Baixador.exe**
+da versão mais nova e dê dois cliques. Ele instala só para o seu usuário (não pede
+administrador), cria os atalhos, liga o menu do botão direito e aparece em "Adicionar ou
+remover programas". Cada mudança no código gera um instalador novo sozinho (GitHub Actions).
+Como o instalador não tem assinatura digital paga, o Windows pode mostrar "O Windows protegeu o
+seu PC": clique em **Mais informações → Executar assim mesmo**.
+
 ## Instalar (Windows): 2 cliques
 
 1. Extraia **todo** o zip numa pasta. A pasta `ui` precisa ficar junto.
