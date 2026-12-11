@@ -54,9 +54,7 @@ jobs:
           python -m PyInstaller --noconfirm --clean --onedir --windowed
           --name Baixador --icon icone.ico
           --add-data "ui;ui" --add-data "icone.ico;." --add-data "icone.png;."
-          --add-data "ffmpeg;ffmpeg"
-          --add-binary "deno\deno.exe;deno"
-          --add-data "modelos;modelos" --add-data "realesrgan;realesrgan"
+          --add-data "modelos;modelos"
           --collect-submodules yt_dlp --collect-all webview
           --hidden-import ferramentas_pdf --hidden-import conversor --hidden-import office
           --hidden-import menu_contexto --hidden-import visualizador --hidden-import ferramentas_extra
@@ -67,12 +65,27 @@ jobs:
           --hidden-import clr --collect-all pythonnet --collect-all clr_loader
           baixador.py
 
+      - name: Juntar ffmpeg, Deno e Real-ESRGAN e tirar o que não é usado
+        shell: pwsh
+        run: |
+          # copiados depois do PyInstaller para ele não duplicar as DLLs do ffmpeg
+          $int = 'dist\Baixador\_internal'
+          Copy-Item ffmpeg "$int\ffmpeg" -Recurse -Force
+          Copy-Item deno "$int\deno" -Recurse -Force
+          Copy-Item realesrgan "$int\realesrgan" -Recurse -Force
+          # o app usa o ffmpeg próprio (não o do OpenCV) e não usa o módulo "layout" do PyMuPDF
+          Remove-Item "$int\cv2\opencv_videoio_ffmpeg*.dll" -Force -ErrorAction SilentlyContinue
+          Remove-Item "$int\pymupdf\layout" -Recurse -Force -ErrorAction SilentlyContinue
+
       - name: Teste rápido do programa gerado
         shell: pwsh
         run: |
           $p = Start-Process dist\Baixador\Baixador.exe -ArgumentList '--instalar-menu' -PassThru -Wait
           if ($p.ExitCode -ne 0) { Write-Warning "instalar-menu saiu com $($p.ExitCode)" }
           & dist\Baixador\Baixador.exe --remover-menu
+          foreach ($c in 'cv2\cv2.pyd', 'modelos\rosto_yunet.onnx', 'realesrgan\realesrgan-ncnn-vulkan.exe', 'realesrgan\models\realesrgan-x4plus.bin', 'deno\deno.exe', 'ui\index.html') {
+            if (-not (Test-Path "dist\Baixador\_internal\$c")) { throw "faltou $c" }
+          }
           foreach ($b in 'ffmpeg', 'ffprobe') {
             $saida = & "dist\Baixador\_internal\ffmpeg\$b.exe" -hide_banner -version
             if ($LASTEXITCODE -ne 0) { throw "o $b embutido não roda" }
