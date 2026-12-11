@@ -11,13 +11,21 @@ em **Trecho**. A pasta fica na seção **Salvar em**.
 
 
 - **YouTube / YouTube Music:** vídeo ou playlist inteira.
-  - **Vídeo:** MP4 (melhor, 4K, 1440p, 1080p, 720p, 480p, 360p), WEBM, MKV
+  - **Vídeo:** MP4 (melhor, 4K, 1440p, 1080p, 720p, 480p, 360p), WEBM, MKV e **GIF animado**
+    (sem som; o botão **Figurinha** da fila manda o GIF pronto para o WhatsApp)
   - **Música:** MP3 320/192/128 kbps, M4A, OPUS, FLAC, WAV
 - **Só um trecho:** na aba **Trecho**, cole o link e aparece a prévia do vídeo. A prévia toca
   **só a parte escolhida, repetindo**: ao chegar no fim, recomeça do início do trecho. O botão
   **Baixar** fica logo ao lado dos botões da prévia. Arraste as duas bolinhas
   da barra (ou digite, ex.: `1:30` até `2:45`), use **Tocar o trecho** para conferir e
-  **Início aqui / Fim aqui** para marcar o ponto em que o vídeo está.
+  **Início aqui / Fim aqui** para marcar o ponto em que o vídeo está. Dá para digitar só os
+  números: `130` = 1:30, `1713` = 17:13.
+- **Links, Trecho e Formato juntos:** ao colar um link, a prévia aparece já na aba Links. Em
+  **Formato da tela** escolha 9:16 (Reels, TikTok, Shorts), 16:9, 1:1 ou 4:5: a prévia mostra o
+  recorte em vermelho e o vídeo baixado já sai nesse formato (e no trecho escolhido, e em GIF se
+  quiser). **Ajustar…** abre a aba Formato, que baixa o vídeo da lista sozinha (só o trecho, se
+  houver) para mostrar a prévia completa: o que seguir, onde cortar e zoom valem também para os
+  próximos downloads.
 - **Spotify:** cole o link de uma playlist ou de um álbum e ele **vira a lista de músicas na
   hora** (com uma linha `# Nome da playlist` em cima, que vira o nome da pasta). O app e baixa cada música do **YouTube Music** (áudio oficial), com nome, artista e álbum
   gravados no arquivo. Músicas que já estão na pasta são puladas.
@@ -88,6 +96,12 @@ Mantendo a qualidade:
 ## Ferramentas (em teste)
 
 Ferramentas do dia a dia, todas feitas no seu computador (o original nunca é alterado):
+
+Novas: **Vídeo para GIF** e **Figurinha do WhatsApp** (imagem, GIF ou vídeo vira figurinha
+512×512, animada até 10 s e no tamanho que o WhatsApp aceita). O botão **Figurinha no WhatsApp**
+copia a figurinha e abre o WhatsApp: entre na conversa, aperte Ctrl+V e envie; depois clique nela
+e em "Adicionar às favoritas" para guardar. (O WhatsApp não deixa outro programa pôr figurinhas
+direto no seu pacote.)
 
 Ao entrar em **PDF** ou **Ferramentas** aparece um menu com cartões; clique de novo no nome da aba
 (ou em "← Todas as ferramentas") para voltar a ele. O botão principal fica sempre visível no pé da tela.

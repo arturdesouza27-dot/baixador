@@ -234,6 +234,8 @@ def _video(height=None, container="mp4"):
         fmt = f"bv*{h}[ext=webm]+ba[ext=webm]/bv*{h}+ba/b{h}"
     else:
         fmt = f"bv*{h}+ba/b{h}"
+    if h:
+        fmt += "/bv*+ba/b"          # site sem a altura informada: pega o que tiver
     return {"format": fmt, "merge_output_format": container}
 
 
@@ -255,6 +257,7 @@ FORMATOS = {
         "MP4 • 360p": _video(360, "mp4"),
         "WEBM • Melhor qualidade": _video(None, "webm"),
         "MKV • Melhor qualidade": _video(None, "mkv"),
+        "GIF animado (sem som)": _video(720, "mp4"),
     },
     "Áudio": {
         "MP3 • 320 kbps": _audio("mp3", "320"),
@@ -267,6 +270,8 @@ FORMATOS = {
     },
 }
 FORMATO_MUSICA_PADRAO = "MP3 • 320 kbps"
+FORMATO_GIF = "GIF animado (sem som)"
+FORMATOS_TELA = ("9:16", "16:9", "1:1", "4:5")
 
 
 # ======================================================================= tempo
@@ -298,9 +303,21 @@ def salvar_historico(h):
         pass
 
 
+def tempo_digitado(t):
+    """Aceita o tempo sem os dois pontos: '130' = 1:30, '1713' = 17:13, '11713' = 1:17:13,
+    '17 13' = 17:13. Com 1 ou 2 números é segundos ('45', '90'). Devolve o texto com ':'."""
+    t = (str(t or "")).strip()
+    if re.fullmatch(r"\d{3,6}", t):
+        s, resto = t[-2:], t[:-2]
+        return (f"{resto[:-2]}:{resto[-2:]}:{s}" if len(resto) > 2 else f"{resto}:{s}")
+    if re.fullmatch(r"\d+(\s+\d{1,2}){1,2}", t):
+        return re.sub(r"\s+", ":", t)
+    return t
+
+
 def ler_tempo(txt):
-    """'90', '1:30', '01:02:03' -> segundos. Vazio -> None."""
-    txt = (txt or "").strip().replace(",", ".")
+    """'90', '1:30', '130', '01:02:03' -> segundos. Vazio -> None."""
+    txt = tempo_digitado(txt).replace(",", ".")
     if not txt:
         return None
     partes = txt.split(":")
@@ -649,7 +666,7 @@ class Api:
         }
 
     def salvar_preferencias(self, prefs):
-        for k in ("pasta", "tipo", "formato", "tema", "zoom", "paralelos"):
+        for k in ("pasta", "tipo", "formato", "tema", "zoom", "paralelos", "tela"):
             if k in prefs:
                 self._cfg[k] = prefs[k]
         salvar_config(self._cfg)
@@ -1031,8 +1048,12 @@ class Api:
             {"key": "FFmpegMetadata", "add_metadata": True}]
         opts_musica["noplaylist"] = True
 
+        enq = p.get("enquadrar") if tipo == "Vídeo" else None
+        if not (isinstance(enq, dict) and enq.get("formato") in FORMATOS_TELA):
+            enq = None
         lote = {"opts": opts, "opts_musica": opts_musica, "pasta": pasta, "corte": corte,
-                "tipo": tipo, "playlist": bool(p.get("playlist"))}
+                "tipo": tipo, "playlist": bool(p.get("playlist")),
+                "enquadrar": enq, "gif": tipo == "Vídeo" and formato == FORMATO_GIF}
         with self._lock:
             somando = self._baixando
             if not self._baixando:
@@ -1064,6 +1085,8 @@ class Api:
             "pdf": ("Arquivos PDF (*.pdf)",),
             "imagem": ("Imagens (*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.tif;*.tiff;*.webp;*.heic)",),
             "video": ("Vídeos (*.mp4;*.mkv;*.mov;*.avi;*.webm;*.wmv;*.m4v;*.3gp;*.flv;*.ts)",),
+            "visual": ("Imagens, GIFs e vídeos (*.gif;*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.heic;*.mp4;*.mkv;*.mov;"
+                       "*.avi;*.webm;*.wmv;*.m4v;*.3gp)",),
             "midia": ("Vídeos e músicas (*.mp4;*.mkv;*.mov;*.avi;*.webm;*.wmv;*.m4v;*.3gp;*.mp3;*.m4a;"
                       "*.wav;*.flac;*.ogg;*.opus;*.wma;*.aac)",),
             "comprimivel": ("Vídeos, músicas, imagens, PDF e Office (*.mp4;*.mkv;*.mov;*.avi;*.webm;*.wmv;*.m4v;"
@@ -1295,7 +1318,7 @@ class Api:
         self._minis[chave] = url
         return url
 
-    def baixar_link_ferramenta(self, url):
+    def baixar_link_ferramenta(self, url, corte=None):
         """Baixa um vídeo de um link (YouTube, Instagram, TikTok…) para usar no "Formato do vídeo".
         Vai para a pasta de downloads escolhida; o andamento chega pelo evento "link_ferr"."""
         url = (url or "").strip()
@@ -1304,6 +1327,15 @@ class Api:
         if self._baixando_link:
             return {"erro": "Já estou baixando um link. Espere terminar."}
         pasta = self._cfg.get("pasta") or os.path.join(os.path.expanduser("~"), "Downloads")
+        faixa = None
+        if corte:
+            try:
+                ini = ler_tempo(corte.get("inicio")) or 0
+                fim = ler_tempo(corte.get("fim"))
+            except ValueError:
+                return {"erro": "Tempo do trecho inválido."}
+            if (ini or fim) and (fim is None or fim > ini):
+                faixa = (ini, fim)
         self._baixando_link = True
 
         def gancho(d):
@@ -1321,7 +1353,13 @@ class Api:
                     "format": ("bv*[height<=1080][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=1080]+ba/"
                                "b[height<=1080]/bv*+ba/b"),
                     "merge_output_format": "mp4",
-                    "outtmpl": os.path.join(pasta, "%(title).120B [%(id)s].%(ext)s")}
+                    "outtmpl": os.path.join(pasta, "%(title).120B [%(id)s]" + (
+                        f" (trecho {fmt_tempo(faixa[0], True)}-{fmt_tempo(faixa[1], True) if faixa[1] else 'fim'})"
+                        if faixa else "") + ".%(ext)s")}
+            if faixa:
+                opts["download_ranges"] = yt_dlp.utils.download_range_func(
+                    None, [(faixa[0], faixa[1] if faixa[1] is not None else float("inf"))])
+                opts["force_keyframes_at_cuts"] = True
             if self._ffmpeg:
                 opts["ffmpeg_location"] = os.path.dirname(self._ffmpeg)
             try:
@@ -1343,6 +1381,21 @@ class Api:
 
         threading.Thread(target=rodar, daemon=True).start()
         return {"ok": True}
+
+    def figurinha_whatsapp(self, caminho, encaixe="inteiro"):
+        """Cria a figurinha (se ainda não for uma), copia o arquivo e abre o WhatsApp."""
+        import ferramentas_extra
+        if not caminho or not os.path.isfile(caminho):
+            return {"erro": "Arquivo não encontrado."}
+        try:
+            fig = caminho
+            if not caminho.lower().endswith("(figurinha).webp"):
+                fig = ferramentas_extra.figurinha_um(caminho, "", lambda *a: None, encaixe=encaixe)
+            aberto = ferramentas_extra.copiar_arquivo_e_abrir_whatsapp(fig)
+            return {"ok": True, "arquivo": fig, "nome": os.path.basename(fig), "aberto": aberto,
+                    "tamanho": os.path.getsize(fig)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui criar a figurinha: {str(e)[:150]}"}
 
     # ------------------------------------------------------------ atualização automática
     def atualizacao_verificar(self):
@@ -1998,8 +2051,50 @@ class Api:
                             url=info.get("webpage_url") or it["url"])
             info = ydl.process_ie_result(info, download=True)
         arquivo = "" if info.get("_type") == "playlist" else self._arquivo_final(it, info)
+        if arquivo and os.path.isfile(arquivo) and (lote.get("enquadrar") or lote.get("gif")):
+            arquivo = self._depois_do_video(it, arquivo)
         pasta = os.path.dirname(arquivo) if arquivo else lote["pasta"]
         self._final(it, "pronto", arquivo=arquivo, pasta=pasta)
+
+    def _depois_do_video(self, it, arquivo):
+        """Formato da tela (9:16…) e/ou GIF, depois de baixar. Fica só o arquivo final."""
+        import ferramentas_extra
+        lote = it["lote"]
+        cancelado = lambda: self._cancelar or it["id"] in self._cancelados  # noqa: E731
+
+        def prog(txt, pct=None):
+            if time.monotonic() - it.get("_t", 0) >= 0.3 or pct is None:
+                self._atualizar(it, estado="processando", pct=pct, detalhe=txt)
+
+        enq = lote.get("enquadrar")
+        try:
+            if enq:
+                import reenquadrar
+                aj = {"seguir_o": enq.get("seguir_o") if enq.get("seguir_o") != "escolher" else "auto",
+                      "zoom": max(100, min(400, float(enq.get("zoom") or 100))) / 100,
+                      "pos": enq.get("pos")}
+                modo = enq.get("modo") if enq.get("modo") in ("seguir", "centro", "fundo") else "seguir"
+                novo = reenquadrar.reenquadrar_um(arquivo, enq["formato"], modo, enq.get("tamanho") or "rede",
+                                                  "", prog, cancelado, aj=aj)
+                self._apagar(arquivo)
+                arquivo = novo
+            if lote.get("gif"):
+                saida = os.path.splitext(arquivo)[0] + ".gif"
+                ferramentas_extra.video_para_gif(arquivo, saida, prog, cancelado)
+                self._apagar(arquivo)
+                arquivo = saida
+        except ferramentas_extra.ErroConversao as e:
+            if cancelado():
+                raise Cancelado("Cancelado pelo usuário") from None
+            raise RuntimeError(str(e)) from None
+        return arquivo
+
+    @staticmethod
+    def _apagar(c):
+        try:
+            os.remove(c)
+        except OSError:
+            pass
 
     def _baixar_musica(self, it, busca):
         lote = it["lote"]

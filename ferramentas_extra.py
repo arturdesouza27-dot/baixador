@@ -8,6 +8,8 @@ Ferramentas do dia a dia que combinam com o resto do app, todas feitas no comput
   • Aumentar imagem       (upscale com IA Real-ESRGAN; sem placa de vídeo compatível, modo simples)
   • Formato do vídeo      (9:16, 16:9, 1:1, 4:5 — cortando, seguindo o elemento principal ou com fundo)
   • QR Code               (de um link, texto ou Wi-Fi)
+  • GIF                   (de um vídeo, com cores boas)
+  • Figurinha do WhatsApp (imagem, GIF ou vídeo → WebP 512x512 dentro dos limites do WhatsApp)
 
 Cada ferramenta recebe (arquivos, opcoes, destino, progresso, cancelado) e devolve a lista de
 arquivos criados — ou um dicionário {"criados", "aviso", "tamanho_original"}. O original nunca
@@ -29,8 +31,20 @@ def _nada():
     return False
 
 
+def tempo_digitado(t):
+    """Aceita o tempo sem os dois pontos: '130' = 1:30, '1713' = 17:13, '11713' = 1:17:13,
+    '17 13' = 17:13. Com 1 ou 2 números é segundos ('45', '90'). Devolve o texto com ':'."""
+    t = (str(t or "")).strip()
+    if re.fullmatch(r"\d{3,6}", t):
+        s, resto = t[-2:], t[:-2]
+        return (f"{resto[:-2]}:{resto[-2:]}:{s}" if len(resto) > 2 else f"{resto}:{s}")
+    if re.fullmatch(r"\d+(\s+\d{1,2}){1,2}", t):
+        return re.sub(r"\s+", ":", t)
+    return t
+
+
 def _ler_tempo(t):
-    t = (str(t or "")).strip().replace(",", ".")
+    t = tempo_digitado(t).replace(",", ".")
     if not t:
         return None
     if not re.fullmatch(r"\d+(\.\d+)?|\d+:\d{1,2}(\.\d+)?|\d+:\d{1,2}:\d{1,2}(\.\d+)?", t):
@@ -619,9 +633,146 @@ def reenquadrar(arquivos, op, destino, progresso, cancelado=_nada):
     return rq.reenquadrar(_so(arquivos, {"video"}, "vídeo"), op, destino, progresso, cancelado)
 
 
+# ======================================================================= GIF e figurinha do WhatsApp
+def video_para_gif(a, saida, progresso, cancelado=_nada, largura=480, fps=15, rotulo=""):
+    """GIF com paleta própria (cores bem melhores que o padrão). Sem som, repetindo."""
+    dur = _duracao(sondar(a))
+    filtro = (f"[0:v:0]fps={fps},scale='min({largura},iw)':-2:flags=lanczos,split[a][b];"
+              "[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle")
+    _rodar_ffmpeg(["-i", a, "-filter_complex", filtro, "-an", "-loop", "0", saida],
+                  dur, progresso, cancelado, f"{rotulo}Criando o GIF…")
+    return saida
+
+
+FIG_LADO = 512
+FIG_MAX_ANIM = 500 * 1024        # limites do WhatsApp para figurinhas
+FIG_MAX_PARADA = 100 * 1024
+FIG_MAX_SEG = 10
+
+
+def _fig_quadros_imagem(a, encaixe):
+    """Quadros (RGBA 512x512) e duração de cada um, de uma imagem parada ou animada (GIF/WebP)."""
+    from PIL import Image, ImageOps, ImageSequence
+    im = Image.open(a)
+    quadros, tempos, total = [], [], 0
+    for q in ImageSequence.Iterator(im):
+        d = int(q.info.get("duration") or im.info.get("duration") or 100)
+        d = max(d, 20)
+        q = ImageOps.exif_transpose(q.convert("RGBA"))
+        if encaixe == "preencher":
+            q = ImageOps.fit(q, (FIG_LADO, FIG_LADO), Image.LANCZOS)
+        else:
+            q.thumbnail((FIG_LADO, FIG_LADO), Image.LANCZOS)
+            fundo = Image.new("RGBA", (FIG_LADO, FIG_LADO), (0, 0, 0, 0))
+            fundo.paste(q, ((FIG_LADO - q.width) // 2, (FIG_LADO - q.height) // 2), q)
+            q = fundo
+        quadros.append(q)
+        tempos.append(d)
+        total += d
+        if total >= FIG_MAX_SEG * 1000:
+            break
+    return quadros, tempos
+
+
+def _fig_salvar_pil(quadros, tempos, saida):
+    """Salva com Pillow, baixando a qualidade (e depois pulando quadros) até caber no limite."""
+    if len(quadros) == 1:
+        for q in (90, 80, 70, 60, 50, 40, 30, 20):
+            quadros[0].save(saida, "WEBP", quality=q, method=6)
+            if os.path.getsize(saida) <= FIG_MAX_PARADA:
+                return saida
+        return saida
+    pulo = 1
+    while True:
+        qs = quadros[::pulo]
+        ts = [sum(tempos[i:i + pulo]) for i in range(0, len(tempos), pulo)]
+        for q in (80, 65, 50, 38, 28):
+            qs[0].save(saida, "WEBP", save_all=True, append_images=qs[1:], duration=ts, loop=0,
+                       quality=q, method=4, minimize_size=True)
+            if os.path.getsize(saida) <= FIG_MAX_ANIM:
+                return saida
+        if len(qs) <= 4:
+            return saida
+        pulo += 1
+
+
+def _fig_video(a, saida, encaixe, progresso, cancelado, rotulo, inicio=0.0):
+    dur = _duracao(sondar(a)) or FIG_MAX_SEG
+    if encaixe == "preencher":
+        caixa = f"scale={FIG_LADO}:{FIG_LADO}:force_original_aspect_ratio=increase:flags=lanczos,crop={FIG_LADO}:{FIG_LADO}"
+    else:
+        caixa = (f"scale={FIG_LADO}:{FIG_LADO}:force_original_aspect_ratio=decrease:flags=lanczos,format=rgba,"
+                 f"pad={FIG_LADO}:{FIG_LADO}:(ow-iw)/2:(oh-ih)/2:color=black@0")
+    tentativas = [(15, 70, FIG_MAX_SEG), (15, 50, FIG_MAX_SEG), (12, 40, FIG_MAX_SEG), (10, 30, 8),
+                  (10, 25, 6), (8, 20, 5)]
+    for fps, q, seg in tentativas:
+        t = min(seg, max(0.5, dur - inicio))
+        args = ["-ss", f"{inicio:.3f}", "-t", f"{t:.3f}", "-i", a, "-vf", f"fps={fps},{caixa}", "-an",
+                "-c:v", "libwebp_anim", "-lossless", "0", "-q:v", str(q), "-compression_level", "5",
+                "-loop", "0", "-f", "webp", saida]
+        _rodar_ffmpeg(args, t, progresso, cancelado, f"{rotulo}Criando a figurinha…")
+        if os.path.getsize(saida) <= FIG_MAX_ANIM:
+            break
+    return saida
+
+
+def figurinha_um(a, destino, progresso, cancelado=_nada, encaixe="inteiro", rotulo=""):
+    """Figurinha do WhatsApp: WebP 512x512 (animada até 500 KB e 10 s; parada até 100 KB)."""
+    saida = nome_livre(_pasta(destino, a), f"{_base(a)} (figurinha)", ".webp")
+    t = tipo_de(a)
+    if t == "imagem":
+        progresso(f"{rotulo}Criando a figurinha…", None)
+        quadros, tempos = _fig_quadros_imagem(a, encaixe)
+        return _fig_salvar_pil(quadros, tempos, saida)
+    if t == "video":
+        return _fig_video(a, saida, encaixe, progresso, cancelado, rotulo)
+    raise ErroFerramenta(f"“{os.path.basename(a)}” não é imagem, GIF nem vídeo.")
+
+
+def figurinha(arquivos, op, destino, progresso, cancelado=_nada):
+    lista = _so(arquivos, {"imagem", "video"}, "imagem, GIF ou vídeo")
+    criados = []
+    for n, a in enumerate(lista, 1):
+        rot = f"[{n}/{len(lista)}] " if len(lista) > 1 else ""
+        criados.append(figurinha_um(a, destino, progresso, cancelado, op.get("encaixe") or "inteiro", rot))
+    return criados
+
+
+def gif(arquivos, op, destino, progresso, cancelado=_nada):
+    lista = _so(arquivos, {"video"}, "vídeo")
+    largura = int(op.get("largura") or 480)
+    fps = int(op.get("fps") or 15)
+    criados = []
+    for n, a in enumerate(lista, 1):
+        rot = f"[{n}/{len(lista)}] " if len(lista) > 1 else ""
+        saida = nome_livre(_pasta(destino, a), _base(a), ".gif")
+        criados.append(video_para_gif(a, saida, progresso, cancelado, largura, fps, rot))
+    return criados
+
+
+def copiar_arquivo_e_abrir_whatsapp(caminho):
+    """Põe o ARQUIVO na área de transferência (como Ctrl+C no Explorer) e abre o WhatsApp.
+    Devolve "app", "web" ou "" (só copiou)."""
+    import subprocess
+    if os.name != "nt":
+        return ""
+    env = dict(os.environ, BX_ARQ=os.path.abspath(caminho))
+    subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                    "Set-Clipboard -LiteralPath $env:BX_ARQ"],
+                   env=env, timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                   check=False)
+    try:
+        os.startfile("whatsapp:")  # noqa: S606  (app do WhatsApp para Windows)
+        return "app"
+    except OSError:
+        import webbrowser
+        webbrowser.open("https://web.whatsapp.com/")
+        return "web"
+
 FERRAMENTAS = {
     "f_comprimir": comprimir, "f_cortar": cortar, "f_imagens_menores": imagens_menores,
     "f_aumentar": aumentar, "f_formato_video": reenquadrar, "f_qrcode": qrcode,
+    "f_gif": gif, "f_figurinha": figurinha,
 }
 
 
