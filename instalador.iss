@@ -40,6 +40,8 @@ Name: "{userdesktop}\Baixador"; Filename: "{app}\Baixador.exe"; Tasks: atalho
 [Run]
 Filename: "{app}\Baixador.exe"; Parameters: "--instalar-menu"; Flags: runhidden waituntilterminated; StatusMsg: "Ligando o menu do botão direito..."
 Filename: "{app}\Baixador.exe"; Description: "Abrir o Baixador agora"; Flags: nowait postinstall skipifsilent
+; atualização automática (instalador rodando em silêncio): abre o app de novo no fim
+Filename: "{app}\Baixador.exe"; Flags: nowait; Check: WizardSilent
 
 [UninstallRun]
 Filename: "{app}\Baixador.exe"; Parameters: "--remover-menu"; Flags: runhidden waituntilterminated; RunOnceId: "RemoverMenu"

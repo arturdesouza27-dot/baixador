@@ -89,6 +89,15 @@ Mantendo a qualidade:
 
 Ferramentas do dia a dia, todas feitas no seu computador (o original nunca é alterado):
 
+Ao entrar em **PDF** ou **Ferramentas** aparece um menu com cartões; clique de novo no nome da aba
+(ou em "← Todas as ferramentas") para voltar a ele. O botão principal fica sempre visível no pé da tela.
+
+**Prévias:** Comprimir (fotos e vídeos), Diminuir imagens e Aumentar imagem mostram um *antes e
+depois* — arraste a linha branca para comparar; nas fotos, clique na imagem pequena para ver outro
+pedaço de perto. Nos vídeos, o app comprime um pedaço de 4 segundos e calcula o tamanho final.
+Cortar arquivo toca o vídeo ou a música com a barra de início e fim; Formato do vídeo mostra o
+recorte andando; Imagens → PDF mostra as páginas.
+
 - **Comprimir arquivos:** deixa o arquivo mais leve **sem mudar o formato** — um .mp4 continua
   .mp4, um .docx continua .docx. Serve para vídeos, músicas, imagens (JPG, PNG, WEBP, GIF,
   TIFF, HEIC), PDF e arquivos do Word, Excel e PowerPoint (as fotos de dentro são diminuídas).
@@ -186,6 +195,9 @@ Em **Releases** (lado direito da página do projeto no GitHub), baixe o **Instal
 da versão mais nova e dê dois cliques. Ele instala só para o seu usuário (não pede
 administrador), cria os atalhos, liga o menu do botão direito e aparece em "Adicionar ou
 remover programas". Cada mudança no código gera um instalador novo sozinho (GitHub Actions).
+Depois de instalado, o app procura versões novas sozinho ao abrir: quando tiver, aparece
+**● Atualizar** no canto de baixo da barra lateral. Clique, depois em **Atualizar agora**: ele
+baixa, fecha, instala e abre de novo sozinho (configurações e histórico continuam).
 Como o instalador não tem assinatura digital paga, o Windows pode mostrar "O Windows protegeu o
 seu PC": clique em **Mais informações → Executar assim mesmo**.
 

@@ -58,7 +58,11 @@
   .item[aria-selected="true"] { border-left-color: var(--forte); background: var(--fundo2); }
   .item[aria-selected="true"] b { font-weight: 650; }
   .item:focus-visible { outline-offset: -2px; }
-  .ajustes { margin-top: auto; padding: 1rem 1.5rem 0; border-top: 1px solid var(--linha); display: grid; gap: .1rem; }
+  .ajustes { margin-top: auto; padding: .9rem 1.2rem 0 1.5rem; border-top: 1px solid var(--linha); display: grid; gap: .05rem .7rem;
+             grid-template-columns: auto auto; justify-content: start; }
+  .ajustes .largo { grid-column: 1 / -1; }
+  .txt.nova { color: var(--texto); font-weight: 600; }
+  .txt.nova::before { content: "● "; color: #ff3b30; }
   .ajustes .linha-zoom { display: flex; gap: .4rem; align-items: center; }
   .txt { background: none; border: 0; color: var(--suave); font: inherit; font-size: .92rem; padding: .22rem 0;
          cursor: pointer; text-align: left; }
@@ -288,6 +292,62 @@
   .resultado { min-height: 1.2em; font-size: .9rem; color: var(--suave); }
   .tabela-atalhos { display: grid; grid-template-columns: auto 1fr; gap: .35rem 1.2rem; font-size: .92rem; color: var(--suave); }
 
+  /* ------------------------------------------------ menu de ferramentas (cartões) */
+  .menu-ferr { display: grid; gap: 1.5rem; }
+  .menu-ferr .grupo h3 { margin: 0 0 .6rem; }
+  .cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .6rem; }
+  .cartao-ferr { text-align: left; font: inherit; color: var(--texto); background: none; border: 1px solid var(--linha2);
+                 border-radius: 2px; padding: .75rem .95rem .8rem; cursor: pointer; display: grid; gap: .2rem; align-content: start; }
+  .cartao-ferr b { font-weight: 600; font-size: 1.02rem; }
+  .cartao-ferr span { color: var(--fraco); font-size: .84rem; font-style: italic; line-height: 1.35;
+                      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .cartao-ferr:hover { border-color: var(--forte); background: var(--fundo2); }
+  .cartao-ferr.ultimo { border-color: var(--forte); }
+  .voltar { font: inherit; font-size: .92rem; background: none; border: 0; color: var(--suave); padding: 0; cursor: pointer; margin: 0 0 1.1rem; }
+  .voltar:hover { color: var(--texto); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* ------------------------------------------------ barra do botão principal (sempre à vista) */
+  .barra-acao { position: sticky; bottom: 0; z-index: 5; background: var(--fundo); border-top: 1px solid var(--linha);
+                margin-top: 1.3rem; padding: .95rem 0 1rem; }
+  .barra-acao .acoes { margin: 0; }
+  .barra-acao .acoes .cresce { flex: 1 1 0; min-width: 0; }
+  .barra-acao .status { margin-top: .65rem; font-size: .96rem; }
+  .barra-acao .barra { margin-top: .5rem; }
+  .barra-acao .interruptor { font-size: .92rem; color: var(--suave); }
+  .campos-op .radios { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); }
+  .lista .mini-arq { width: 2.6rem; height: 2.6rem; object-fit: cover; flex: none; border: 1px solid var(--linha); background: var(--fundo2); }
+  .lista .mini-arq:not([src]), .lista .mini-arq[src=""] { visibility: hidden; }
+
+  /* ------------------------------------------------ prévia antes/depois */
+  .pv-area { display: flex; gap: 1.2rem; align-items: flex-start; flex-wrap: wrap; }
+  .pv-mini { margin: 0; position: relative; flex: none; cursor: crosshair; display: grid; gap: .35rem; }
+  .pv-mini img { display: block; max-width: 11rem; max-height: 11rem; border: 1px solid var(--linha); }
+  .pv-mini figcaption { font-size: .8rem; color: var(--fraco); font-style: italic; max-width: 11rem; }
+  .pv-zona { position: absolute; border: 2px solid #ff3b30; box-shadow: 0 0 0 999px rgba(0,0,0,.35); pointer-events: none; }
+  .pv-mini .moldura { position: relative; overflow: hidden; line-height: 0; justify-self: start; width: fit-content; }
+  .pv-comp { position: relative; flex: 1 1 0; min-width: 15rem; max-width: 100%; background: #000; border: 1px solid var(--linha); overflow: hidden; user-select: none; }
+  .pv-comp .camada { position: absolute; inset: 0; }
+  .pv-comp .camada img, .pv-comp .camada video { width: 100%; height: 100%; display: block; object-fit: contain; }
+  .pv-comp .depois { clip-path: inset(0 0 0 50%); }
+  .pv-linha { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.4); pointer-events: none; }
+  .pv-linha::after { content: "⟷"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; color: #000;
+                     font-size: .85rem; line-height: 1; padding: .3rem .35rem; border-radius: 999px; }
+  .pv-rot { position: absolute; top: .5rem; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: #fff;
+            background: rgba(0,0,0,.55); padding: .15rem .45rem; pointer-events: none; }
+  .pv-rot.esq { left: .5rem; } .pv-rot.dir { right: .5rem; }
+  .pv-comp input[type=range] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+  .pv-comp:focus-within { outline: 2px solid var(--foco); outline-offset: 2px; }
+  .pv-info { display: flex; flex-wrap: wrap; gap: .3rem 1.6rem; margin-top: .7rem; font-size: .92rem; color: var(--suave); }
+  .pv-info b { color: var(--texto); font-weight: 600; margin-right: .3rem; }
+  .pv-carregando { opacity: .45; transition: opacity .2s; }
+  .pv-paginas { display: flex; gap: .8rem; flex-wrap: wrap; }
+  .pv-paginas img { height: 11rem; border: 1px solid var(--linha2); background: #fff; }
+  .pv-midia video { display: block; width: 100%; max-height: 22rem; background: #000; border: 1px solid var(--linha); }
+  .pv-midia.audio video { height: 0; border: 0; }
+  .pv-midia .so-audio { display: none; border: 1px solid var(--linha); padding: 1rem; color: var(--suave); font-style: italic; }
+  .pv-midia.audio .so-audio { display: block; }
+  .faixa .cabeca { position: absolute; top: 20%; bottom: 20%; width: 2px; background: var(--suave); pointer-events: none; z-index: 1; }
+
   /* ------------------------------------------------ prévia do formato do vídeo */
   .pf-telas { display: flex; gap: 1.4rem; align-items: flex-start; flex-wrap: wrap; }
   .pf-telas figure { margin: 0; display: grid; gap: .35rem; }
@@ -400,15 +460,16 @@
     </nav>
     <button class="item" id="btnVisualizar" title="Abrir um arquivo só para ver"><b>Visualizar</b><small>PSD, SVG, PDF, AI…</small></button>
     <div class="ajustes" role="group" aria-label="Ajustes">
-      <button class="txt" id="btnTema">Tema: <span class="estado" id="nomeTema">Escuro</span></button>
-      <div class="linha-zoom">
+      <button class="txt largo" id="btnTema">Tema: <span class="estado" id="nomeTema">Escuro</span></button>
+      <div class="linha-zoom largo">
         <span class="txt" style="cursor:default" aria-hidden="true">Texto</span>
         <button class="mini" id="btnMenos" aria-label="Diminuir o texto" title="Diminuir o texto (Ctrl −)">A−</button>
         <button class="mini" id="btnMais" aria-label="Aumentar o texto" title="Aumentar o texto (Ctrl +)">A+</button>
       </div>
       <button class="txt" id="btnSpotify">Spotify</button>
-      <button class="txt" id="btnMenu" hidden>Botão direito: <span class="estado" id="nomeMenu">desligado</span></button>
       <button class="txt" id="btnAjuda" aria-keyshortcuts="F1">Ajuda</button>
+      <button class="txt largo" id="btnMenu" hidden>Botão direito: <span class="estado" id="nomeMenu">desligado</span></button>
+      <button class="txt largo" id="btnAtualizar">Atualizar <span class="estado" id="nomeVersao"></span></button>
     </div>
   </aside>
 
@@ -543,8 +604,9 @@
 
     <!-- ================================================= PDF -->
     <section class="painel" id="p-pdf" role="tabpanel" aria-labelledby="aba-pdf" hidden>
-      <div class="abas-pdf" role="tablist" aria-label="Ferramentas de PDF" id="abasPdf"></div>
-      <div role="tabpanel" id="pdfPainel">
+      <div class="menu-ferr" role="group" aria-label="Ferramentas de PDF" id="abasPdf" hidden></div>
+      <div id="pdfPainel">
+        <button class="voltar" id="pdfVoltar">← Todas as ferramentas</button>
         <h2 id="pdfTitulo"></h2>
         <p class="sub" id="pdfDesc"></p>
 
@@ -557,6 +619,11 @@
           <div id="pdfVazio" class="vazio">Nenhum arquivo ainda. Sem limite de tamanho ou de páginas.</div>
           <ul class="lista" id="pdfLista" aria-label="Arquivos escolhidos"></ul>
           <p class="dica" id="pdfDicaOrdem" hidden>Use as setas ↑ ↓ para mudar a ordem.</p>
+        </div>
+
+        <div class="bloco" id="pdfCartaoOp">
+          <h3>Opções</h3>
+          <div class="campos-op" id="pdfOpcoes"></div>
         </div>
 
         <div class="bloco" id="pfBloco" hidden>
@@ -579,6 +646,49 @@
           <video id="pfVideo" hidden playsinline loop preload="auto"></video>
         </div>
 
+        <div class="bloco" id="pvBloco" hidden>
+          <h3>Prévia</h3>
+          <div class="linha" id="pvLinhaArq" hidden style="margin-bottom:.8rem">
+            <label for="pvArq">Arquivo</label><select id="pvArq" style="width:auto;max-width:28rem"></select>
+          </div>
+          <div id="pvComparar" hidden>
+            <div class="pv-area">
+              <figure class="pv-mini" id="pvMiniFig">
+                <div class="moldura"><img id="pvMini" alt=""><div class="pv-zona" id="pvZona"></div></div>
+                <figcaption>Clique na imagem para ver outro pedaço de perto.</figcaption>
+              </figure>
+              <div class="pv-comp" id="pvComp">
+                <div class="camada"><img id="pvAntesImg" alt="Antes"><video id="pvAntesVid" muted loop playsinline hidden></video></div>
+                <div class="camada depois" id="pvDepoisCam"><img id="pvDepoisImg" alt="Depois"><video id="pvDepoisVid" muted loop playsinline hidden></video></div>
+                <div class="pv-linha" id="pvLinha"></div>
+                <span class="pv-rot esq" id="pvRotA">Antes</span><span class="pv-rot dir" id="pvRotD">Depois</span>
+                <input type="range" id="pvDiv" min="0" max="100" value="50" aria-label="Arraste para comparar antes e depois">
+              </div>
+            </div>
+            <div class="pv-info"><span><b id="pvRotA2">Antes</b><span id="pvInfoA"></span></span><span><b id="pvRotD2">Depois</b><span id="pvInfoD"></span></span></div>
+            <div class="pf-ctrl" id="pvCtrlVid" hidden><button class="btn" id="pvPlay">❚❚ Pausar</button><span class="dica" style="margin:0">Um pedaço de 4 segundos, antes e depois. Arraste a linha para comparar.</span></div>
+          </div>
+          <div id="pvCorte" hidden>
+            <div class="pv-midia" id="ctMidia"><video id="ctVideo" playsinline preload="auto"></video><div class="so-audio">♪ Música: aperte “Tocar o trecho” para ouvir.</div></div>
+            <div class="faixa-bloco">
+              <div class="faixa-num"><span>Início <strong id="ctTxtIni">0:00</strong></span><span>Duração <strong id="ctTxtDur">—</strong></span><span>Fim <strong id="ctTxtFim">—</strong></span></div>
+              <div class="faixa">
+                <div class="trilha"><div class="sel" id="ctSel"></div><div class="cabeca" id="ctCabeca"></div></div>
+                <input type="range" id="ctIni" min="0" max="100" step="0.1" value="0" aria-label="Início do corte">
+                <input type="range" id="ctFim" min="0" max="100" step="0.1" value="100" aria-label="Fim do corte">
+              </div>
+              <div class="marcas"><span>0:00</span><span id="ctTotal">—</span></div>
+            </div>
+            <div class="pf-ctrl">
+              <button class="btn" id="ctPlay">▶ Tocar o trecho</button>
+              <button class="btn" id="ctMarcaIni" title="Usa o ponto em que está tocando agora">Início aqui</button>
+              <button class="btn" id="ctMarcaFim" title="Usa o ponto em que está tocando agora">Fim aqui</button>
+            </div>
+          </div>
+          <div class="pv-paginas" id="pvPaginas" hidden></div>
+          <p class="dica" id="pvMsg" role="status" aria-live="polite"></p>
+        </div>
+
         <div class="bloco" id="pdfReorg" hidden>
           <h3>Páginas</h3>
           <div class="linha">
@@ -589,30 +699,22 @@
           <ol class="grade-pags" id="reorgGrade" aria-label="Páginas do novo PDF"></ol>
         </div>
 
-        <div class="bloco" id="pdfCartaoOp">
-          <h3>Opções</h3>
-          <div class="campos-op" id="pdfOpcoes"></div>
-        </div>
-
-        <div class="bloco">
-          <h3>Salvar em</h3>
-          <label class="interruptor"><input type="checkbox" id="pdfMesma" role="switch" checked><span class="trilho" aria-hidden="true"></span><span id="pdfMesmaTxt">Na mesma pasta do arquivo original</span></label>
-          <div class="linha" id="pdfLinhaPasta" hidden style="margin-top:.8rem">
+        <div class="barra-acao">
+          <div class="acoes">
+            <button class="btn-principal" id="pdfExecutar" aria-keyshortcuts="Control+Enter"><span id="pdfExecTxt">Executar</span><kbd>Ctrl + Enter</kbd></button>
+            <button class="btn" id="pdfCancelar" hidden aria-keyshortcuts="Escape">Cancelar</button>
+            <span class="cresce"></span>
+            <label class="interruptor"><input type="checkbox" id="pdfMesma" role="switch" checked><span class="trilho" aria-hidden="true"></span><span id="pdfMesmaTxt">Salvar na mesma pasta do original</span></label>
+          </div>
+          <div class="linha" id="pdfLinhaPasta" hidden style="margin-top:.7rem">
             <label for="pdfPasta" class="sr">Pasta de destino</label>
             <input type="text" id="pdfPasta" class="cresce">
             <button class="btn" id="pdfEscolherPasta">Escolher pasta</button>
           </div>
-        </div>
-
-        <div class="acoes">
-          <button class="btn-principal" id="pdfExecutar" aria-keyshortcuts="Control+Enter"><span id="pdfExecTxt">Executar</span><kbd>Ctrl + Enter</kbd></button>
-          <button class="btn" id="pdfCancelar" hidden aria-keyshortcuts="Escape">Cancelar</button>
-        </div>
-        <div class="estado-caixa">
           <div class="status" id="pdfStatus" role="status" aria-live="polite">Escolha os arquivos e aperte o botão.</div>
           <div class="barra" id="pdfBarra" role="progressbar" aria-label="Progresso" aria-valuemin="0" aria-valuemax="100"><div></div></div>
-          <ul class="resultados" id="pdfResultados" aria-label="Arquivos criados"></ul>
         </div>
+        <ul class="resultados" id="pdfResultados" aria-label="Arquivos criados"></ul>
       </div>
     </section>
 
@@ -774,26 +876,24 @@
         <p class="dica" id="convAviso" hidden></p>
       </div>
 
-      <div class="bloco">
-        <h3>Salvar em</h3>
-        <label class="interruptor"><input type="checkbox" id="convMesma" role="switch" checked><span class="trilho" aria-hidden="true"></span>Na mesma pasta do arquivo original</label>
-        <div class="linha" id="convLinhaPasta" hidden style="margin-top:.8rem">
+      <p class="dica">O original nunca é alterado. Em vídeo e áudio, quando o formato novo aceita o conteúdo como está, o app só troca a “embalagem”: sem perder nada e na hora.</p>
+
+      <div class="barra-acao">
+        <div class="acoes">
+          <button class="btn-principal" id="convExecutar" aria-keyshortcuts="Control+Enter">Converter<kbd>Ctrl + Enter</kbd></button>
+          <button class="btn" id="convCancelar" hidden>Cancelar</button>
+          <span class="cresce"></span>
+          <label class="interruptor"><input type="checkbox" id="convMesma" role="switch" checked><span class="trilho" aria-hidden="true"></span>Salvar na mesma pasta do original</label>
+        </div>
+        <div class="linha" id="convLinhaPasta" hidden style="margin-top:.7rem">
           <label for="convPasta" class="sr">Pasta de destino</label>
           <input type="text" id="convPasta" class="cresce">
           <button class="btn" id="convEscolherPasta">Escolher pasta</button>
         </div>
-        <p class="dica">O original nunca é alterado. Em vídeo e áudio, quando o formato novo aceita o conteúdo como está, o app só troca a “embalagem”: sem perder nada e na hora.</p>
-      </div>
-
-      <div class="acoes">
-        <button class="btn-principal" id="convExecutar" aria-keyshortcuts="Control+Enter">Converter<kbd>Ctrl + Enter</kbd></button>
-        <button class="btn" id="convCancelar" hidden>Cancelar</button>
-      </div>
-      <div class="estado-caixa">
         <div class="status" id="convStatus" role="status" aria-live="polite">Adicione arquivos e escolha o formato de cada um.</div>
         <div class="barra" id="convBarra" role="progressbar" aria-label="Progresso da conversão" aria-valuemin="0" aria-valuemax="100"><div></div></div>
-        <ul class="resultados" id="convResultados" aria-label="Arquivos criados"></ul>
       </div>
+      <ul class="resultados" id="convResultados" aria-label="Arquivos criados"></ul>
     </section>
   </main>
 </div>
@@ -832,6 +932,21 @@
 </dialog>
 
 <!-- Botão direito -->
+<dialog id="dlgAtualizar" aria-labelledby="dtT">
+  <form method="dialog" class="dlg-corpo">
+    <h2 id="dtT">Atualizar o Baixador</h2>
+    <p id="atuTexto">Procurando a versão mais nova…</p>
+    <div class="barra" id="atuBarra" hidden role="progressbar" aria-label="Progresso da atualização" aria-valuemin="0" aria-valuemax="100"><div></div></div>
+    <p class="dica" id="atuDica">Seus arquivos, histórico e configurações continuam do jeito que estão.</p>
+    <div class="dlg-botoes">
+      <button type="button" class="btn" id="atuPagina" hidden>Ver o que mudou</button>
+      <button type="button" class="btn" id="atuProcurar">Procurar de novo</button>
+      <button type="button" class="btn-principal" id="atuInstalar" hidden>Atualizar agora</button>
+      <button class="btn" id="atuFechar">Fechar</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="dlgMenu" aria-labelledby="dmT">
   <form method="dialog" class="dlg-corpo">
     <h2 id="dmT">Botão direito do Explorador</h2>
@@ -958,7 +1073,10 @@ function irAba(nome, focar = true) {
   if (focar) $("#aba-" + nome).focus();
 }
 function abaAtual() { return ABAS.find(a => $("#aba-" + a).getAttribute("aria-selected") === "true") || "links"; }
-ABAS.forEach(a => $("#aba-" + a).onclick = () => irAba(a));
+ABAS.forEach(a => $("#aba-" + a).onclick = () => {
+  if ((a === "pdf" || a === "ferr") && abaAtual() === a) { mostrarMenuFerr(true); return; }   // clicar de novo: volta ao menu
+  irAba(a);
+});
 $(".nav").addEventListener("keydown", e => {
   let i = ABAS.indexOf(abaAtual());
   if (e.key === "ArrowDown") i = (i + 1) % ABAS.length; else if (e.key === "ArrowUp") i = (i + ABAS.length - 1) % ABAS.length;
@@ -1216,6 +1334,11 @@ async function soltarArquivos(arqs) {
   if (!arqs.length) return;
   let aba = abaAtual();
   if (aba === "pdf" || aba === "ferr") {
+    if (pdf.menu) {          // no menu: abre a ferramenta que aceita esses arquivos (a última usada, se servir)
+      const serve = f => !f.semArquivos && arqs.some(a => TIPOS_FERR[f.arquivo || "pdf"].includes(a.tipo));
+      const f = serve(pdf.atual) ? pdf.atual : LISTA.find(serve);
+      if (f) abrirFerramenta(f.id);
+    }
     const f = pdf.atual;
     if (f.semArquivos) { pdfStatus("Esta ferramenta não usa arquivos."); return; }
     const aceitos = TIPOS_FERR[f.arquivo || "pdf"];
@@ -1485,13 +1608,25 @@ let LISTA = FERRAMENTAS_PDF;
 const kitsSalvos = { pdf: { id: "reorganizar", arquivos: [] }, ferr: { id: "f_comprimir", arquivos: [] } };
 function usarKit(k) {
   if (pdf.kit === k) return;
-  if (pdf.kit) kitsSalvos[pdf.kit] = { id: pdf.atual.id, arquivos: pdf.arquivos };
+  if (pdf.kit) kitsSalvos[pdf.kit] = { id: pdf.atual.id, arquivos: pdf.arquivos, aberto: !pdf.menu };
   pdf.kit = k; LISTA = KITS[k];
   $("#abasPdf").setAttribute("aria-label", k === "ferr" ? "Ferramentas" : "Ferramentas de PDF");
   montarAbasPdf();
   pdf.arquivos = kitsSalvos[k].arquivos;
   abrirFerramenta(kitsSalvos[k].id);
+  if (!kitsSalvos[k].aberto) mostrarMenuFerr(true, false);
 }
+function mostrarMenuFerr(on, focar = true) {
+  pdf.menu = on;
+  $("#abasPdf").hidden = !on; $("#pdfPainel").hidden = on;
+  if (on) {
+    document.querySelectorAll(".cartao-ferr").forEach(b => b.classList.toggle("ultimo", b.dataset.ferr === (pdf.atual && pdf.atual.id)));
+    pararPrevias();
+    if (focar) (document.querySelector(".cartao-ferr.ultimo") || document.querySelector(".cartao-ferr")).focus();
+  }
+  window.scrollTo(0, 0);
+}
+$("#pdfVoltar").onclick = () => mostrarMenuFerr(true);
 var pdf = { atual: null, arquivos: [], ocupado: false, pags: [], kit: null };
 const miniCache = new Map();
 let obsMini = null, arrastado = null;
@@ -1550,38 +1685,52 @@ $("#reorgGrade").addEventListener("drop", e => {
 $("#reorgGrade").addEventListener("dragend", () => { arrastado = null; document.querySelectorAll("#reorgGrade li").forEach(x => x.classList.remove("alvo", "arrastando")); });
 $("#reorgDesfazer").onclick = () => { montarPags(); desenharPags(); pdfStatus("Voltou à ordem original."); };
 
+const GRUPOS_FERR = {
+  pdf: [["Organizar páginas", ["reorganizar", "juntar", "dividir", "extrair", "remover", "girar"]],
+        ["Transformar", ["comprimir", "imagens_pdf", "pdf_texto"]],
+        ["Escrever no PDF", ["numerar", "marca"]],
+        ["Senha", ["proteger", "desproteger"]]],
+  ferr: [["Vídeo e música", ["f_formato_video", "f_cortar"]],
+         ["Imagem", ["f_aumentar", "f_imagens_menores"]],
+         ["Qualquer arquivo", ["f_comprimir", "f_qrcode"]]],
+};
+const CURTA = { f_comprimir: "Deixa vídeos, músicas, fotos, PDFs e Office mais leves, no mesmo formato.",
+  f_cortar: "Corta um pedaço de um vídeo ou música do PC.", f_imagens_menores: "Reduz o tamanho (em pixels e em MB) de várias fotos.",
+  f_aumentar: "Aumenta 2x ou 4x e deixa a imagem mais nítida (IA).", f_formato_video: "Vira 9:16, 16:9, 1:1 ou 4:5 seguindo o principal.",
+  f_qrcode: "Cria um QR Code de link, texto ou Wi-Fi." };
 function montarAbasPdf() {
-  $("#abasPdf").innerHTML = LISTA.map(f =>
-    `<button role="tab" id="fer-${f.id}" data-ferr="${f.id}" aria-controls="pdfPainel" aria-selected="false" tabindex="-1">${esc(f.nome)}</button>`).join("");
-  document.querySelectorAll("[data-ferr]").forEach(b => b.onclick = () => abrirFerramenta(b.dataset.ferr));
+  const grupos = GRUPOS_FERR[pdf.kit] || [["", LISTA.map(f => f.id)]];
+  const usados = new Set(grupos.flatMap(g => g[1]));
+  const sobra = LISTA.map(f => f.id).filter(id => !usados.has(id));
+  if (sobra.length) grupos.push(["Outras", sobra]);
+  const titulo = pdf.kit === "ferr" ? "Ferramentas" : "PDF";
+  const sub = pdf.kit === "ferr" ? "Escolha o que fazer. Vídeos e imagens mostram uma prévia antes de salvar."
+                                 : "Escolha o que fazer com seus PDFs. Nada é enviado para a internet.";
+  $("#abasPdf").innerHTML = `<div><h2>${titulo}</h2><p class="sub" style="margin-bottom:0">${sub}</p></div>` +
+    grupos.map(([nome, ids]) => `<section class="grupo"><h3>${esc(nome)}</h3><div class="cartoes">${ids.filter(id => FERR[id]).map(id =>
+      `<button class="cartao-ferr" id="fer-${id}" data-ferr="${id}"><b>${esc(FERR[id].nome)}</b><span>${esc(CURTA[id] || FERR[id].d || "")}</span></button>`).join("")}</div></section>`).join("");
+  document.querySelectorAll("[data-ferr]").forEach(b => b.onclick = () => { abrirFerramenta(b.dataset.ferr); $("#pdfVoltar").focus(); });
 }
-$("#abasPdf").addEventListener("keydown", e => {
-    const ids = LISTA.map(f => f.id);
-    let i = ids.indexOf(pdf.atual.id);
-    if (e.key === "ArrowRight") i = (i + 1) % ids.length; else if (e.key === "ArrowLeft") i = (i + ids.length - 1) % ids.length;
-    else if (e.key === "Home") i = 0; else if (e.key === "End") i = ids.length - 1; else return;
-    e.preventDefault(); abrirFerramenta(ids[i]); $("#fer-" + ids[i]).focus();
-});
 function abrirFerramenta(id) {
   const f = FERR[id]; pdf.atual = f;
+  mostrarMenuFerr(false, false);
   if (!f.semArquivos && pdf.arquivos.length && (pdf.arquivos[0].tipoArq || "pdf") !== (f.arquivo || "pdf")) pdf.arquivos = [];
   document.querySelectorAll("[data-ferr]").forEach(b => {
     const on = b.dataset.ferr === id; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1;
   });
-  $("#pdfPainel").setAttribute("aria-labelledby", "fer-" + id);
   $("#pdfTitulo").textContent = f.titulo;
   $("#pdfDesc").textContent = f.d;
   const rot = ROT_ARQ[f.arquivo || "pdf"];
   $("#pdfRotArq").textContent = f.min > 1 && !f.arquivo ? "PDFs (2 ou mais)" : rot[0];
   $("#pdfAddTxt").textContent = rot[1];
   $("#pdfBlocoArq").hidden = !!f.semArquivos;
-  $("#pdfMesmaTxt").textContent = f.semArquivos ? "Na pasta Downloads" : "Na mesma pasta do arquivo original";
+  $("#pdfMesmaTxt").textContent = f.semArquivos ? "Salvar na pasta Downloads" : "Salvar na mesma pasta do original";
   $("#pdfExecTxt").textContent = f.botao;
   const campos = f.campos || [];
   $("#pdfCartaoOp").hidden = !campos.length;
   $("#pdfReorg").hidden = !f.reorg;
   $("#pdfOpcoes").innerHTML = campos.map(campoHTML).join("");
-  $("#pdfOpcoes").querySelectorAll("input, select").forEach(el => el.addEventListener("input", atualizarCondicoes));
+  $("#pdfOpcoes").querySelectorAll("input, select").forEach(el => el.addEventListener("input", () => { atualizarCondicoes(); pvOpcoesMudaram(el); }));
   $("#pdfOpcoes").querySelectorAll("input[type=range]").forEach(el => el.addEventListener("input", () => {
     $("#" + el.id + "_v").textContent = el.value + (el.dataset.sufixo || "");
   }));
@@ -1628,13 +1777,16 @@ function desenharLista() {
     const ordem = f.ordem ? `
       <button class="mini" data-acao="cima" data-i="${i}" ${i === 0 ? "disabled" : ""} aria-label="Subir ${esc(a.nome)}">↑</button>
       <button class="mini" data-acao="baixo" data-i="${i}" ${i === pdf.arquivos.length - 1 ? "disabled" : ""} aria-label="Descer ${esc(a.nome)}">↓</button>` : "";
-    return `<li><span class="num" aria-hidden="true">${i + 1}</span><span class="nome" title="${esc(a.caminho)}">${esc(a.nome)}</span>
+    const mini = MINI_TIPOS.has(a.tipo) ? `<img class="mini-arq" data-mini="${esc(a.caminho)}" alt="">` : "";
+    return `<li><span class="num" aria-hidden="true">${i + 1}</span>${mini}<span class="nome" title="${esc(a.caminho)}">${esc(a.nome)}</span>
       ${a.senha ? '<span class="tag">com senha</span>' : ""}${a.erro ? '<span class="tag">danificado?</span>' : ""}
       <span class="meta">${meta}</span>${ordem}
       <button class="mini" data-acao="tirar" data-i="${i}" aria-label="Tirar ${esc(a.nome)} da lista">×</button></li>`;
   }).join("");
   if (f.reorg) { montarPags(); desenharPags(); }
+  carregarMinis(ul);
   atualizarPreviaFormato();
+  atualizarPrevia();
   ul.querySelectorAll("[data-acao]").forEach(b => b.onclick = () => {
     const i = +b.dataset.i, a = pdf.arquivos, acao = b.dataset.acao;
     if (acao === "tirar") a.splice(i, 1);
@@ -1734,7 +1886,8 @@ function desenharConv() {
       ? a.destinos.map(d => `<option value="${d.ext}" ${a.escolha === d.ext ? "selected" : ""}>${esc(rotuloDestino(d))}</option>`).join("")
       : `<option value="">sem opções</option>`;
     const sit = a.erro ? `<span class="situacao erro" title="${esc(a.erro)}">erro</span>` : `<span class="situacao">${esc(a.situacao || "")}</span>`;
-    return `<li><span class="num" aria-hidden="true">${i + 1}</span>
+    const mini = MINI_TIPOS.has(a.tipo) ? `<img class="mini-arq" data-mini="${esc(a.caminho)}" alt="">` : "";
+    return `<li><span class="num" aria-hidden="true">${i + 1}</span>${mini}
       <span class="nome" title="${esc(a.caminho)}">${esc(a.nome)}</span>
       <span class="meta">${esc(a.tipo_nome)} · ${tamanho(a.tamanho || 0)}</span>
       <label class="sr" for="cv${i}">Converter ${esc(a.nome)} para</label>
@@ -1742,6 +1895,7 @@ function desenharConv() {
       ${sit}
       <button class="mini" data-tirar="${i}" aria-label="Tirar ${esc(a.nome)} da lista" ${conv.ocupado ? "disabled" : ""}>×</button></li>`;
   }).join("");
+  carregarMinis(ul);
   ul.querySelectorAll("select[data-i]").forEach(s => s.onchange = () => { conv.itens[+s.dataset.i].escolha = s.value; });
   ul.querySelectorAll("[data-tirar]").forEach(b => b.onclick = () => {
     const i = +b.dataset.tirar; conv.itens.splice(i, 1); desenharConv();
@@ -1861,7 +2015,8 @@ window.app = {
       if (abaAtual() === "hist") carregarHist();
     }
     else if (e.tipo === "soltar") soltarArquivos(e.arquivos || []);
-    else if (e.tipo === "previa_status") pfMsg(e.texto);
+    else if (e.tipo === "previa_status") (pdf.atual && pdf.atual.id === "f_formato_video" ? pfMsg : pvMsg)(e.texto);
+    else if (e.tipo === "atualizacao") atuEvento(e);
     else if (e.tipo === "design_status") { $("#acharStatus").textContent = e.texto; barra($("#acharBarra"), e.pct); }
     else if (e.tipo === "pdf_status") pdfStatus(e.texto, e.pct);
     else if (e.tipo === "pdf_fim") { pdfFim(e); avisarSeLonge(e.ok ? "Pronto" : "Não deu certo", e.ok ? `${(pdf.atual || {}).titulo || "Tarefa"}: ${e.arquivos.length} arquivo(s) criado(s)` : e.erro); }
@@ -1875,6 +2030,8 @@ async function iniciarApp() {
   setTimeout(conferirAreaTransferencia, 900);
   api().historico("").then(r => { if (r && r.total) $("#r-hist").textContent = `${r.total} download${r.total > 1 ? "s" : ""}`; });
   FORMATOS = ini.formatos;
+  atuMostrar({ atual: ini.build });
+  if (ini.build) setTimeout(() => atuProcurar(true), 4000);
   aplicarTema(ini.cfg.tema in { escuro: 1, claro: 1, contraste: 1 } ? ini.cfg.tema : "escuro");
   aplicarZoom(ini.cfg.zoom || 100);
   preencherFormatos(ini.cfg.tipo in FORMATOS ? ini.cfg.tipo : "Vídeo", ini.cfg.formato);
@@ -1888,7 +2045,7 @@ async function iniciarApp() {
   resumos();
   const abrir = ini.abrir || [];
   if (abrir.length && abrir.every(a => a.tipo === "pdf")) {
-    irAba("pdf", false); pdfAdicionar(abrir); $("#fer-" + pdf.atual.id).focus();
+    irAba("pdf", false); if (pdf.menu) abrirFerramenta("reorganizar"); pdfAdicionar(abrir); $("#pdfExecutar").focus();
   } else if (abrir.length) {
     irAba("conv", false); convAdicionar(abrir); $("#convExecutar").focus();
   } else $("#links").focus();
@@ -2014,7 +2171,7 @@ function pfOpcoes() {
   const f = FERR.f_formato_video, get = id => valorCampo(f.campos.find(c => c.id === id));
   return { formato: get("formato"), modo: get("modo") };
 }
-const pfVisivel = () => pdf.atual && pdf.atual.id === "f_formato_video" && !$("#p-pdf").hidden && !$("#pfBloco").hidden;
+const pfVisivel = () => pdf.atual && pdf.atual.id === "f_formato_video" && !pdf.menu && !$("#p-pdf").hidden && !$("#pfBloco").hidden;
 async function atualizarPreviaFormato() {
   const ativo = pdf.atual && pdf.atual.id === "f_formato_video";
   if (!ativo || !pdf.arquivos.length) { $("#pfBloco").hidden = true; $("#pfVideo").pause(); return; }
@@ -2137,6 +2294,242 @@ $("#pdfOpcoes").addEventListener("change", () => {
   pfDesenhar();
 });
 window.addEventListener("resize", () => { if (pfVisivel()) pfDesenhar(); });
+
+/* =================================================================== miniaturas nas listas */
+const MINI_TIPOS = new Set(["imagem", "video"]);
+const minisArq = new Map();
+async function carregarMinis(ul) {
+  for (const img of ul.querySelectorAll("img[data-mini]")) {
+    const c = img.dataset.mini;
+    if (!minisArq.has(c)) minisArq.set(c, api().miniatura(c));
+    const url = await minisArq.get(c);
+    if (url) img.src = url;
+  }
+}
+
+/* =================================================================== prévias das ferramentas (antes e depois) */
+const PV_MODO = { f_comprimir: "comparar", f_imagens_menores: "comparar", f_aumentar: "comparar", f_cortar: "corte", imagens_pdf: "paginas" };
+const pv = { caminho: "", fx: 0.5, fy: 0.5, seq: 0, timer: 0, chave: "" };
+function pvMsg(t) { $("#pvMsg").textContent = t || ""; }
+function pvElegiveis() {
+  const id = pdf.atual && pdf.atual.id;
+  return pdf.arquivos.filter(a => id === "f_comprimir" ? (a.tipo === "imagem" || a.tipo === "video") : true);
+}
+function pararPrevias() {
+  for (const v of ["#pvAntesVid", "#pvDepoisVid", "#ctVideo", "#pfVideo"]) $(v).pause();
+}
+function atualizarPrevia() {
+  const id = pdf.atual && pdf.atual.id, modo = PV_MODO[id], lista = modo ? pvElegiveis() : [];
+  if (!modo || !lista.length) { $("#pvBloco").hidden = true; pararPrevias(); if (id !== "f_formato_video") $("#pfVideo").pause(); return; }
+  $("#pvBloco").hidden = false;
+  $("#pvComparar").hidden = modo !== "comparar"; $("#pvCorte").hidden = modo !== "corte"; $("#pvPaginas").hidden = modo !== "paginas";
+  if (modo === "paginas") { $("#pvLinhaArq").hidden = true; pvAgendar(); return; }
+  const sel = $("#pvArq"), antes = sel.value || pv.caminho;
+  $("#pvLinhaArq").hidden = lista.length < 2;
+  sel.innerHTML = lista.map(a => `<option value="${esc(a.caminho)}">${esc(a.nome)}</option>`).join("");
+  sel.value = lista.some(a => a.caminho === antes) ? antes : lista[0].caminho;
+  if (sel.value !== pv.caminho) { pv.caminho = sel.value; pv.fx = pv.fy = 0.5; pv.chave = ""; if (modo === "corte") ctCarregar(); }
+  if (modo === "comparar") pvAgendar(0);
+}
+$("#pvArq").addEventListener("change", () => { pv.caminho = $("#pvArq").value; pv.fx = pv.fy = 0.5; pv.chave = "";
+  if (PV_MODO[pdf.atual.id] === "corte") ctCarregar(); else pvAgendar(0); });
+function pvOpcoesMudaram(el) {
+  const modo = PV_MODO[pdf.atual && pdf.atual.id];
+  if (modo === "corte") { if (el.id === "op_inicio" || el.id === "op_fim") ctDosCampos(); return; }
+  if (modo) pvAgendar(el.type === "range" || el.type === "number" || el.type === "text" ? 500 : 150);
+}
+function pvAgendar(ms = 300) { clearTimeout(pv.timer); pv.timer = setTimeout(pvGerar, ms); }
+function pvOpcoes() { const o = {}; for (const c of pdf.atual.campos || []) o[c.id] = valorCampo(c); return o; }
+async function pvGerar() {
+  const id = pdf.atual && pdf.atual.id, modo = PV_MODO[id];
+  if (!modo || $("#pvBloco").hidden) return;
+  const op = pvOpcoes();
+  if (modo === "paginas") {
+    const caminhos = pdf.arquivos.map(a => a.caminho), chave = JSON.stringify([caminhos, op]);
+    if (chave === pv.chave) return; pv.chave = chave;
+    const seq = ++pv.seq; pvMsg("Montando a prévia das páginas…");
+    const r = await api().previa_paginas(caminhos, op);
+    if (seq !== pv.seq) return;
+    if (r.erro) { pvMsg("! " + r.erro); return; }
+    $("#pvPaginas").innerHTML = r.paginas.map((u, i) => `<img src="${u}" alt="Página ${i + 1}">`).join("");
+    pvMsg(caminhos.length > 6 ? `Mostrando as 6 primeiras de ${caminhos.length} páginas.` : `${caminhos.length} página${caminhos.length > 1 ? "s" : ""}.`);
+    return;
+  }
+  if (modo !== "comparar" || !pv.caminho) return;
+  const chave = JSON.stringify([id, pv.caminho, op, pv.fx, pv.fy]);
+  if (chave === pv.chave) return; pv.chave = chave;
+  const seq = ++pv.seq, ehVideo = (pdf.arquivos.find(a => a.caminho === pv.caminho) || {}).tipo === "video";
+  $("#pvComp").classList.add("pv-carregando");
+  pvMsg(ehVideo ? "Gerando um pedaço de 4 segundos com estas opções… (alguns segundos)" : (id === "f_aumentar" ? "Aumentando um pedaço da imagem…" : "Gerando a prévia…"));
+  const r = await api().previa_ferramenta(id, pv.caminho, op, pv.fx, pv.fy);
+  if (seq !== pv.seq || r.cancelado) return;
+  $("#pvComp").classList.remove("pv-carregando");
+  if (r.erro) { pvMsg("! " + r.erro); return; }
+  if (r.tipo === "nenhuma") { $("#pvComparar").hidden = true; pvMsg("Este tipo de arquivo não tem prévia; o resultado aparece depois de salvar."); return; }
+  $("#pvComparar").hidden = false;
+  $("#pvRotA2").textContent = r.rot_antes; $("#pvRotD2").textContent = r.rot_depois;
+  $("#pvInfoA").textContent = r.info_antes; $("#pvInfoD").textContent = r.info_depois;
+  const v = r.tipo === "video";
+  $("#pvMiniFig").hidden = v; $("#pvCtrlVid").hidden = !v;
+  for (const q of ["#pvAntesImg", "#pvDepoisImg"]) $(q).hidden = v;
+  for (const q of ["#pvAntesVid", "#pvDepoisVid"]) $(q).hidden = !v;
+  if (v) {
+    const a = $("#pvAntesVid"), d = $("#pvDepoisVid");
+    a.src = r.antes; d.src = r.depois;
+    a.onloadedmetadata = () => { pvTamanho(a.videoWidth, a.videoHeight, false); a.play().catch(() => {}); d.play().catch(() => {}); $("#pvPlay").textContent = "❚❚ Pausar"; };
+    pvSincronizar();
+  } else {
+    pararPrevias();
+    $("#pvAntesImg").src = r.antes; $("#pvDepoisImg").src = r.depois; $("#pvMini").src = r.mini;
+    const im = new Image(); im.onload = () => pvTamanho(im.naturalWidth, im.naturalHeight, true); im.src = r.antes;
+    const [x0, y0, x1, y1] = r.caixa, z = $("#pvZona");
+    z.style.left = x0 * 100 + "%"; z.style.top = y0 * 100 + "%"; z.style.width = (x1 - x0) * 100 + "%"; z.style.height = (y1 - y0) * 100 + "%";
+  }
+  pvMsg(r.aviso || (v ? "" : "Arraste a linha branca para comparar. O pedaço aparece em tamanho real."));
+}
+function pvTamanho(w, h, real) {
+  const c = $("#pvComp");
+  c.style.aspectRatio = `${w} / ${h}`;
+  c.style.flex = real ? "1 1 0" : "0 1 auto";
+  c.style.maxWidth = real ? `min(100%, ${w}px)` : "100%";
+  c.style.width = real ? "" : `min(100%, calc(24rem * ${w / h}))`;
+}
+$("#pvDiv").addEventListener("input", () => {
+  const p = +$("#pvDiv").value;
+  $("#pvDepoisCam").style.clipPath = `inset(0 0 0 ${p}%)`; $("#pvLinha").style.left = p + "%";
+});
+$("#pvMiniFig").addEventListener("click", e => {
+  const r = $("#pvMini").getBoundingClientRect();
+  pv.fx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); pv.fy = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+  pvAgendar(0);
+});
+let pvRaf = 0;
+function pvSincronizar() {
+  cancelAnimationFrame(pvRaf);
+  const passo = () => {
+    const a = $("#pvAntesVid"), d = $("#pvDepoisVid");
+    if ($("#pvBloco").hidden || $("#p-pdf").hidden || a.hidden) { a.pause(); d.pause(); return; }
+    if (!a.paused && d.readyState >= 2 && Math.abs(d.currentTime - a.currentTime) > 0.12) d.currentTime = a.currentTime;
+    if (a.paused !== d.paused) a.paused ? d.pause() : d.play().catch(() => {});
+    pvRaf = requestAnimationFrame(passo);
+  };
+  pvRaf = requestAnimationFrame(passo);
+}
+$("#pvPlay").onclick = () => {
+  const a = $("#pvAntesVid");
+  if (a.paused) { a.play().catch(() => {}); $("#pvPlay").textContent = "❚❚ Pausar"; pvSincronizar(); }
+  else { a.pause(); $("#pvPlay").textContent = "▶ Tocar"; }
+};
+
+/* ---------- Cortar arquivo: tocar e escolher o trecho */
+const ct = { dur: 0, leve: false };
+async function ctCarregar() {
+  const v = $("#ctVideo"), caminho = pv.caminho; v.pause(); ct.dur = 0; ct.leve = false;
+  pvMsg("Carregando…"); $("#ctPlay").textContent = "▶ Tocar o trecho";
+  const r = await api().previa_video(caminho, false);
+  if (pv.caminho !== caminho) return;
+  if (r.erro) { pvMsg("! " + r.erro); return; }
+  $("#ctMidia").classList.toggle("audio", !!r.audio);
+  ct.dur = r.dur || 0; ctPrepararFaixa();
+  v.src = r.url; v.load();
+}
+$("#ctVideo").addEventListener("error", async () => {
+  if (ct.leve || !pv.caminho || !$("#ctVideo").getAttribute("src")) return;
+  ct.leve = true; const caminho = pv.caminho;
+  pvMsg("Este formato não toca direto aqui. Preparando uma cópia leve só para a prévia…");
+  const r = await api().previa_video(caminho, true);
+  if (pv.caminho !== caminho) return;
+  if (r.erro) { pvMsg("! " + r.erro); return; }
+  $("#ctVideo").src = r.url; $("#ctVideo").load();
+});
+$("#ctVideo").addEventListener("loadedmetadata", () => {
+  const d = $("#ctVideo").duration;
+  if (isFinite(d) && d > 0 && Math.abs(d - ct.dur) > 0.5) { ct.dur = d; ctPrepararFaixa(); }
+  pvMsg("Arraste as bolinhas, digite os tempos acima ou use “Início aqui” e “Fim aqui” enquanto toca.");
+});
+function ctPrepararFaixa() {
+  for (const q of ["#ctIni", "#ctFim"]) $(q).max = ct.dur || 100;
+  $("#ctTotal").textContent = ct.dur ? fmt(ct.dur) : "—";
+  ctDosCampos();
+}
+function ctDosCampos() {
+  const ini = lerT($("#op_inicio").value), fim = lerT($("#op_fim").value);
+  $("#ctIni").value = ini && !isNaN(ini) ? Math.min(ini, ct.dur) : 0;
+  $("#ctFim").value = fim && !isNaN(fim) ? Math.min(fim, ct.dur) : ct.dur;
+  ctDesenhar();
+}
+function ctDesenhar() {
+  const ini = +$("#ctIni").value, fim = +$("#ctFim").value, max = ct.dur || 1;
+  $("#ctSel").style.left = (ini / max * 100) + "%"; $("#ctSel").style.right = (100 - fim / max * 100) + "%";
+  $("#ctIni").style.zIndex = ini > max * 0.9 ? 3 : 2;
+  $("#ctIni").setAttribute("aria-valuetext", fmt(ini)); $("#ctFim").setAttribute("aria-valuetext", fmt(fim));
+  $("#ctTxtIni").textContent = fmt(ini); $("#ctTxtFim").textContent = ct.dur ? fmt(fim) : "—"; $("#ctTxtDur").textContent = ct.dur ? fmt(fim - ini) : "—";
+}
+function ctParaCampos(qual) {
+  let ini = +$("#ctIni").value, fim = +$("#ctFim").value;
+  if (ini > fim - 0.5) { if (qual === "ini") ini = Math.max(0, fim - 0.5); else fim = Math.min(ct.dur, ini + 0.5); }
+  $("#ctIni").value = ini; $("#ctFim").value = fim;
+  const t = x => { x = Math.round(x * 10) / 10; const s = fmt(Math.floor(x)), dec = Math.round((x % 1) * 10); return dec ? s + "." + dec : s; };
+  $("#op_inicio").value = ini > 0 ? t(ini) : ""; $("#op_fim").value = fim < ct.dur - 0.05 ? t(fim) : "";
+  ctDesenhar();
+}
+["#ctIni", "#ctFim"].forEach(q => {
+  $(q).addEventListener("input", () => { ctParaCampos(q === "#ctIni" ? "ini" : "fim"); const v = $("#ctVideo"); if (v.paused) v.currentTime = +$(q).value; });
+});
+$("#ctPlay").onclick = () => {
+  const v = $("#ctVideo");
+  if (v.paused) { if (v.currentTime < +$("#ctIni").value || v.currentTime >= +$("#ctFim").value - 0.1) v.currentTime = +$("#ctIni").value; v.play().catch(() => {}); }
+  else v.pause();
+};
+$("#ctVideo").addEventListener("play", () => { $("#ctPlay").textContent = "❚❚ Pausar"; });
+$("#ctVideo").addEventListener("pause", () => { $("#ctPlay").textContent = "▶ Tocar o trecho"; });
+$("#ctVideo").addEventListener("timeupdate", () => {
+  const v = $("#ctVideo"), fim = +$("#ctFim").value;
+  if (!v.paused && v.currentTime >= fim) v.currentTime = +$("#ctIni").value;   // repete o trecho
+  $("#ctCabeca").style.left = (v.currentTime / (ct.dur || 1) * 100) + "%";
+  if ($("#pvBloco").hidden || $("#p-pdf").hidden) v.pause();
+});
+$("#ctMarcaIni").onclick = () => { $("#ctIni").value = $("#ctVideo").currentTime; ctParaCampos("ini"); };
+$("#ctMarcaFim").onclick = () => { $("#ctFim").value = $("#ctVideo").currentTime; ctParaCampos("fim"); };
+
+/* =================================================================== atualização do app */
+const atu = { info: null, ocupado: false };
+function atuMostrar(info) {
+  atu.info = info;
+  const b = $("#btnAtualizar");
+  $("#nomeVersao").textContent = info && info.tem ? `versão ${info.nova} disponível` : (info && info.atual ? `versão ${info.atual}` : "");
+  b.classList.toggle("nova", !!(info && info.tem));
+}
+async function atuProcurar(silencioso) {
+  if (!silencioso) { $("#atuTexto").textContent = "Procurando a versão mais nova…"; $("#atuInstalar").hidden = $("#atuPagina").hidden = true; }
+  const r = await api().atualizacao_verificar();
+  atuMostrar(r);
+  if (silencioso) return;
+  $("#atuPagina").hidden = !r.pagina;
+  if (r.erro) { $("#atuTexto").textContent = r.erro; return; }
+  if (r.dev) $("#atuTexto").textContent = `Esta cópia do Baixador não tem número de versão (foi aberta pelo TESTAR.bat ou montada pelo GERAR_EXE.bat). A versão mais nova é a ${r.nova}: baixe o instalador em “Ver o que mudou”.`;
+  else if (r.tem) {
+    $("#atuTexto").textContent = `Tem versão nova: ${r.nova} (você está na ${r.atual}). ${r.tamanho ? "Download de " + tamanho(r.tamanho) + "." : ""} O Baixador fecha, instala e abre de novo sozinho.`;
+    $("#atuInstalar").hidden = !r.windows;
+  } else $("#atuTexto").textContent = `Você já está na versão mais nova (${r.atual}).`;
+}
+$("#btnAtualizar").onclick = () => { if (!atu.ocupado) atuProcurar(false); $("#dlgAtualizar").showModal(); };
+$("#atuProcurar").onclick = () => { if (!atu.ocupado) atuProcurar(false); };
+$("#atuPagina").onclick = () => atu.info && atu.info.pagina && api().abrir_link(atu.info.pagina);
+$("#atuInstalar").onclick = async () => {
+  const r = await api().atualizacao_instalar();
+  if (r.erro) { $("#atuTexto").textContent = r.erro; return; }
+  atu.ocupado = true; $("#atuInstalar").hidden = true; $("#atuProcurar").disabled = true; $("#atuBarra").hidden = false;
+  $("#atuTexto").textContent = "Começando o download…";
+};
+function atuEvento(e) {
+  $("#atuTexto").textContent = e.texto;
+  const barra = $("#atuBarra > div");
+  if (e.fase === "baixando" && e.pct != null) barra.style.width = e.pct + "%";
+  if (e.fase === "instalando") barra.style.width = "100%";
+  if (e.fase === "erro") { atu.ocupado = false; $("#atuProcurar").disabled = false; $("#atuInstalar").hidden = false; $("#atuBarra").hidden = true; }
+  if (!$("#dlgAtualizar").open) $("#dlgAtualizar").showModal();
+}
 
 /* =================================================================== DESIGN (em teste) */
 const dz = { aba: "fontes", iniciado: false, google: null, pc: [], instaladas: new Set(), origem: "google", mostrar: 40,

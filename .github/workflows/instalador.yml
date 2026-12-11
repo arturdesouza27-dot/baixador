@@ -73,6 +73,8 @@ jobs:
           Copy-Item ffmpeg "$int\ffmpeg" -Recurse -Force
           Copy-Item deno "$int\deno" -Recurse -Force
           Copy-Item realesrgan "$int\realesrgan" -Recurse -Force
+          # número desta versão: o app compara com a página de versões para saber se tem atualização
+          Set-Content -Path "$int\versao_build.txt" -Value "${{ github.run_number }}" -Encoding ascii
           # o app usa o ffmpeg próprio (não o do OpenCV) e não usa o módulo "layout" do PyMuPDF
           Remove-Item "$int\cv2\opencv_videoio_ffmpeg*.dll" -Force -ErrorAction SilentlyContinue
           Remove-Item "$int\pymupdf\layout" -Recurse -Force -ErrorAction SilentlyContinue
@@ -83,7 +85,7 @@ jobs:
           $p = Start-Process dist\Baixador\Baixador.exe -ArgumentList '--instalar-menu' -PassThru -Wait
           if ($p.ExitCode -ne 0) { Write-Warning "instalar-menu saiu com $($p.ExitCode)" }
           & dist\Baixador\Baixador.exe --remover-menu
-          foreach ($c in 'cv2\cv2.pyd', 'modelos\rosto_yunet.onnx', 'realesrgan\realesrgan-ncnn-vulkan.exe', 'realesrgan\models\realesrgan-x4plus.bin', 'deno\deno.exe', 'ui\index.html') {
+          foreach ($c in 'cv2\cv2.pyd', 'modelos\rosto_yunet.onnx', 'realesrgan\realesrgan-ncnn-vulkan.exe', 'realesrgan\models\realesrgan-x4plus.bin', 'deno\deno.exe', 'ui\index.html', 'versao_build.txt') {
             if (-not (Test-Path "dist\Baixador\_internal\$c")) { throw "faltou $c" }
           }
           foreach ($b in 'ffmpeg', 'ffprobe') {

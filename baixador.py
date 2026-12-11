@@ -101,6 +101,19 @@ def recurso(*partes):
     return None
 
 
+REPO_ATUALIZACAO = "arturdesouza27-dot/baixador"   # de onde vêm as versões novas (GitHub Releases)
+
+
+def numero_build():
+    """Número da versão gerada pelo GitHub (o mesmo do "v8" da página). 0 = rodando pelo TESTAR.bat."""
+    c = recurso("versao_build.txt")
+    try:
+        with open(c, encoding="utf-8-sig") as f:
+            return int(f.read().strip())
+    except (TypeError, OSError, ValueError):
+        return 0
+
+
 def achar_binario(nome, subpasta):
     exe = nome + (".exe" if os.name == "nt" else "")
     for p in _pastas_base():
@@ -152,7 +165,9 @@ class _ServidorPrevia:
                 else:
                     self.send_response(200)
                 ext = os.path.splitext(caminho)[1].lower()
-                tipo = {".webm": "video/webm", ".mkv": "video/x-matroska", ".ogv": "video/ogg"}.get(ext, "video/mp4")
+                tipo = {".webm": "video/webm", ".mkv": "video/x-matroska", ".ogv": "video/ogg", ".m4a": "audio/mp4",
+                        ".mp3": "audio/mpeg", ".wav": "audio/wav", ".ogg": "audio/ogg", ".opus": "audio/ogg",
+                        ".flac": "audio/flac", ".aac": "audio/aac"}.get(ext, "video/mp4")
                 self.send_header("Content-Type", tipo)
                 self.send_header("Accept-Ranges", "bytes")
                 self.send_header("Content-Length", str(fim - ini + 1))
@@ -567,6 +582,9 @@ class Api:
         self._servidor = _ServidorPrevia()
         self._previa_gen = 0
         self._previa_gen_v = 0
+        self._previa_gen_f = 0
+        self._minis = {}
+        self._atualizacao = None
         import conversor
         conversor.usar_ffmpeg(self._ffmpeg)
         if os.name == "nt":
@@ -608,7 +626,7 @@ class Api:
         diagnostico.passo("interface pronta e conversando com o programa")
         pasta_padrao = os.path.join(os.path.expanduser("~"), "Downloads")
         return {
-            "app": APP_NOME, "versao": VERSAO,
+            "app": APP_NOME, "versao": VERSAO, "build": numero_build(),
             "formatos": {t: list(f) for t, f in FORMATOS.items()},
             "cfg": {
                 "pasta": self._cfg.get("pasta") or pasta_padrao,
@@ -1138,9 +1156,13 @@ class Api:
             return {"erro": "Arquivo não encontrado."}
         try:
             vid = reenquadrar.info_video(caminho)
-        except Exception as e:  # noqa: BLE001
-            return {"erro": str(e)[:200]}
-        info = {"dur": vid["dur"], "w": vid["w"], "h": vid["h"], "fps": vid["fps"]}
+        except Exception:  # noqa: BLE001
+            try:                                  # música (sem imagem)
+                info_a = conversor.sondar(caminho)
+                vid = {"dur": conversor._duracao(info_a), "w": 0, "h": 0, "fps": 0}
+            except Exception as e:  # noqa: BLE001
+                return {"erro": str(e)[:200]}
+        info = {"dur": vid["dur"], "w": vid["w"], "h": vid["h"], "fps": vid["fps"], "audio": not vid["w"]}
         if not leve:
             return {"url": self._servidor.url(caminho), **info}
         import hashlib
@@ -1149,16 +1171,16 @@ class Api:
         chave = hashlib.sha1(f"{os.path.abspath(caminho)}|{st.st_mtime}|{st.st_size}".encode()).hexdigest()[:16]
         pasta = os.path.join(tempfile.gettempdir(), "baixador_previa")
         os.makedirs(pasta, exist_ok=True)
-        saida = os.path.join(pasta, chave + ".mp4")
+        saida = os.path.join(pasta, chave + (".m4a" if not vid["w"] else ".mp4"))
         if not os.path.exists(saida):
             self._previa_gen_v += 1
             gen = self._previa_gen_v
-            tmp = saida[:-4] + ".tmp.mp4"
             try:
+                imagem = ["-map", "0:v:0", "-map", "0:a:0?", "-vf", "scale=-2:'min(480,ih)'", "-c:v", "libx264",
+                          "-preset", "veryfast", "-crf", "28", "-pix_fmt", "yuv420p"] if vid["w"] else ["-vn", "-map", "0:a:0"]
+                tmp = saida[:-4] + ".tmp" + saida[-4:]
                 conversor._rodar_ffmpeg(
-                    ["-i", caminho, "-map", "0:v:0", "-map", "0:a:0?", "-vf", "scale=-2:'min(480,ih)'",
-                     "-c:v", "libx264", "-preset", "veryfast", "-crf", "28", "-pix_fmt", "yuv420p",
-                     "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", tmp],
+                    ["-i", caminho] + imagem + ["-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", tmp],
                     vid["dur"], lambda t, p=None: self._emitir("previa_status", texto="Preparando a prévia… " +
                                                                 (f"{p:.0f}%" if p is not None else ""), pct=p),
                     lambda: gen != self._previa_gen_v, "")
@@ -1189,6 +1211,177 @@ class Api:
         passo = max(1, int(round(vid["fps"] / 10)))
         return {"fps": vid["fps"] / passo, "x": [round(float(v) / vid["w"], 4) for v in cx[::passo]],
                 "y": [round(float(v) / vid["h"], 4) for v in cy[::passo]]}
+
+    def previa_ferramenta(self, ferramenta, caminho, opcoes, fx=0.5, fy=0.5):
+        """Antes e depois de uma ferramenta (Comprimir, Diminuir, Aumentar) num arquivo."""
+        import tempfile
+
+        import ferramentas_extra
+        self._previa_gen_f += 1
+        gen = self._previa_gen_f
+        pasta = os.path.join(tempfile.gettempdir(), "baixador_previa")
+        os.makedirs(pasta, exist_ok=True)
+        ferramentas_extra.usar_realesrgan(achar_binario("realesrgan-ncnn-vulkan", "realesrgan"))
+        try:
+            r = ferramentas_extra.previa(ferramenta, caminho, opcoes or {}, float(fx), float(fy), pasta,
+                                         lambda: gen != self._previa_gen_f)
+        except Exception as e:  # noqa: BLE001
+            if gen != self._previa_gen_f or "Cancelado" in str(e):
+                return {"cancelado": True}
+            return {"erro": str(e)[:240]}
+        if gen != self._previa_gen_f:
+            return {"cancelado": True}
+        if r.get("tipo") == "video":
+            r["antes"], r["depois"] = self._servidor.url(r["antes"]), self._servidor.url(r["depois"])
+        return r
+
+    def previa_paginas(self, caminhos, opcoes):
+        """Imagens → PDF: as primeiras páginas como vão ficar."""
+        import shutil as _sh
+        import tempfile
+
+        import ferramentas_pdf
+        pasta = tempfile.mkdtemp(prefix="baixador_pdfprev_")
+        try:
+            criados = ferramentas_pdf.executar("imagens_pdf", list(caminhos or [])[:6], opcoes or {}, pasta)
+            pdfc = criados[0] if isinstance(criados, list) else criados
+            return {"paginas": [ferramentas_pdf.miniatura(pdfc, i, 220) for i in range(min(6, len(caminhos or [])))]}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": str(e)[:200]}
+        finally:
+            ferramentas_pdf._cache_docs.clear()
+            _sh.rmtree(pasta, ignore_errors=True)
+
+    def miniatura(self, caminho):
+        """Imagem pequena (foto ou quadro do vídeo) para a lista de arquivos."""
+        try:
+            st = os.stat(caminho)
+        except OSError:
+            return ""
+        chave = (caminho, st.st_mtime, st.st_size)
+        if chave in self._minis:
+            return self._minis[chave]
+        import base64
+        import io
+
+        import conversor
+        tipo = conversor.tipo_de(caminho)
+        url = ""
+        try:
+            if tipo == "imagem":
+                from PIL import ImageOps
+                im = ImageOps.exif_transpose(conversor._abrir_imagem(caminho))
+                im.thumbnail((112, 112))
+                if im.mode not in ("RGB", "L"):
+                    im = conversor._sem_transparencia(im.convert("RGBA"))
+                buf = io.BytesIO()
+                im.convert("RGB").save(buf, "JPEG", quality=80)
+                url = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+            elif tipo == "video" and self._ffmpeg:
+                dur = conversor._duracao(conversor.sondar(caminho)) or 0
+                p = subprocess.run([self._ffmpeg, "-v", "error", "-ss", f"{dur * 0.1:.2f}", "-i", caminho, "-frames:v", "1",
+                                    "-vf", "scale=112:112:force_original_aspect_ratio=decrease", "-f", "image2pipe",
+                                    "-c:v", "mjpeg", "-q:v", "5", "-"], capture_output=True, timeout=20,
+                                   creationflags=conversor.SEM_JANELA)
+                if p.stdout:
+                    url = "data:image/jpeg;base64," + base64.b64encode(p.stdout).decode()
+        except Exception:  # noqa: BLE001
+            url = ""
+        if len(self._minis) > 300:
+            self._minis.clear()
+        self._minis[chave] = url
+        return url
+
+    # ------------------------------------------------------------ atualização automática
+    def atualizacao_verificar(self):
+        import urllib.error
+        import urllib.request
+        atual = numero_build()
+        base = {"atual": atual, "windows": os.name == "nt", "dev": atual == 0}
+        try:
+            req = urllib.request.Request(f"https://api.github.com/repos/{REPO_ATUALIZACAO}/releases/latest",
+                                         headers={"User-Agent": "Baixador", "Accept": "application/vnd.github+json"})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                dados = json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return {**base, "erro": "Não achei a página de versões (ela precisa estar pública no GitHub)."}
+            return {**base, "erro": f"O GitHub respondeu com erro {e.code}. Tente mais tarde."}
+        except Exception:  # noqa: BLE001
+            return {**base, "erro": "Sem internet, ou o GitHub não respondeu. Tente mais tarde."}
+        m = re.match(r"v?(\d+)$", dados.get("tag_name") or "")
+        nova = int(m.group(1)) if m else 0
+        exe = next((x for x in dados.get("assets") or [] if (x.get("name") or "").lower().endswith(".exe")), None)
+        self._atualizacao = {"nova": nova, "url": exe and exe.get("browser_download_url"),
+                             "tamanho": exe and exe.get("size"), "digest": (exe or {}).get("digest") or ""}
+        return {**base, "nova": nova, "tem": bool(exe) and nova > atual > 0,
+                "tamanho": (exe or {}).get("size") or 0, "data": (dados.get("published_at") or "")[:10],
+                "pagina": dados.get("html_url") or ""}
+
+    def atualizacao_instalar(self):
+        """Baixa o instalador novo, confere, roda em modo silencioso e fecha o app (ele abre de novo sozinho)."""
+        info = self._atualizacao
+        if not info or not info.get("url"):
+            return {"erro": "Procure a atualização primeiro."}
+        if os.name != "nt":
+            return {"erro": "A atualização automática só funciona no Windows."}
+        if self._baixando:
+            return {"erro": "Espere os downloads terminarem (ou cancele) antes de atualizar."}
+
+        def rodar():
+            import hashlib
+            import tempfile
+            import urllib.request
+            pasta = os.path.join(tempfile.gettempdir(), "baixador_atualizacao")
+            os.makedirs(pasta, exist_ok=True)
+            destino = os.path.join(pasta, f"Instalar Baixador v{info['nova']}.exe")
+            try:
+                req = urllib.request.Request(info["url"], headers={"User-Agent": "Baixador"})
+                soma = hashlib.sha256()
+                with urllib.request.urlopen(req, timeout=30) as r, open(destino + ".parte", "wb") as f:
+                    total = int(r.headers.get("Content-Length") or info.get("tamanho") or 0)
+                    feito, ultimo = 0, 0.0
+                    while True:
+                        bloco = r.read(1 << 18)
+                        if not bloco:
+                            break
+                        f.write(bloco)
+                        soma.update(bloco)
+                        feito += len(bloco)
+                        if time.time() - ultimo > 0.25:
+                            ultimo = time.time()
+                            pct = feito * 100 / total if total else None
+                            self._emitir("atualizacao", fase="baixando", pct=pct,
+                                         texto=f"Baixando a versão {info['nova']}… " + (f"{pct:.0f}%" if pct is not None else ""))
+                if total and feito < total:
+                    raise RuntimeError("o download parou no meio")
+                dig = info.get("digest") or ""
+                if dig.startswith("sha256:") and dig[7:].lower() != soma.hexdigest():
+                    raise RuntimeError("o arquivo baixado veio diferente do original")
+                os.replace(destino + ".parte", destino)
+            except Exception as e:  # noqa: BLE001
+                try:
+                    os.remove(destino + ".parte")
+                except OSError:
+                    pass
+                self._emitir("atualizacao", fase="erro", texto=f"Não consegui baixar a atualização: {e}")
+                return
+            self._emitir("atualizacao", fase="instalando", texto="Instalando… o Baixador vai fechar e abrir de novo sozinho.")
+            try:
+                subprocess.Popen([destino, "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS"],
+                                 creationflags=0x00000008 | 0x00000200, close_fds=True)   # DETACHED + NEW_PROCESS_GROUP
+            except OSError as e:
+                self._emitir("atualizacao", fase="erro", texto=f"Não consegui abrir o instalador: {e}")
+                return
+            time.sleep(1.5)
+            try:
+                self._janela.destroy()
+            finally:
+                time.sleep(1)
+                os._exit(0)
+
+        threading.Thread(target=rodar, daemon=True).start()
+        return {"ok": True}
 
     # ------------------------------------------------------------ Design (em teste)
     def design_fontes_google(self, forcar=False):

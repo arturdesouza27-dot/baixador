@@ -90,7 +90,8 @@ def _bitrate(info, tipo):
         return 0
 
 
-def _comp_video(a, saida, nv, alvo_mb, progresso, cancelado, rotulo):
+def _comp_video(a, saida, nv, alvo_mb, progresso, cancelado, rotulo, trecho=None):
+    """trecho=(início, duração): só um pedaço, para a prévia (a saída é .mp4 ou .webm)."""
     info = sondar(a)
     dur = _duracao(info)
     ext = _ext(a)
@@ -100,6 +101,10 @@ def _comp_video(a, saida, nv, alvo_mb, progresso, cancelado, rotulo):
         raise _Pular("não tem imagem de vídeo")
     aud = next((s for s in info.get("streams") or [] if s.get("codec_type") == "audio"), None)
     args = ["-i", a, "-map", "0:v:0", "-map", "0:a?", "-map_metadata", "0"]
+    if trecho:
+        if ext in ("wmv", "mpeg", "mpg", "vob"):
+            raise _Pular("a prévia não funciona com este formato de vídeo")
+        args = ["-ss", f"{trecho[0]:.2f}", "-t", f"{trecho[1]:.2f}", "-i", a, "-map", "0:v:0", "-map", "0:a:0?"]
     filtros = []
     if nv["lado"]:
         L = nv["lado"]
@@ -138,10 +143,10 @@ def _comp_video(a, saida, nv, alvo_mb, progresso, cancelado, rotulo):
             args += ["-c:a", "copy"]
         else:
             args += ["-c:a", "aac", "-b:a", "128k" if nv is not NIVEIS_COMP["forte"] else "96k"]
-        if ext == "mkv":
+        if ext == "mkv" and not trecho:
             args[args.index("-map_metadata"):args.index("-map_metadata")] = ["-map", "0:s?"]
             args += ["-c:s", "copy"]
-        if ext in ("mp4", "m4v", "mov", "3gp"):
+        if ext in ("mp4", "m4v", "mov", "3gp") and not trecho:
             args += ["-movflags", "+faststart"]
     args.append(saida)
     _rodar_ffmpeg(args, dur, progresso, cancelado, rotulo)
@@ -404,26 +409,39 @@ def imagens_menores(arquivos, op, destino, progresso, cancelado=_nada):
         im = ImageOps.exif_transpose(im)
         if lado and max(im.size) > lado:
             im.thumbnail((lado, lado), Image.LANCZOS)
-        ext = _ext(a) if formato == "igual" else formato
-        if ext in ("jpeg", "jpe"):
-            ext = "jpg"
-        if ext not in ("jpg", "png", "webp"):
-            ext = "jpg"
+        ext = _ext_menor(a, formato)
         saida = nome_livre(_pasta(destino, a), f"{_base(a)} (menor)", "." + ext)
-        icc = im.info.get("icc_profile")
-        extra = {"icc_profile": icc} if icc else {}
-        if ext == "jpg":
-            if im.mode not in ("RGB", "L"):
-                im = conversor._sem_transparencia(im)
-            im.save(saida, "JPEG", quality=qualidade, optimize=True, progressive=True, **extra)
-        elif ext == "webp":
-            im.save(saida, "WEBP", quality=qualidade, method=6, **extra)
-        else:
-            if qualidade < 90 and im.mode in ("RGB", "RGBA"):
-                im = im.quantize(256, method=Image.FASTOCTREE, dither=Image.FLOYDSTEINBERG)
-            im.save(saida, "PNG", optimize=True, **extra)
+        with open(saida, "wb") as f:
+            f.write(_menor_bytes(im, ext, qualidade))
         criados.append(saida)
     return criados
+
+
+def _ext_menor(a, formato):
+    ext = _ext(a) if formato == "igual" else formato
+    if ext in ("jpeg", "jpe"):
+        ext = "jpg"
+    return ext if ext in ("jpg", "png", "webp") else "jpg"
+
+
+def _menor_bytes(im, ext, qualidade):
+    import io
+
+    from PIL import Image
+    buf = io.BytesIO()
+    icc = im.info.get("icc_profile")
+    extra = {"icc_profile": icc} if icc else {}
+    if ext == "jpg":
+        if im.mode not in ("RGB", "L"):
+            im = conversor._sem_transparencia(im)
+        im.save(buf, "JPEG", quality=qualidade, optimize=True, progressive=True, **extra)
+    elif ext == "webp":
+        im.save(buf, "WEBP", quality=qualidade, method=6, **extra)
+    else:
+        if qualidade < 90 and im.mode in ("RGB", "RGBA"):
+            im = im.quantize(256, method=Image.FASTOCTREE, dither=Image.FLOYDSTEINBERG)
+        im.save(buf, "PNG", optimize=True, **extra)
+    return buf.getvalue()
 
 
 # ======================================================================= aumentar imagem
@@ -621,3 +639,174 @@ def executar(ferramenta, arquivos, opcoes, destino="", progresso=None, cancelado
         raise
     except Exception as e:  # noqa: BLE001
         raise ErroFerramenta(f"Não deu certo: {str(e)[:200]}") from e
+
+
+# ======================================================================= prévias (antes e depois)
+LADO_ZOOM = 520          # pedaço mostrado em tamanho real na comparação
+
+
+def _url_imagem(im, formato="PNG"):
+    import base64
+    import io
+    if im.mode not in ("RGB", "RGBA", "L"):
+        im = im.convert("RGBA")
+    buf = io.BytesIO()
+    if formato == "JPEG":
+        im.convert("RGB").save(buf, "JPEG", quality=85)
+        tipo = "jpeg"
+    else:
+        im.save(buf, "PNG", compress_level=1)
+        tipo = "png"
+    return f"data:image/{tipo};base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+def _caixa(w, h, fx, fy, lado):
+    cw, ch = min(w, lado), min(h, lado)
+    x0 = int(min(max(0, fx * w - cw / 2), w - cw))
+    y0 = int(min(max(0, fy * h - ch / 2), h - ch))
+    return x0, y0, x0 + cw, y0 + ch
+
+
+def _tam(n):
+    n = float(n)
+    for u in ("bytes", "KB", "MB", "GB"):
+        if n < 1024 or u == "GB":
+            return (f"{n:.0f} {u}" if u in ("bytes", "KB") else f"{n:.1f} {u}".replace(".", ","))
+        n /= 1024
+
+
+def _pct_menor(antes, depois):
+    if not antes:
+        return ""
+    p = round((1 - depois / antes) * 100)
+    return f"{p}% menor" if p > 0 else ("do mesmo tamanho" if p == 0 else f"{-p}% maior")
+
+
+def previa(ferramenta, caminho, op, fx=0.5, fy=0.5, pasta="", cancelado=_nada):
+    """Antes e depois de uma ferramenta num arquivo, sem salvar nada na pasta do usuário.
+    Imagens: devolve dois pedaços iguais (antes/depois) em tamanho real + a imagem inteira pequena.
+    Vídeos: grava duas amostras curtas (antes/depois) em 'pasta'."""
+    from PIL import Image, ImageOps
+    if not caminho or not os.path.isfile(caminho):
+        raise ErroFerramenta("Arquivo não encontrado.")
+    tipo = tipo_de(caminho)
+    if ferramenta == "f_comprimir" and tipo == "video":
+        return _previa_video_comp(caminho, op, pasta, cancelado)
+    if tipo != "imagem" or ferramenta not in ("f_comprimir", "f_imagens_menores", "f_aumentar"):
+        return {"tipo": "nenhuma"}
+    tam_orig = os.path.getsize(caminho)
+    try:
+        bruto = conversor._abrir_imagem(caminho)
+        bruto.load()
+    except Exception as e:  # noqa: BLE001
+        raise ErroFerramenta("Não consegui abrir a imagem.") from e
+    im = ImageOps.exif_transpose(bruto)
+    if im.mode not in ("RGB", "RGBA", "L"):
+        im = im.convert("RGBA" if "A" in im.getbands() or im.mode == "P" else "RGB")
+    w, h = im.size
+    r = {"tipo": "imagem", "aviso": ""}
+    if ferramenta == "f_aumentar":
+        esc = 4 if str(op.get("escala")) == "4" else 2
+        while esc > 1 and max(w, h) * esc > LADO_MAX_SAIDA:
+            esc //= 2
+        if esc < 2:
+            raise ErroFerramenta("Esta imagem já é grande demais para aumentar.")
+        cx = _caixa(w, h, fx, fy, max(48, LADO_ZOOM // esc))
+        pedaco = im.crop(cx)
+        pw, ph = pedaco.size
+        antes = pedaco.resize((pw * esc, ph * esc), Image.BICUBIC)
+        try:
+            depois = _upscale_ia(pedaco, esc, op.get("tipo") or "foto", lambda *a: None, cancelado, "")
+            modo = "com IA"
+        except RuntimeError:
+            depois = _upscale_simples(pedaco, esc)
+            modo = "modo simples"
+            r["aviso"] = ("A IA não está instalada neste PC: a prévia e o resultado usam o modo simples."
+                          if not _realesrgan else "A IA não rodou nesta placa de vídeo: usei o modo simples.")
+        r.update(antes=_url_imagem(antes), depois=_url_imagem(depois),
+                 rot_antes="Ampliado normal", rot_depois=f"Aumentado {modo}",
+                 info_antes=f"{w} × {h}", info_depois=f"{w * esc} × {h * esc} ({esc}x)")
+    else:
+        cx = _caixa(w, h, fx, fy, LADO_ZOOM)
+        if ferramenta == "f_comprimir":
+            nv = NIVEIS_COMP.get(op.get("nivel"), NIVEIS_COMP["medio"])
+            try:
+                dados = _imagem_bytes(bruto, _ext(caminho), nv, bruto.info)
+            except _Pular as e:
+                raise ErroFerramenta(f"Prévia indisponível: {e}.") from e
+        else:
+            lado = int(op.get("lado") or 1920)
+            menor = im.copy()
+            if lado and max(menor.size) > lado:
+                menor.thumbnail((lado, lado), Image.LANCZOS)
+            dados = _menor_bytes(menor, _ext_menor(caminho, op.get("formato") or "igual"), int(op.get("qualidade") or 85))
+        import io
+        res = Image.open(io.BytesIO(dados))
+        res.load()
+        res = ImageOps.exif_transpose(res) if ferramenta == "f_comprimir" else res
+        rw, rh = res.size
+        if (rw, rh) != (w, h):
+            sx, sy = rw / w, rh / h
+            res_crop = res.crop((round(cx[0] * sx), round(cx[1] * sy), round(cx[2] * sx), round(cx[3] * sy)))
+            res_crop = res_crop.convert("RGBA" if res_crop.mode in ("RGBA", "LA", "P") else "RGB")
+            res_crop = res_crop.resize((cx[2] - cx[0], cx[3] - cx[1]), Image.BICUBIC)
+        else:
+            res_crop = res.crop(cx)
+        n = len(dados)
+        r.update(antes=_url_imagem(im.crop(cx)), depois=_url_imagem(res_crop),
+                 rot_antes="Antes", rot_depois="Depois",
+                 info_antes=f"{w} × {h} · {_tam(tam_orig)}",
+                 info_depois=f"{rw} × {rh} · {_tam(n)} ({_pct_menor(tam_orig, n)})")
+        if ferramenta == "f_comprimir" and n >= tam_orig * 0.98:
+            r["aviso"] = "Esta imagem já está bem comprimida: não fica menor, então ela será pulada."
+    mini = im.copy()
+    mini.thumbnail((360, 360))
+    r.update(mini=_url_imagem(mini, "JPEG"),
+             caixa=[cx[0] / w, cx[1] / h, cx[2] / w, cx[3] / h])
+    return r
+
+
+def _previa_video_comp(a, op, pasta, cancelado):
+    import hashlib
+    nivel = op.get("nivel") if op.get("nivel") in NIVEIS_COMP else "medio"
+    nv = NIVEIS_COMP[nivel]
+    alvo_mb = float(op.get("alvo") or 0)
+    info = sondar(a)
+    dur = _duracao(info)
+    if not dur:
+        raise ErroFerramenta("Não consegui ler a duração do vídeo.")
+    amostra = min(4.0, dur)
+    ini = max(0.0, min(dur - amostra, dur * 0.4 - amostra / 2))
+    st = os.stat(a)
+    chave = hashlib.sha1(f"{os.path.abspath(a)}|{st.st_mtime}|{st.st_size}".encode()).hexdigest()[:12]
+    ext_saida = "webm" if _ext(a) == "webm" else "mp4"
+    antes = os.path.join(pasta, f"{chave}_antes.mp4")
+    depois = os.path.join(pasta, f"{chave}_{nivel}_{alvo_mb:g}.{ext_saida}")
+    nada = lambda *x: None  # noqa: E731
+    if not os.path.exists(antes):
+        _rodar_ffmpeg(["-ss", f"{ini:.2f}", "-t", f"{amostra:.2f}", "-i", a, "-map", "0:v:0", "-map", "0:a:0?",
+                       "-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-pix_fmt", "yuv420p",
+                       "-c:a", "aac", "-b:a", "192k", antes + ".tmp.mp4"], amostra, nada, cancelado, "")
+        os.replace(antes + ".tmp.mp4", antes)
+    if not os.path.exists(depois):
+        try:
+            _comp_video(a, depois + ".tmp." + ext_saida, nv, alvo_mb, nada, cancelado, "", trecho=(ini, amostra))
+        except _Pular as e:
+            raise ErroFerramenta(f"Prévia indisponível: {e}.") from e
+        os.replace(depois + ".tmp." + ext_saida, depois)
+    estimado = os.path.getsize(depois) * dur / amostra
+    v = next((s for s in info.get("streams") or [] if s.get("codec_type") == "video"), {}) or {}
+    w, h = int(v.get("width") or 0), int(v.get("height") or 0)
+    L = nv["lado"]
+    w2, h2 = w, h
+    if L and max(w, h) > L:
+        f = L / max(w, h)
+        w2, h2 = int(w * f) // 2 * 2, int(h * f) // 2 * 2
+    tam = st.st_size
+    r = {"tipo": "video", "antes": antes, "depois": depois, "ini": ini, "dur_amostra": amostra,
+         "rot_antes": "Antes", "rot_depois": "Depois",
+         "info_antes": f"{w} × {h} · {_tam(tam)}",
+         "info_depois": f"{w2} × {h2} · cerca de {_tam(estimado)} ({_pct_menor(tam, estimado)})", "aviso": ""}
+    if estimado >= tam * 0.98:
+        r["aviso"] = "Este vídeo já está bem comprimido: deve ficar do mesmo tamanho (aí ele é pulado)."
+    return r
