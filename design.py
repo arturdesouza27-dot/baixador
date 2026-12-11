@@ -1,0 +1,560 @@
+"""
+Baixador — aba "Design" (em teste).
+
+  • Fontes        catálogo do Google Fonts (todas grátis, licença aberta) + fontes do PC;
+                  instala no Windows só para o usuário (sem pedir administrador) ou baixa os .ttf
+  • Achar a fonte compara o texto de uma imagem com fontes do PC e as mais populares do
+                  Google Fonts, desenhando o MESMO texto em cada uma e medindo a diferença de forma
+  • Cores         tira a paleta de uma imagem (o resto do círculo cromático fica na interface)
+"""
+import base64
+import io
+import json
+import os
+import re
+import struct
+import sys
+import threading
+import time
+import urllib.parse
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+META_URL = "https://fonts.google.com/metadata/fonts"
+CSS_URL = "https://fonts.googleapis.com/css?family="
+CATEGORIA = {"Sans Serif": "sem", "Serif": "serifa", "Display": "display", "Handwriting": "manuscrita",
+             "Monospace": "mono"}
+UA = "Baixador/1.0"
+GOOGLE_PARA_ACHAR = 300        # quantas famílias populares do Google entram na busca de "Achar a fonte"
+
+
+class ErroDesign(Exception):
+    pass
+
+
+def _dir_dados(*sub):
+    base = os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), ".config")
+    p = os.path.join(base, "Baixador", "design", *sub)
+    os.makedirs(p, exist_ok=True)
+    return p
+
+
+def _baixar(url, tempo=30):
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=tempo) as r:  # noqa: S310 (só https fixos)
+        return r.read()
+
+
+# ======================================================================= nome de dentro da fonte
+def nomes_fonte(caminho):
+    """Lê a tabela 'name' de um .ttf/.otf/.ttc (1ª fonte). Devolve (família, estilo, nome completo)."""
+    try:
+        with open(caminho, "rb") as f:
+            dados = f.read(1 << 20)          # a tabela de nomes fica no começo; 1 MB sobra
+            base = 0
+            if dados[:4] == b"ttcf":
+                base = struct.unpack(">I", dados[12:16])[0]
+            n = struct.unpack(">H", dados[base + 4:base + 6])[0]
+            for i in range(n):
+                e = base + 12 + i * 16
+                tag, _, ofs, tam = struct.unpack(">4sIII", dados[e:e + 16])
+                if tag == b"name":
+                    break
+            else:
+                return None
+            if ofs + tam > len(dados):
+                f.seek(ofs)
+                tab = f.read(tam)
+            else:
+                tab = dados[ofs:ofs + tam]
+    except (OSError, struct.error):
+        return None
+    try:
+        _, cont, txt = struct.unpack(">HHH", tab[:6])
+        achados = {}
+        for i in range(cont):
+            plat, enc, lang, nid, tam_n, ofs_n = struct.unpack(">HHHHHH", tab[6 + i * 12:18 + i * 12])
+            if nid not in (1, 2, 4, 16, 17):
+                continue
+            bruto = tab[txt + ofs_n:txt + ofs_n + tam_n]
+            if plat == 3 or plat == 0:
+                s = bruto.decode("utf-16-be", "replace")
+                prio = 0 if (plat == 3 and lang == 0x409) else 1
+            elif plat == 1:
+                s = bruto.decode("mac_roman", "replace")
+                prio = 2
+            else:
+                continue
+            if nid not in achados or prio < achados[nid][0]:
+                achados[nid] = (prio, s.strip("\x00 "))
+    except struct.error:
+        return None
+    fam = (achados.get(16) or achados.get(1) or (0, ""))[1]
+    est = (achados.get(17) or achados.get(2) or (0, "Regular"))[1]
+    completo = (achados.get(4) or (0, f"{fam} {est}"))[1]
+    return (fam, est, completo) if fam else None
+
+
+# ======================================================================= fontes do PC
+def _pastas_fontes():
+    if os.name == "nt":
+        return [os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts"),
+                os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "Windows", "Fonts")]
+    return ["/usr/share/fonts", "/usr/local/share/fonts", os.path.expanduser("~/.local/share/fonts"),
+            os.path.expanduser("~/.fonts"), "/Library/Fonts", os.path.expanduser("~/Library/Fonts")]
+
+
+def arquivos_fontes_pc():
+    vistos = []
+    for p in _pastas_fontes():
+        if not os.path.isdir(p):
+            continue
+        for raiz, _, arqs in os.walk(p):
+            for a in arqs:
+                if a.lower().endswith((".ttf", ".otf", ".ttc")):
+                    vistos.append(os.path.join(raiz, a))
+    return vistos
+
+
+_cache_pc = {"quando": 0, "itens": None, "arquivos": None}
+
+
+def fontes_pc(forcar=False):
+    """[{f: família, e: [estilos], n: nº de arquivos}], em ordem alfabética."""
+    if _cache_pc["itens"] is not None and not forcar and time.time() - _cache_pc["quando"] < 120:
+        return _cache_pc["itens"]
+    familias, arquivos = {}, []
+    for c in arquivos_fontes_pc():
+        nm = nomes_fonte(c)
+        if not nm or nm[0].startswith("."):
+            continue
+        arquivos.append((c, nm))
+        d = familias.setdefault(nm[0], {"f": nm[0], "e": set()})
+        d["e"].add(nm[1])
+    itens = sorted(({"f": d["f"], "e": sorted(d["e"]), "n": len(d["e"])} for d in familias.values()),
+                   key=lambda x: x["f"].lower())
+    _cache_pc.update(quando=time.time(), itens=itens, arquivos=arquivos)
+    return itens
+
+
+# ======================================================================= Google Fonts
+def fontes_google(forcar=False):
+    """Lista do Google Fonts (guardada por 7 dias). [{f, c, v, p, d, a}]"""
+    arq = os.path.join(_dir_dados(), "google_fonts.json")
+    if not forcar and os.path.exists(arq) and time.time() - os.path.getmtime(arq) < 7 * 86400:
+        try:
+            with open(arq, encoding="utf-8") as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            pass
+    try:
+        bruto = _baixar(META_URL, 40).decode("utf-8")
+        bruto = bruto[bruto.index("{"):]
+        meta = json.loads(bruto)
+    except Exception as e:  # noqa: BLE001
+        if os.path.exists(arq):
+            with open(arq, encoding="utf-8") as f:
+                return json.load(f)
+        raise ErroDesign("Sem internet para buscar a lista do Google Fonts.") from e
+    itens = []
+    for m in meta.get("familyMetadataList") or []:
+        subs = m.get("subsets") or []
+        if "latin" not in subs:
+            continue
+        itens.append({
+            "f": m["family"],
+            "c": CATEGORIA.get(m.get("category"), "sem"),
+            "v": sorted((m.get("fonts") or {}).keys(), key=lambda k: (k.endswith("i"), int(re.sub(r"\D", "", k) or 400))),
+            "p": int(m.get("popularity") or 9999),
+            "d": m.get("dateAdded") or "",
+            "a": [x.get("tag") for x in m.get("axes") or []],
+            "de": ", ".join((m.get("designers") or [])[:2]),
+        })
+    itens.sort(key=lambda x: x["p"])
+    tmp = arq + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(itens, f, ensure_ascii=False)
+    os.replace(tmp, arq)
+    return itens
+
+
+def _variante_css(v):
+    return v[:-1] + "italic" if v.endswith("i") else v
+
+
+def baixar_familia(familia, pasta, variantes=None):
+    """Baixa os .ttf da família (todas as variantes, ou só as pedidas). Devolve os caminhos."""
+    if not variantes:
+        info = next((x for x in fontes_google() if x["f"].lower() == familia.lower()), None)
+        if not info:
+            raise ErroDesign(f"“{familia}” não está no Google Fonts.")
+        familia, variantes = info["f"], info["v"]
+    url = CSS_URL + urllib.parse.quote(familia) + ":" + ",".join(_variante_css(v) for v in variantes)
+    try:
+        css = _baixar(url).decode("utf-8")
+    except Exception as e:  # noqa: BLE001
+        raise ErroDesign("Não consegui falar com o Google Fonts. Veja a internet.") from e
+    blocos = re.findall(r"@font-face\s*{(.*?)}", css, re.S)
+    if not blocos:
+        raise ErroDesign(f"O Google Fonts não devolveu arquivos para “{familia}”.")
+    os.makedirs(pasta, exist_ok=True)
+    feitos = []
+
+    def um(bloco):
+        u = re.search(r"url\((https://[^)]+)\)", bloco)
+        if not u:
+            return None
+        peso = (re.search(r"font-weight:\s*(\d+)", bloco) or [None, "400"])[1]
+        ital = "italic" in (re.search(r"font-style:\s*(\w+)", bloco) or [None, ""])[1]
+        dados = _baixar(u.group(1), 60)
+        nome = re.sub(r"[^\w-]", "", familia.replace(" ", "")) + f"-{peso}{'Italic' if ital else ''}.ttf"
+        c = os.path.join(pasta, nome)
+        with open(c, "wb") as f:
+            f.write(dados)
+        return c
+
+    with ThreadPoolExecutor(6) as ex:
+        for c in ex.map(um, blocos):
+            if c:
+                feitos.append(c)
+    if not feitos:
+        raise ErroDesign("Nenhum arquivo de fonte veio do Google Fonts.")
+    return feitos
+
+
+def instalar_arquivos(arquivos):
+    """Instala só para o usuário atual (igual ao "Instalar" do Windows, sem pedir administrador)."""
+    import shutil
+    instalados = []
+    if os.name == "nt":
+        import ctypes
+        import winreg
+        pasta = os.path.join(os.environ["LOCALAPPDATA"], "Microsoft", "Windows", "Fonts")
+        os.makedirs(pasta, exist_ok=True)
+        chave = winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows NT\CurrentVersion\Fonts")
+        try:
+            for a in arquivos:
+                destino = os.path.join(pasta, os.path.basename(a))
+                if os.path.abspath(a) != os.path.abspath(destino):
+                    try:
+                        shutil.copyfile(a, destino)
+                    except PermissionError:
+                        pass                  # já instalada e em uso: mantém a que está lá
+                nm = nomes_fonte(destino) or (os.path.splitext(os.path.basename(a))[0],)
+                tipo = "OpenType" if a.lower().endswith(".otf") else "TrueType"
+                winreg.SetValueEx(chave, f"{nm[-1]} ({tipo})", 0, winreg.REG_SZ, destino)
+                ctypes.windll.gdi32.AddFontResourceW(destino)
+                instalados.append(destino)
+        finally:
+            winreg.CloseKey(chave)
+        try:  # avisa os programas abertos que há fonte nova (sem travar se algum não responder)
+            ctypes.windll.user32.SendMessageTimeoutW(0xFFFF, 0x001D, 0, 0, 0x0002, 1000, None)
+        except Exception:  # noqa: BLE001
+            pass
+    else:
+        pasta = os.path.expanduser("~/.local/share/fonts")
+        os.makedirs(pasta, exist_ok=True)
+        for a in arquivos:
+            d = os.path.join(pasta, os.path.basename(a))
+            shutil.copyfile(a, d)
+            instalados.append(d)
+    _cache_pc["itens"] = None
+    return instalados
+
+
+def instalar_google(familia):
+    tmp = os.path.join(_dir_dados("baixadas"), re.sub(r"[^\w-]", "_", familia))
+    arqs = baixar_familia(familia, tmp)
+    return instalar_arquivos(arqs)
+
+
+# ======================================================================= imagens
+def abrir_imagem(origem):
+    """origem: caminho de arquivo ou 'data:image/...;base64,...' (imagem colada)."""
+    from PIL import Image, ImageOps
+    if isinstance(origem, str) and origem.startswith("data:"):
+        dados = base64.b64decode(origem.split(",", 1)[1])
+        im = Image.open(io.BytesIO(dados))
+    else:
+        try:
+            import pillow_heif
+            pillow_heif.register_heif_opener()
+        except ImportError:
+            pass
+        im = Image.open(origem)
+    im.load()
+    return ImageOps.exif_transpose(im)
+
+
+def previa(im, lado=1400):
+    im = im.copy()
+    im.thumbnail((lado, lado))
+    if im.mode not in ("RGB", "RGBA"):
+        im = im.convert("RGBA")
+    buf = io.BytesIO()
+    im.save(buf, "PNG" if im.mode == "RGBA" else "JPEG", quality=88)
+    tipo = "png" if im.mode == "RGBA" else "jpeg"
+    return f"data:image/{tipo};base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+def cores_da_imagem(origem, n=6):
+    """Cores principais da imagem (k-means), da que mais aparece para a que menos aparece."""
+    from PIL import Image
+    im = abrir_imagem(origem)
+    vista = previa(im, 900)
+    im = im.convert("RGBA")
+    im.thumbnail((220, 220))
+    fundo = Image.new("RGBA", im.size, (255, 255, 255, 255))
+    rgb = Image.alpha_composite(fundo, im).convert("RGB")
+    q = rgb.quantize(colors=max(2, min(12, int(n) + 2)), method=Image.Quantize.MEDIANCUT, kmeans=3)
+    pal = q.getpalette()
+    contagem = sorted(q.getcolors(), reverse=True)
+    total = sum(c for c, _ in contagem)
+    cores = []
+    for c, i in contagem:
+        r, g, b = pal[i * 3:i * 3 + 3]
+        # junta cores quase iguais
+        if any(abs(r - x[0]) + abs(g - x[1]) + abs(b - x[2]) < 40 for x in (cc["rgb"] for cc in cores)):
+            continue
+        cores.append({"hex": f"#{r:02x}{g:02x}{b:02x}", "rgb": (r, g, b), "pct": round(c * 100 / total, 1)})
+        if len(cores) >= int(n):
+            break
+    return {"cores": [{"hex": c["hex"], "pct": c["pct"]} for c in cores], "previa": vista}
+
+
+# ======================================================================= achar a fonte
+def _mascara_tinta(np, cv2, cinza):
+    """Separa as letras do fundo (Otsu). Funciona com letra escura no claro e clara no escuro."""
+    _, b = cv2.threshold(cinza, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    borda = np.concatenate([b[0], b[-1], b[:, 0], b[:, -1]])
+    tinta = b == 0 if (borda > 0).mean() > 0.5 else b > 0     # o fundo é o que domina a borda
+    tinta = tinta.astype(np.uint8)
+    n, rot, est, _ = cv2.connectedComponentsWithStats(tinta, 8)
+    minimo = max(3, tinta.size * 0.00003)
+    for i in range(1, n):
+        if est[i, cv2.CC_STAT_AREA] < minimo:
+            tinta[rot == i] = 0
+    return tinta
+
+
+def _recortar(np, m):
+    ys, xs = np.nonzero(m)
+    if not len(xs):
+        return None
+    return m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
+
+ALTURA = 56
+
+
+def _preparar_alvo(np, cv2, im, caixa):
+    w, h = im.size
+    if caixa:
+        x0, y0, x1, y1 = (max(0.0, min(1.0, float(v))) for v in caixa)
+        if x1 - x0 > 0.005 and y1 - y0 > 0.005:
+            im = im.crop((int(x0 * w), int(y0 * h), max(int(x1 * w), int(x0 * w) + 2), max(int(y1 * h), int(y0 * h) + 2)))
+    rgb = im.convert("RGBA")
+    from PIL import Image
+    fundo = Image.new("RGBA", rgb.size, (255, 255, 255, 255))
+    cinza = np.array(Image.alpha_composite(fundo, rgb).convert("L"))
+    if cinza.shape[0] < 60:                 # letra pequena: amplia antes de separar
+        f = 60 / cinza.shape[0]
+        cinza = cv2.resize(cinza, None, fx=f, fy=f, interpolation=cv2.INTER_CUBIC)
+    m = _recortar(np, _mascara_tinta(np, cv2, cinza))
+    if m is None or m.shape[0] < 4:
+        raise ErroDesign("Não achei letras na parte escolhida. Marque só a linha de texto.")
+    return m
+
+
+def _normalizar(np, cv2, m, largura=None):
+    h, w = m.shape
+    lw = largura or max(4, int(round(ALTURA * w / h)))
+    return (cv2.resize(m.astype(np.float32), (lw, ALTURA), interpolation=cv2.INTER_AREA) > 0.35).astype(np.uint8)
+
+
+class _Alvo:
+    def __init__(self, np, cv2, m):
+        self.m = m
+        self.asp = m.shape[1] / m.shape[0]
+        self.n = _normalizar(np, cv2, m)
+        self.dt = cv2.distanceTransform((1 - self.n).astype(np.uint8), cv2.DIST_L2, 3)
+        self.dens = self.n.mean()
+        self.perfil = self.n.mean(axis=0)
+
+
+def _renderizar(np, ImageFont, Image, ImageDraw, caminho, texto, indice=0):
+    try:
+        fonte = ImageFont.truetype(caminho, 72, index=indice)
+    except Exception:  # noqa: BLE001
+        return None, None
+    try:
+        x0, y0, x1, y1 = fonte.getbbox(texto)
+    except Exception:  # noqa: BLE001
+        return None, None
+    if x1 - x0 < 2 or y1 - y0 < 2:
+        return None, None
+    im = Image.new("L", (x1 - x0 + 8, y1 - y0 + 8), 0)
+    ImageDraw.Draw(im).text((4 - x0, 4 - y0), texto, font=fonte, fill=255)
+    return np.array(im) > 127, fonte
+
+
+def _faltam_letras(np, fonte, Image, ImageDraw, texto):
+    """True se a fonte não tem alguma letra do texto (sairia o quadradinho vazio)."""
+    def desenho(c):
+        try:
+            return np.array(fonte.getmask(c)).tobytes()
+        except Exception:  # noqa: BLE001
+            return b""
+    nada = desenho("\U000f0000")
+    for c in set(texto.replace(" ", "")):
+        if desenho(c) == nada and nada:
+            return True
+    return False
+
+
+def _nota(np, cv2, alvo, m):
+    c = _normalizar(np, cv2, m, alvo.n.shape[1])
+    if not c.any():
+        return 9.0
+    dtc = cv2.distanceTransform((1 - c).astype(np.uint8), cv2.DIST_L2, 3)
+    chamfer = (alvo.dt[c > 0].mean() + dtc[alvo.n > 0].mean()) / 2 / ALTURA
+    asp = abs(np.log((m.shape[1] / m.shape[0]) / alvo.asp))
+    dens = abs(c.mean() - alvo.dens) / max(alvo.dens, 0.05)
+    perfil = np.abs(c.mean(axis=0) - alvo.perfil).mean()
+    return chamfer * 10 + asp * 2.2 + dens * 1.3 + perfil * 2.0
+
+
+def _google_populares(progresso, cancelado):
+    """Baixa (só da 1ª vez) o normal e o negrito das famílias mais usadas do Google Fonts."""
+    pasta = _dir_dados("achar")
+    # sem as versões japonesa/chinesa/coreana (arquivos enormes e repetem o desenho latino)
+    fams = [x for x in fontes_google() if x["c"] != "mono"
+            and not re.search(r"\b(JP|SC|TC|HK|KR)$", x["f"])][:GOOGLE_PARA_ACHAR]
+    faltam = []
+    arquivos = []
+    for x in fams:
+        quer = [v for v in ("400", "700", "400i") if v in x["v"]][:2] or x["v"][:1]
+        for v in quer:
+            c = os.path.join(pasta, re.sub(r"[^\w-]", "", x["f"].replace(" ", "")) + f"-{v}.ttf")
+            arquivos.append((c, x["f"], v))
+            if not os.path.exists(c):
+                faltam.append((c, x["f"], v))
+    if faltam:
+        feitos = [0]
+        trava = threading.Lock()
+
+        def um(item):
+            c, fam, v = item
+            if cancelado():
+                return
+            try:
+                css = _baixar(CSS_URL + urllib.parse.quote(fam) + ":" + _variante_css(v), 20).decode()
+                u = re.search(r"url\((https://[^)]+)\)", css)
+                if u:
+                    dados = _baixar(u.group(1), 30)
+                    with open(c + ".tmp", "wb") as f:
+                        f.write(dados)
+                    os.replace(c + ".tmp", c)
+            except Exception:  # noqa: BLE001
+                pass
+            with trava:
+                feitos[0] += 1
+                progresso(f"Preparando fontes do Google (só da primeira vez)… {feitos[0]}/{len(faltam)}",
+                          feitos[0] * 40 / len(faltam))
+        with ThreadPoolExecutor(8) as ex:
+            list(ex.map(um, faltam))
+    return [(c, fam, v) for c, fam, v in arquivos if os.path.exists(c)]
+
+
+def achar_fonte(origem, caixa, texto, pc=True, google=True, progresso=None, cancelado=None):
+    import cv2
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageFont
+    progresso = progresso or (lambda *a: None)
+    cancelado = cancelado or (lambda: False)
+    texto = re.sub(r"\s+", " ", (texto or "").strip())
+    if not texto:
+        raise ErroDesign("Digite o texto que aparece na parte marcada da imagem.")
+    if len(texto) > 60:
+        texto = texto[:60]
+    im = abrir_imagem(origem)
+    alvo = _Alvo(np, cv2, _preparar_alvo(np, cv2, im, caixa))
+
+    candidatos = []                     # (caminho, nome para mostrar, família, origem)
+    if pc:
+        fontes_pc()
+        for c, nm in _cache_pc["arquivos"] or []:
+            candidatos.append((c, nm[2], nm[0], "pc"))
+    if google:
+        try:
+            nomes_v = {"400": "", "700": " Bold", "400i": " Italic"}
+            for c, fam, v in _google_populares(progresso, cancelado):
+                candidatos.append((c, fam + nomes_v.get(v, f" {v}"), fam, "google"))
+        except ErroDesign:
+            if not candidatos:
+                raise
+    if not candidatos:
+        raise ErroDesign("Nenhuma fonte para comparar.")
+    resultados = []
+    for i, (c, nome, fam, onde) in enumerate(candidatos):
+        if cancelado():
+            raise ErroDesign("Cancelado.")
+        if i % 20 == 0:
+            progresso(f"Comparando com {len(candidatos)} fontes… {i}/{len(candidatos)}",
+                      40 + i * 60 / len(candidatos))
+        m, fonte = _renderizar(np, ImageFont, Image, ImageDraw, c, texto)
+        if m is None:
+            continue
+        m = _recortar(np, m)
+        if m is None:
+            continue
+        if _faltam_letras(np, fonte, Image, ImageDraw, texto):
+            continue
+        resultados.append((_nota(np, cv2, alvo, m), nome, fam, onde, c))
+    if not resultados:
+        raise ErroDesign("Nenhuma fonte conseguiu escrever esse texto.")
+    resultados.sort(key=lambda r: r[0])
+    # uma entrada por família (a melhor variante dela)
+    vistos, top = set(), []
+    for r in resultados:
+        if r[2].lower() in vistos:
+            continue
+        vistos.add(r[2].lower())
+        top.append(r)
+        if len(top) >= 12:
+            break
+    melhor = top[0][0]
+    saida = []
+    for nota, nome, fam, onde, c in top:
+        m, _ = _renderizar(np, ImageFont, Image, ImageDraw, c, texto)
+        m = np.pad(_recortar(np, m), 3)
+        pv = Image.fromarray(((1 - m) * 255).astype("uint8"))
+        pv.thumbnail((560, 64))
+        buf = io.BytesIO()
+        pv.save(buf, "PNG")
+        parecido = max(1, min(99, int(round(100 * (1 / (1 + max(0.0, nota - melhor * 0.6)))))))
+        saida.append({"nome": nome, "familia": fam, "origem": onde, "parecido": parecido,
+                      "imagem": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()})
+    t = np.pad(alvo.m.astype("uint8"), 3)
+    pv = Image.fromarray((1 - t) * 255)
+    pv.thumbnail((560, 64))
+    buf = io.BytesIO()
+    pv.save(buf, "PNG")
+    return {"itens": saida, "alvo": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode(),
+            "total": len(resultados)}
+
+
+def pasta_downloads():
+    if os.name == "nt":
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                                r"Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders") as k:
+                return winreg.QueryValueEx(k, "{374DE290-123F-4565-9164-39C4925E467B}")[0]
+        except OSError:
+            pass
+    return os.path.join(os.path.expanduser("~"), "Downloads")
+
+
+if __name__ == "__main__":  # teste rápido
+    print(len(fontes_google()), "do Google;", len(fontes_pc()), "no PC", file=sys.stderr)

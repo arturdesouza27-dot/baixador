@@ -1,0 +1,230 @@
+# Baixador
+
+Baixe vídeos e músicas do **YouTube**, do **YouTube Music** e playlists do **Spotify**, use
+**ferramentas de PDF**, **converta arquivos** e **veja** PSD, SVG, PDF e outros sem abrir
+nenhum programa pesado. Tudo num app só, com as seções numa barra lateral.
+
+## O que ele faz
+
+A caixa de links e o **formato** (Vídeo/Música e qualidade) aparecem tanto em **Links** quanto
+em **Trecho**. A pasta fica na seção **Salvar em**.
+
+
+- **YouTube / YouTube Music:** vídeo ou playlist inteira.
+  - **Vídeo:** MP4 (melhor, 4K, 1440p, 1080p, 720p, 480p, 360p), WEBM, MKV
+  - **Música:** MP3 320/192/128 kbps, M4A, OPUS, FLAC, WAV
+- **Só um trecho:** na aba **Trecho**, cole o link e aparece a prévia do vídeo. A prévia toca
+  **só a parte escolhida, repetindo**: ao chegar no fim, recomeça do início do trecho. O botão
+  **Baixar** fica logo ao lado dos botões da prévia. Arraste as duas bolinhas
+  da barra (ou digite, ex.: `1:30` até `2:45`), use **Tocar o trecho** para conferir e
+  **Início aqui / Fim aqui** para marcar o ponto em que o vídeo está.
+- **Spotify:** cole o link de uma playlist ou de um álbum e ele **vira a lista de músicas na
+  hora** (com uma linha `# Nome da playlist` em cima, que vira o nome da pasta). O app e baixa cada música do **YouTube Music** (áudio oficial), com nome, artista e álbum
+  gravados no arquivo. Músicas que já estão na pasta são puladas.
+- **Lista de nomes:** escreva `Artista - Música`, uma por linha, ou importe um **CSV/TXT**
+  pelo botão **Importar lista**. Funciona com CSVs do Exportify, TuneMyMusic e outros.
+
+## Fila, histórico e avisos
+
+- **Fila:** cada vídeo ou música aparece numa lista com miniatura, nome e barra de progresso.
+  Baixa até **3 ao mesmo tempo** (escolha em "Baixar ao mesmo tempo"). Dá para cancelar um item
+  só (×) ou usar **Tentar de novo** nos que deram erro. Os erros aparecem em português.
+- **Abrir pasta:** quando cada item termina, aparecem os botões **Abrir** (toca o arquivo) e
+  **Abrir pasta** (abre o Explorador com o arquivo já selecionado).
+- **Pôr na fila:** enquanto baixa, cole mais links e aperte o botão. Eles entram na mesma fila.
+- **Histórico:** tudo o que você baixou, com busca, **Abrir**, **Abrir pasta** e **Baixar de
+  novo**. Tirar algo do histórico não apaga o arquivo.
+- **Link copiado:** ao copiar um link do YouTube, do Spotify e de outros sites e voltar para o app,
+  ele pergunta se quer pôr o link na lista ou baixar na hora.
+- **Arrastar e soltar:** arraste arquivos para a janela. PDFs vão para **PDF**, outros arquivos
+  para **Converter** (ou para a ferramenta que estiver aberta) e listas `.txt`/`.csv` para
+  **Links**. Também dá para arrastar um link do navegador.
+- **Aviso do Windows:** se o app estiver minimizado ou atrás de outra janela quando um download,
+  uma conversão ou uma tarefa de PDF terminar, aparece um aviso no canto da tela.
+
+## PDF
+
+Na seção **PDF**, as ferramentas ficam em abas em cima: **Reorganizar**, Juntar, Dividir,
+Extrair, Remover, Girar, Comprimir, Imagens → PDF, PDF → Texto, Numerar, Marca d'água,
+Pôr senha e Tirar senha.
+
+- **Reorganizar:** mostra todas as páginas em miniatura. Arraste para mudar a ordem, gire
+  (⟲ ⟳) ou tire (×) páginas. Adicione mais de um PDF para misturar as páginas deles.
+- **PDF → Word** e **PDF → Imagens** saíram daqui: agora ficam em **Converter** e no botão
+  direito.
+
+- **Sem limite** de tamanho ou de páginas. Tudo é feito no seu computador.
+- O original nunca é alterado: o resultado fica ao lado, ex.: `Contrato (comprimido).pdf`.
+- **PDF → Word mantendo a formatação** (em Converter ou no botão direito): se o seu PC tem o **Microsoft Word**, o app usa o
+  próprio Word para converter (fica quase igual ao PDF). Sem o Word, o app usa a conversão
+  própria dele, que mantém textos, negrito, tamanhos, cores, imagens e páginas, mas pode
+  mudar um pouco a posição das coisas.
+
+## Converter
+
+Na seção **Converter**, adicione arquivos de qualquer tipo (pode misturar) e escolha o
+formato de cada um. O app só mostra os formatos possíveis para cada arquivo.
+
+| Tipo | Vira |
+|---|---|
+| Imagens (JPG, PNG, WEBP, HEIC, PSD, TGA, BMP, GIF, TIFF, ICO) | PNG, JPG, WEBP, TIFF, BMP, GIF, ICO, PDF |
+| Músicas (MP3, M4A, WAV, FLAC, OGG, OPUS, WMA…) | MP3, M4A, FLAC, WAV, OGG, OPUS |
+| Vídeos (MP4, MKV, MOV, AVI, WEBM, WMV…) | MP4, MKV, MOV, WEBM, AVI, GIF, ou só o áudio |
+| Documentos, planilhas, apresentações | PDF, DOCX, ODT, RTF, XLSX, ODS, CSV, PPTX… |
+| E-books (EPUB, MOBI, FB2, XPS, CBZ) | PDF, imagens, texto |
+| SVG e AI (Illustrator) | PNG em alta resolução, JPG, PDF |
+
+Mantendo a qualidade:
+- **Vídeo e música:** quando o formato novo aceita o conteúdo como está, o app só troca a
+  "embalagem" (sem recomprimir): não perde nada e é instantâneo. Quando precisa recomprimir,
+  usa qualidade muito alta.
+- **Imagens:** mantém a resolução, as cores e os dados da foto. PNG, TIFF e WEBP sem perda;
+  JPG na qualidade máxima.
+- **Documentos do Office** precisam do **Microsoft Office** ou do **LibreOffice** (gratuito)
+  instalado, que fazem a conversão mantendo a formatação.
+- Converter não melhora um arquivo que já perdeu qualidade antes (ex.: MP3 → FLAC fica do
+  mesmo jeito, só maior).
+
+## Ferramentas (em teste)
+
+Ferramentas do dia a dia, todas feitas no seu computador (o original nunca é alterado):
+
+- **Comprimir arquivos:** deixa o arquivo mais leve **sem mudar o formato** — um .mp4 continua
+  .mp4, um .docx continua .docx. Serve para vídeos, músicas, imagens (JPG, PNG, WEBP, GIF,
+  TIFF, HEIC), PDF e arquivos do Word, Excel e PowerPoint (as fotos de dentro são diminuídas).
+  Três níveis (Pouco, Recomendado, Muito) e, para vídeos, um tamanho máximo em MB. Se algum
+  arquivo já estava compactado, o app avisa e não cria cópia inútil.
+- **Cortar arquivo:** guarda só um pedaço de um vídeo ou música que já está no PC. **Rápido**
+  não perde qualidade (pode começar 1 ou 2 segundos antes); **Exato** corta no segundo certo.
+- **Diminuir imagens:** reduz várias fotos de uma vez (tamanho máximo, formato e qualidade).
+- **Aumentar imagem:** aumenta 2 ou 4 vezes recriando os detalhes com IA (Real-ESRGAN), com um
+  modo para **Foto** e outro para **Desenho** (ilustração, anime, logo). A IA usa a placa de
+  vídeo (quase todas dos últimos anos servem, inclusive as integradas Intel/AMD); se não der,
+  o app faz no modo simples e avisa.
+- **Formato do vídeo:** deixa o vídeo em **9:16** (Reels, TikTok, Shorts), **16:9**, **1:1** ou
+  **4:5**, de três jeitos:
+  - **Seguir o elemento principal:** a "câmera" acompanha sozinha os rostos e, se não houver
+    rosto, o que se mexe e mais chama a atenção; o movimento é suave e muda de lugar na hora a
+    cada troca de cena;
+  - **Só cortar o meio:** rápido;
+  - **Sem cortar nada:** o vídeo inteiro no meio, com fundo desfocado.
+- **QR Code:** de um link, de um texto ou da senha do Wi-Fi. Sai em PNG (e SVG, se quiser), na
+  pasta Downloads.
+
+## Design (em teste)
+
+- **Fontes:** as mais de 1.800 fontes grátis do Google Fonts (pode usar até em trabalho
+  comercial) e as fontes do seu PC, com o seu próprio texto de exemplo, tamanho, estilo
+  (serifada, sem serifa, display, manuscrita, mono) e busca. **Instalar** instala só para o seu
+  usuário, sem pedir administrador; **Baixar .ttf** salva em Downloads\Fontes. Arrastar arquivos
+  .ttf/.otf para a janela também instala.
+- **Achar a fonte:** escolha, arraste ou cole (Ctrl+V) um print, marque uma linha do texto,
+  digite o que está escrito e o app compara com as fontes do PC e as 300 mais usadas do Google
+  Fonts (baixadas só da primeira vez, ~25 MB). Mostra as 12 mais parecidas, com prévia e botão
+  de instalar.
+- **Cores:** círculo cromático com as harmonias (complementar, análoga, tríade, complementar
+  dividida, quadrado, monocromática), brilho, conta-gotas (pega cor de qualquer lugar da tela),
+  códigos HEX/RGB/HSL e "copiar como CSS". Em **Analisar minhas cores** você junta as cores do
+  projeto (digitando, com o conta-gotas ou tirando de uma imagem): elas aparecem no círculo, o
+  app diz que harmonia formam (com nota) e lista as **melhores combinações**, juntando harmonia e
+  contraste de leitura (ótimo para texto, bom, só títulos, não use). Paletas podem ser salvas.
+
+## Botão direito do Explorador (sem abrir o app)
+
+O menu já vem **ligado**. Clique com o botão direito num arquivo e pare em **Baixador**:
+abre uma lista do lado com tudo o que dá para fazer com aquele arquivo, por exemplo:
+
+- **PDF:** Visualizar, Converter para Word / JPG / PNG / texto, Comprimir, Girar 90°,
+  Numerar as páginas, Juntar os PDFs selecionados.
+- **Imagens e PSD:** Visualizar, Converter para PNG / JPG / WEBP / PDF…, Juntar em um PDF.
+- **Músicas e vídeos:** Converter para MP3, MP4, MKV, GIF…, Extrair o áudio.
+- **Documentos do Office:** Converter para PDF e outros.
+
+O app **não abre**: aparece só uma janelinha no canto da tela com o andamento (dá para
+cancelar) e, no final, o botão **Mostrar na pasta**. Funciona com vários arquivos
+selecionados de uma vez.
+
+**Windows 11:** o Windows esconde menus de programas em **Mostrar mais opções**. Para o
+Baixador aparecer direto, no app abra **Botão direito** e ligue **Mostrar o menu completo direto**
+(é o menu clássico, igual ao do Windows 10; afeta todos os programas e dá para desligar).
+Depois clique em **Reiniciar o Explorador**.
+
+Fica só no seu usuário e não precisa de administrador. Para tirar, use **Desligar**.
+
+## Visualizar (PSD, SVG, PDF e afins)
+
+Um visualizador leve, **só para ver** (não edita). Abra pelo botão direito → **Baixador →
+Visualizar**, por **Abrir com → Visualizador do Baixador** ou pelo item **Visualizar** no app.
+
+- **Formatos:** PSD, SVG, AI, PDF, EPUB, MOBI, XPS, CBZ, HEIC, TIFF, TGA, WEBP, AVIF, PNG,
+  JPG, GIF, ICO, textos (TXT, MD, JSON, CSV, código) e, com Office ou LibreOffice
+  instalado, DOCX, XLSX, PPTX.
+- **← →** passa para o arquivo anterior/seguinte da mesma pasta. **+ / −** ou **Ctrl+roda
+  do mouse** dão zoom; **0** ajusta à janela; **Esc** fecha.
+- **PSD:** mostra a imagem final do arquivo. Se aparecer em branco, salve o PSD no Photoshop
+  com **"Maximizar compatibilidade"** ligado.
+
+## Playlists grandes do Spotify, sem chaves
+
+Sem as chaves, o Spotify mostra no máximo 100 músicas de uma playlist (o app avisa quando a
+playlist pode ter mais). Para playlists maiores:
+
+1. **Copiar as músicas (recomendado):**
+   - No **app do Spotify para computador**, abra a playlist.
+   - Clique numa música, aperte **Ctrl+A** e depois **Ctrl+C**.
+   - Cole no Baixador.
+
+   Funciona com qualquer tamanho, inclusive com as playlists do próprio Spotify (Daily Mix,
+   Top Hits…).
+2. **Importar CSV:** exporte a playlist no site exportify.app e use **Importar lista**.
+3. **Chaves da API (opcional):** no botão **Spotify** do app há o passo a passo. Configurando
+   uma vez, colar o link já traz a lista **completa**, de qualquer tamanho.
+
+## Instalar (Windows): 2 cliques
+
+1. Extraia **todo** o zip numa pasta. A pasta `ui` precisa ficar junto.
+   Se você tinha a versão anterior, pode extrair por cima: o ffmpeg e o Deno já baixados são
+   aproveitados.
+2. Dê **dois cliques em `GERAR_EXE.bat`**. Ele instala o que falta e baixa o ffmpeg e o
+   Deno.
+3. No final, o Baixador fica instalado em `%LOCALAPPDATA%\Programs\Baixador`, com atalho na
+   **Área de Trabalho** e no **Menu Iniciar**, e o botão direito já configurado.
+
+Agora o programa é uma **pasta** (com o `Baixador.exe` e a pasta `_internal`), não um
+arquivo único: assim ele abre bem mais rápido, o que faz diferença no botão direito. Não
+separe o `Baixador.exe` da pasta `_internal`.
+
+A janela do app usa o **Microsoft Edge WebView2**, que já vem no Windows 11 e na maioria dos
+Windows 10. Se o app não abrir, instale o "WebView2 Runtime" no site da Microsoft.
+
+O SmartScreen pode avisar "aplicativo não reconhecido". Clique em
+**Mais informações → Executar assim mesmo**.
+
+## Acessibilidade
+
+- Temas **Escuro**, **Claro** e **Alto contraste**, e texto ajustável (**A− / A+**).
+- Tudo funciona pelo teclado. O item em foco ganha uma borda destacada.
+  - **Ctrl+Enter** baixa / executa / converte, **Esc** cancela e **F1** abre a ajuda.
+  - **Ctrl+1 … 8** vai para cada seção; **↑ ↓** anda pela barra lateral.
+- Funciona com leitores de tela (Narrador, NVDA): os campos têm nome e o andamento é
+  anunciado.
+- Respeita a opção do Windows de reduzir animações.
+
+## Se parar de funcionar
+
+O YouTube muda com frequência. Rode o `GERAR_EXE.bat` de novo para atualizar.
+
+## Se não abrir
+
+Se o Baixador não abrir, aparece uma janela com o motivo, e os detalhes ficam em
+`%APPDATA%\Baixador\erro.txt`. Mande esse arquivo (ou um print) para quem te ajuda.
+
+## Fonte
+
+A tela usa a fonte **Source Serif 4**, da Adobe, sob a licença SIL Open Font License 1.1
+(arquivo `ui/fontes/LICENCA-SourceSerif4.md`).
+
+## Aviso
+
+Use apenas para conteúdo que você tem direito de baixar. Baixar conteúdo protegido sem
+permissão pode violar os termos dos serviços e direitos autorais.

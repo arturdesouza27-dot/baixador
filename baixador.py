@@ -1,0 +1,1714 @@
+"""
+Baixador — vídeos e músicas do YouTube, YouTube Music e Spotify.
+
+• YouTube / YouTube Music: vídeo ou playlist, vários formatos, inteiro ou só um trecho.
+• Spotify: playlist, álbum ou música. O app lê a lista do Spotify e baixa cada música do
+  YouTube Music (o áudio do Spotify tem DRM e não é usado).
+• Listas de texto/CSV: uma música por linha ("Artista - Música").
+
+Interface em HTML (pasta ui/) exibida pelo pywebview.
+Uso:  python baixador.py
+"""
+import base64
+import csv
+import ctypes
+import io
+import json
+import os
+import queue
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import uuid
+import urllib.parse
+import webbrowser
+
+APP_NOME = "Baixador"
+AUMID = "Baixador.Baixador"   # identidade do app no Windows (avisos e barra de tarefas)
+APP_ID = "Baixador.App.3"
+VERSAO = "3.0"
+
+if os.name == "nt":
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
+    except Exception:  # noqa: BLE001
+        pass
+
+# Botão direito do Explorador: "baixador.exe --acao comprimir arquivo.pdf" faz o trabalho e
+# mostra só uma mensagem no fim, sem abrir a janela do app.
+if len(sys.argv) >= 3 and sys.argv[1] == "--acao":
+    import menu_contexto
+    try:
+        menu_contexto.rodar_linha_de_comando(sys.argv[1:])
+    except Exception as _e:  # noqa: BLE001
+        menu_contexto.caixa(f"Algo deu errado: {_e}", erro=True)
+    sys.exit(0)
+
+# "--abrir arquivo": abre o app já com o arquivo no Conversor (ou no PDF).
+# Vários arquivos selecionados = várias chamadas; só a primeira abre a janela, com todos.
+ARQUIVOS_INICIAIS = []
+if len(sys.argv) >= 3 and sys.argv[1] == "--abrir" and os.path.isfile(sys.argv[2]):
+    import menu_contexto
+    ARQUIVOS_INICIAIS = menu_contexto.juntar_selecao("abrir", sys.argv[2], silencio=0.6)
+    if ARQUIVOS_INICIAIS is None:
+        sys.exit(0)
+
+import diagnostico  # noqa: E402
+diagnostico.iniciar("Baixador", APP_NOME, VERSAO)
+
+# Visualizador: "baixador.exe --ver arquivo" abre só uma janela leve para ver PSD, SVG, PDF…
+if len(sys.argv) >= 3 and sys.argv[1] == "--ver":
+    try:
+        import visualizador
+        if diagnostico.conferir_webview2(APP_NOME):
+            visualizador.principal(sys.argv[2], APP_NOME)
+    except Exception as _e:  # noqa: BLE001
+        diagnostico.erro_fatal(APP_NOME, _e, "Baixador")
+    sys.exit(0)
+
+# Usado pelo GERAR_EXE.bat: liga/desliga o menu do botão direito sem abrir a janela
+if len(sys.argv) >= 2 and sys.argv[1] in ("--instalar-menu", "--remover-menu"):
+    import menu_contexto
+    try:
+        (menu_contexto.instalar if sys.argv[1] == "--instalar-menu" else menu_contexto.desinstalar)()
+    except Exception as _e:  # noqa: BLE001
+        print("Não consegui mexer no menu do botão direito:", _e)
+    sys.exit(0)
+
+import yt_dlp  # noqa: E402
+from yt_dlp.networking import Request  # noqa: E402
+from yt_dlp.networking.exceptions import HTTPError  # noqa: E402
+
+
+# ======================================================================= arquivos
+def _pastas_base():
+    pastas = []
+    if getattr(sys, "frozen", False):
+        pastas.append(getattr(sys, "_MEIPASS", ""))
+        pastas.append(os.path.dirname(sys.executable))
+    pastas.append(os.path.dirname(os.path.abspath(__file__)))
+    return pastas
+
+
+def recurso(*partes):
+    for p in _pastas_base():
+        c = os.path.join(p, *partes)
+        if os.path.exists(c):
+            return c
+    return None
+
+
+def achar_binario(nome, subpasta):
+    exe = nome + (".exe" if os.name == "nt" else "")
+    for p in _pastas_base():
+        for pasta in (os.path.join(p, subpasta), p):
+            c = os.path.join(pasta, exe)
+            if os.path.isfile(c):
+                return c
+    return shutil.which(nome)
+
+
+def _dir_config(nome=APP_NOME):
+    base = os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), ".config")
+    return os.path.join(base, nome)
+
+
+def carregar_config():
+    for nome in (APP_NOME, "Sintonia"):      # aproveita as configurações da versão antiga
+        try:
+            with open(os.path.join(_dir_config(nome), "config.json"), encoding="utf-8") as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            continue
+    return {}
+
+
+def salvar_config(cfg):
+    try:
+        os.makedirs(_dir_config(), exist_ok=True)
+        with open(os.path.join(_dir_config(), "config.json"), "w", encoding="utf-8") as f:
+            json.dump(cfg, f, ensure_ascii=False, indent=2)
+    except OSError:
+        pass
+
+
+# ======================================================================= formatos
+def _video(height=None, container="mp4"):
+    h = f"[height<={height}]" if height else ""
+    if container == "mp4":
+        fmt = f"bv*{h}[ext=mp4]+ba[ext=m4a]/bv*{h}+ba/b{h}"
+    elif container == "webm":
+        fmt = f"bv*{h}[ext=webm]+ba[ext=webm]/bv*{h}+ba/b{h}"
+    else:
+        fmt = f"bv*{h}+ba/b{h}"
+    return {"format": fmt, "merge_output_format": container}
+
+
+def _audio(codec, quality="0"):
+    return {"format": "bestaudio/best",
+            "postprocessors": [{"key": "FFmpegExtractAudio",
+                                "preferredcodec": codec,
+                                "preferredquality": quality}]}
+
+
+FORMATOS = {
+    "Vídeo": {
+        "MP4 • Melhor qualidade": _video(None, "mp4"),
+        "MP4 • 4K (2160p)": _video(2160, "mp4"),
+        "MP4 • 1440p": _video(1440, "mp4"),
+        "MP4 • 1080p (Full HD)": _video(1080, "mp4"),
+        "MP4 • 720p (HD)": _video(720, "mp4"),
+        "MP4 • 480p": _video(480, "mp4"),
+        "MP4 • 360p": _video(360, "mp4"),
+        "WEBM • Melhor qualidade": _video(None, "webm"),
+        "MKV • Melhor qualidade": _video(None, "mkv"),
+    },
+    "Áudio": {
+        "MP3 • 320 kbps": _audio("mp3", "320"),
+        "MP3 • 192 kbps": _audio("mp3", "192"),
+        "MP3 • 128 kbps": _audio("mp3", "128"),
+        "M4A (AAC)": _audio("m4a"),
+        "OPUS": _audio("opus"),
+        "FLAC (sem perdas)": _audio("flac"),
+        "WAV (sem compressão)": _audio("wav"),
+    },
+}
+FORMATO_MUSICA_PADRAO = "MP3 • 320 kbps"
+
+
+# ======================================================================= tempo
+# ======================================================================= histórico
+HIST_MAX = 3000
+
+
+def _arquivo_historico():
+    return os.path.join(_dir_config(), "historico.json")
+
+
+def carregar_historico():
+    try:
+        with open(_arquivo_historico(), encoding="utf-8") as f:
+            h = json.load(f)
+        return h if isinstance(h, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def salvar_historico(h):
+    caminho = _arquivo_historico()
+    tmp = caminho + ".tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(h[-HIST_MAX:], f, ensure_ascii=False)
+        os.replace(tmp, caminho)
+    except OSError:
+        pass
+
+
+def ler_tempo(txt):
+    """'90', '1:30', '01:02:03' -> segundos. Vazio -> None."""
+    txt = (txt or "").strip().replace(",", ".")
+    if not txt:
+        return None
+    partes = txt.split(":")
+    if len(partes) > 3:
+        raise ValueError
+    seg = 0.0
+    for p in partes:
+        v = float(p.strip() or "0")
+        if v < 0:
+            raise ValueError
+        seg = seg * 60 + v
+    return seg
+
+
+def fmt_tempo(seg, arquivo=False):
+    seg = int(seg)
+    h, m, s = seg // 3600, seg % 3600 // 60, seg % 60
+    if arquivo:
+        return (f"{h}h" if h else "") + f"{m:02d}m{s:02d}s"
+    return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
+
+
+# ======================================================================= listas de texto
+DUR_RE = re.compile(r"\s*[\[(](\d{1,2}:\d{2}(?::\d{2})?)[\])]\s*$")
+
+
+def linha_para_faixa(linha):
+    """'Artista - Música [3:45]' -> faixa. Sem ' - ', a linha inteira vira o título."""
+    duracao = 0
+    m = DUR_RE.search(linha)
+    if m:
+        duracao = ler_tempo(m.group(1)) or 0
+        linha = linha[:m.start()]
+    if " - " in linha:
+        artista, titulo = linha.split(" - ", 1)
+    else:
+        artista, titulo = "", linha
+    return {"titulo": titulo.strip(), "artista": artista.strip(), "duracao": duracao, "album": ""}
+
+
+def ler_lista_arquivo(caminho):
+    """Lê um CSV (Exportify, TuneMyMusic, Soundiiz…) ou TXT e devolve linhas
+    'Artista - Música [m:ss]'."""
+    with open(caminho, "rb") as f:
+        bruto = f.read()
+    for cod in ("utf-8-sig", "utf-16", "cp1252", "latin-1"):
+        try:
+            texto = bruto.decode(cod)
+            break
+        except UnicodeDecodeError:
+            continue
+    if not caminho.lower().endswith(".csv"):
+        return [l.strip() for l in texto.splitlines() if l.strip()]
+    try:
+        dialeto = csv.Sniffer().sniff(texto[:4096], delimiters=",;\t")
+    except csv.Error:
+        dialeto = csv.excel
+    linhas = list(csv.reader(io.StringIO(texto), dialeto))
+    if not linhas:
+        return []
+    cab = [c.strip().lower() for c in linhas[0]]
+
+    def coluna(*nomes):
+        for n in nomes:
+            for i, c in enumerate(cab):
+                if c == n:
+                    return i
+        for n in nomes:
+            for i, c in enumerate(cab):
+                if n in c:
+                    return i
+        return None
+
+    i_tit = coluna("track name", "nome da faixa", "título", "titulo", "title", "name", "song",
+                   "música", "musica", "track")
+    i_art = coluna("artist name(s)", "artist name", "artist", "artista", "artists", "creator")
+    i_dur = coluna("duration (ms)", "track duration (ms)", "duration_ms", "duração", "duration")
+    if i_tit is None:
+        return [" - ".join(c for c in l if c).strip() for l in linhas if any(l)]
+    saida = []
+    for l in linhas[1:]:
+        if len(l) <= i_tit or not l[i_tit].strip():
+            continue
+        artista = l[i_art].strip() if i_art is not None and len(l) > i_art else ""
+        artista = artista.replace(";", ", ")
+        dur = ""
+        if i_dur is not None and len(l) > i_dur:
+            v = l[i_dur].strip()
+            try:
+                seg = float(v) / 1000 if "ms" in cab[i_dur] or float(v) > 3600 else ler_tempo(v)
+                if seg:
+                    dur = f" [{fmt_tempo(seg)}]"
+            except (ValueError, TypeError):
+                pass
+        saida.append(f"{artista} - {l[i_tit].strip()}{dur}" if artista else l[i_tit].strip() + dur)
+    return saida
+
+
+# ======================================================================= Spotify
+SPOTIFY_RE = re.compile(
+    r"open\.spotify\.com/(?:intl-[\w-]+/)?(?:embed/)?(track|album|playlist)/([A-Za-z0-9]+)")
+SPOTIFY_URI_RE = re.compile(r"spotify:(track|album|playlist):([A-Za-z0-9]+)")
+
+
+def spotify_id(linha):
+    m = SPOTIFY_RE.search(linha) or SPOTIFY_URI_RE.search(linha)
+    return m.groups() if m else None
+
+
+def spotify_embed(ydl, tipo, sid):
+    """Página pública do Spotify -> (nome, faixas). Mostra no máximo 100 faixas."""
+    html = ydl.urlopen(f"https://open.spotify.com/embed/{tipo}/{sid}").read().decode("utf-8")
+    m = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', html, re.S)
+    if not m:
+        raise RuntimeError("Não consegui ler o link do Spotify (privado ou a página mudou).")
+    ent = json.loads(m.group(1))["props"]["pageProps"]["state"]["data"]["entity"]
+    nome = ent.get("name") or ent.get("title") or "Spotify"
+    album = nome if tipo == "album" else ""
+    if tipo == "track":
+        artistas = ", ".join(a["name"] for a in ent.get("artists") or [])
+        return nome, [{"titulo": ent.get("title") or ent.get("name"), "artista": artistas,
+                       "duracao": (ent.get("duration") or 0) / 1000, "album": ""}]
+    return nome, [{"titulo": t.get("title"),
+                   "artista": (t.get("subtitle") or "").replace("\xa0", " "),
+                   "duracao": (t.get("duration") or 0) / 1000, "album": album}
+                  for t in ent.get("trackList") or [] if t.get("title")]
+
+
+class SpotifyAPI:
+    """API oficial do Spotify com as chaves do próprio usuário (opcional)."""
+
+    def __init__(self, ydl, client_id, client_secret):
+        self.ydl = ydl
+        dados = urllib.parse.urlencode({"grant_type": "client_credentials"}).encode()
+        auth = base64.b64encode(f"{client_id}:{client_secret}".encode()).decode()
+        r = ydl.urlopen(Request("https://accounts.spotify.com/api/token", data=dados, headers={
+            "Authorization": "Basic " + auth,
+            "Content-Type": "application/x-www-form-urlencoded"}))
+        self.token = json.loads(r.read())["access_token"]
+
+    def _get(self, url):
+        r = self.ydl.urlopen(Request(url, headers={"Authorization": "Bearer " + self.token}))
+        return json.loads(r.read())
+
+    def playlist(self, sid, progresso=None):
+        nome = self._get(f"https://api.spotify.com/v1/playlists/{sid}?fields=name").get("name")
+        faixas = []
+        url = f"https://api.spotify.com/v1/playlists/{sid}/tracks?limit=100&additional_types=track"
+        while url:
+            pg = self._get(url)
+            for it in pg.get("items") or []:
+                t = it.get("track") or it.get("item")
+                if not t or t.get("type", "track") != "track" or t.get("is_local"):
+                    continue
+                faixas.append({
+                    "titulo": t.get("name"),
+                    "artista": ", ".join(a["name"] for a in t.get("artists") or []),
+                    "duracao": (t.get("duration_ms") or 0) / 1000,
+                    "album": (t.get("album") or {}).get("name") or ""})
+            if progresso:
+                progresso(len(faixas), pg.get("total"))
+            url = pg.get("next")
+        return nome, faixas
+
+
+# ======================================================================= busca
+EVITAR = ("live", "ao vivo", "cover", "karaoke", "8d", "sped up", "slowed", "remix",
+          "instrumental", "nightcore")
+
+
+def _escolher(entradas, faixa, penal_posicao):
+    melhor, melhor_nota = None, None
+    titulo = faixa["titulo"].lower()
+    for pos, e in enumerate(entradas or []):
+        if not e or not e.get("id") or len(e["id"]) != 11:
+            continue
+        dur = e.get("duration")
+        nota = (abs(dur - faixa["duracao"]) if dur and faixa["duracao"] else 30) + pos * penal_posicao
+        nome = (e.get("title") or "").lower()
+        if any(p in nome for p in EVITAR) and not any(p in titulo for p in EVITAR):
+            nota += 40
+        if melhor_nota is None or nota < melhor_nota:
+            melhor, melhor_nota = e, nota
+    return melhor, melhor_nota
+
+
+def youtube_melhor_resultado(ydl_busca, faixa):
+    """1º YouTube Music (aba Músicas: áudio oficial). Se nada bater, YouTube comum."""
+    artista = faixa["artista"].split(",")[0].strip()
+    busca = f"{artista} {faixa['titulo']}".strip()
+    try:
+        url = "https://music.youtube.com/search?q=" + urllib.parse.quote(busca) + "#songs"
+        res = ydl_busca.extract_info(url, download=False)
+        melhor, nota = _escolher((res.get("entries") or [])[:5], faixa, 2)
+        sem_duracao = not faixa["duracao"]
+        if melhor and nota is not None and (nota <= 7 or (sem_duracao and nota <= 40)):
+            return f"https://music.youtube.com/watch?v={melhor['id']}", "YouTube Music"
+    except Exception:  # noqa: BLE001
+        pass
+    termo = f"{artista} - {faixa['titulo']}" if artista else faixa["titulo"]
+    res = ydl_busca.extract_info(f"ytsearch6:{termo} audio", download=False)
+    melhor, _ = _escolher(res.get("entries"), faixa, 4)
+    return (f"https://www.youtube.com/watch?v={melhor['id']}", "YouTube") if melhor else (None, None)
+
+
+def limpar_erro(e):
+    t = re.sub(r"\x1b\[[0-9;]*m", "", str(e)).replace("ERROR: ", "").strip()
+    t = re.sub(r"\s*\(caused by .*\)\s*$", "", t, flags=re.S)
+    return re.sub(r"^\[[\w:]+\]\s*[\w-]*:\s*", "", t)
+
+
+ERROS_COMUNS = [
+    (r"HTTP Error 404", "Link não encontrado (o vídeo foi apagado ou o endereço está errado)."),
+    (r"HTTP Error 403", "O site recusou o download (acesso proibido). Tente de novo mais tarde."),
+    (r"Private video|privado", "Vídeo privado: só o dono consegue ver."),
+    (r"Video unavailable|This video is not available", "Vídeo indisponível (apagado ou bloqueado no seu país)."),
+    (r"Sign in to confirm your age|age-restricted", "Vídeo com restrição de idade: o YouTube exige login."),
+    (r"Sign in to confirm you.re not a bot", "O YouTube pediu uma verificação. Espere uns minutos e use “Tentar de novo”."),
+    (r"members-only|Join this channel", "Vídeo só para membros do canal."),
+    (r"Unsupported URL", "Este site não é suportado."),
+    (r"timed out|Read timed out|Connection reset", "A internet caiu ou ficou lenta. Use “Tentar de novo”."),
+    (r"No space left", "O disco está cheio."),
+]
+
+
+def erro_amigavel(e):
+    t = limpar_erro(e)
+    for padrao, texto in ERROS_COMUNS:
+        if re.search(padrao, t, re.I):
+            return texto
+    return t[:300]
+
+
+class Cancelado(Exception):
+    pass
+
+
+class _LoggerMudo:
+    """O yt-dlp escreve no console; no .exe sem console isso some. Os erros chegam
+    pela exceção e aparecem no app."""
+    def debug(self, msg): pass
+    def info(self, msg): pass
+    def warning(self, msg): pass
+    def error(self, msg): pass
+
+
+# ======================================================================= ponte com a interface
+class Api:
+    """Métodos chamados pela interface (ui/index.html) via window.pywebview.api.*
+    Atributos começam com _ para o pywebview não tentar expô-los."""
+
+    def __init__(self):
+        self._janela = None
+        self._cfg = carregar_config()
+        self._baixando = False
+        self._cancelar = False
+        self._ffmpeg = achar_binario("ffmpeg", "ffmpeg")
+        self._deno = achar_binario("deno", "deno")
+        # Partes do yt-dlp (ex.: baixar só um trecho) ignoram "ffmpeg_location" e procuram
+        # o ffmpeg só no PATH: a pasta dos binários embutidos vai para o PATH.
+        for b in (self._ffmpeg, self._deno):
+            if b:
+                d = os.path.dirname(os.path.abspath(b))
+                if d not in os.environ.get("PATH", "").split(os.pathsep):
+                    os.environ["PATH"] = d + os.pathsep + os.environ.get("PATH", "")
+        # fila de downloads
+        self._lock = threading.RLock()
+        self._fila = queue.Queue()
+        self._itens = {}
+        self._seq = 0
+        self._produtores = 0
+        self._trabalhadores = 0
+        self._cancelados = set()
+        self._resumo = {}
+        self._hist_lock = threading.Lock()
+        self._ocupado = False          # PDF / conversor
+        self._conv_cancelar = False
+        self._ferr_cancelar = False
+        self._design_cancelar = False
+        import conversor
+        conversor.usar_ffmpeg(self._ffmpeg)
+        if os.name == "nt":
+            try:
+                import menu_contexto
+                if not self._cfg.get("menu_decidido"):
+                    # primeira vez: o menu do botão direito já vem ligado (dá para desligar no app)
+                    menu_contexto.instalar()
+                    self._cfg["menu_decidido"] = True
+                    salvar_config(self._cfg)
+                else:
+                    menu_contexto.atualizar_se_mudou()
+            except Exception:  # noqa: BLE001
+                pass
+
+    # ---------------------------------------------------------------- eventos -> UI
+    def _emitir(self, tipo, **dados):
+        if not self._janela:
+            return
+        dados["tipo"] = tipo
+        try:
+            self._janela.evaluate_js(f"window.app && app.evento({json.dumps(dados)})")
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _log(self, texto, nivel=None):
+        self._emitir("log", texto=texto, nivel=nivel)
+
+    def _status(self, texto, detalhe=None, pct="manter"):
+        d = {"texto": texto}
+        if detalhe is not None:
+            d["detalhe"] = detalhe
+        if pct != "manter":
+            d["pct"] = pct
+        self._emitir("status", **d)
+
+    # ---------------------------------------------------------------- chamadas da UI
+    def estado_inicial(self):
+        diagnostico.passo("interface pronta e conversando com o programa")
+        pasta_padrao = os.path.join(os.path.expanduser("~"), "Downloads")
+        return {
+            "app": APP_NOME, "versao": VERSAO,
+            "formatos": {t: list(f) for t, f in FORMATOS.items()},
+            "cfg": {
+                "pasta": self._cfg.get("pasta") or pasta_padrao,
+                "tipo": self._cfg.get("tipo", "Vídeo"),
+                "formato": self._cfg.get("formato"),
+                "tema": self._cfg.get("tema", "escuro"),
+                "zoom": self._cfg.get("zoom", 100),
+                "paralelos": self._cfg.get("paralelos", 2),
+                "spotify_ok": bool(self._cfg.get("spotify_id") and self._cfg.get("spotify_secret")),
+                "spotify_id": self._cfg.get("spotify_id", ""),
+            },
+            "ffmpeg": bool(self._ffmpeg),
+            "deno": bool(self._deno or shutil.which("node")),
+            "windows": os.name == "nt",
+            "menu": self.menu_estado(),
+            "classico": self.menu_classico().get("ligado", False),
+            "abrir": self._infos(ARQUIVOS_INICIAIS),
+        }
+
+    def salvar_preferencias(self, prefs):
+        for k in ("pasta", "tipo", "formato", "tema", "zoom", "paralelos"):
+            if k in prefs:
+                self._cfg[k] = prefs[k]
+        salvar_config(self._cfg)
+        return True
+
+    def escolher_pasta(self, atual=""):
+        import webview
+        tipo = getattr(getattr(webview, "FileDialog", None), "FOLDER", None) or webview.FOLDER_DIALOG
+        r = self._janela.create_file_dialog(tipo, directory=atual or "")
+        if r:
+            return r[0] if isinstance(r, (list, tuple)) else r
+        return None
+
+    def abrir_pasta(self, p):
+        try:
+            os.makedirs(p, exist_ok=True)
+            if os.name == "nt":
+                os.startfile(p)  # noqa: S606
+            elif sys.platform == "darwin":
+                subprocess.Popen(["open", p])
+            else:
+                subprocess.Popen(["xdg-open", p])
+            return True
+        except OSError as e:
+            return str(e)
+
+    def abrir_link(self, url):
+        if url.startswith("https://"):
+            webbrowser.open(url)
+
+    def importar_lista(self):
+        import webview
+        tipo = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG
+        r = self._janela.create_file_dialog(
+            tipo, file_types=("Listas de músicas (*.csv;*.txt)", "Todos os arquivos (*.*)"))
+        if not r:
+            return None
+        caminho = r[0] if isinstance(r, (list, tuple)) else r
+        try:
+            linhas = ler_lista_arquivo(caminho)
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui ler o arquivo: {e}"}
+        return {"linhas": linhas, "arquivo": os.path.basename(caminho)}
+
+    def testar_spotify(self, cid, sec):
+        try:
+            with yt_dlp.YoutubeDL({"quiet": True}) as y:
+                SpotifyAPI(y, (cid or "").strip(), (sec or "").strip())
+            return {"ok": True, "msg": "Chaves funcionando!"}
+        except Exception as e:  # noqa: BLE001
+            return {"ok": False, "msg": f"Não funcionou: {limpar_erro(e)[:160]}"}
+
+    def salvar_spotify(self, cid, sec):
+        self._cfg["spotify_id"] = (cid or "").strip()
+        if sec is not None and sec != "":
+            self._cfg["spotify_secret"] = sec.strip()
+        if not self._cfg["spotify_id"]:
+            self._cfg["spotify_secret"] = ""
+        salvar_config(self._cfg)
+        return bool(self._cfg.get("spotify_id") and self._cfg.get("spotify_secret"))
+
+
+    def spotify_lista(self, link):
+        """Lê uma playlist/álbum do Spotify e devolve as músicas como linhas de texto
+        ('Artista - Música [m:ss]'), para irem direto para a lista de downloads."""
+        sp = spotify_id(link or "")
+        if not sp or sp[0] == "track":
+            return {"erro": "Não é um link de playlist ou álbum do Spotify."}
+        tipo_sp, sid = sp
+        try:
+            with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True,
+                                   "logger": _LoggerMudo()}) as y:
+                nome, faixas = spotify_embed(y, tipo_sp, sid)
+                completa, aviso = True, ""
+                if tipo_sp == "playlist" and len(faixas) >= 100:
+                    completa = False
+                    cid, sec = self._cfg.get("spotify_id"), self._cfg.get("spotify_secret")
+                    if cid and sec:
+                        try:
+                            n2, todas = SpotifyAPI(y, cid, sec).playlist(sid)
+                            if todas:
+                                nome, faixas, completa = n2 or nome, todas, True
+                        except HTTPError as e:
+                            aviso = ("O Spotify não libera a lista completa desta playlist para "
+                                     "apps (playlists feitas pelo próprio Spotify)."
+                                     if e.status in (403, 404) else
+                                     f"A API do Spotify respondeu com erro ({e.status}).")
+                        except Exception as e:  # noqa: BLE001
+                            aviso = f"Não consegui usar as chaves do Spotify ({limpar_erro(e)[:100]})."
+        except Exception as e:  # noqa: BLE001
+            return {"erro": limpar_erro(e)[:200]}
+        linhas = []
+        for f in faixas:
+            t = (f.get("titulo") or "").strip()
+            if not t:
+                continue
+            a = (f.get("artista") or "").strip()
+            d = int(f.get("duracao") or 0)
+            linhas.append((f"{a} - {t}" if a else t) + (f" [{d // 60}:{d % 60:02d}]" if d else ""))
+        return {"nome": nome, "linhas": linhas, "completa": completa, "aviso": aviso,
+                "chaves": bool(self._cfg.get("spotify_id") and self._cfg.get("spotify_secret"))}
+    def cancelar(self):
+        if self._baixando:
+            self._cancelar = True
+            self._status("Cancelando…")
+            with self._lock:
+                for it in self._itens.values():
+                    if it["estado"] == "esperando":
+                        self._final(it, "cancelado")
+        return True
+
+    def cancelar_item(self, iid):
+        with self._lock:
+            it = self._itens.get(iid)
+            if not it:
+                return False
+            self._cancelados.add(iid)
+            if it["estado"] == "esperando":
+                self._final(it, "cancelado")
+        return True
+
+    def tentar_de_novo(self, iid):
+        with self._lock:
+            it = self._itens.get(iid)
+            if not it or it["estado"] not in ("erro", "cancelado"):
+                return False
+            if not self._baixando:
+                self._nova_sessao()
+                self._resumo["total"] = 1
+            else:
+                self._resumo[it["estado"]] = max(0, self._resumo.get(it["estado"], 0) - 1)
+            self._cancelados.discard(iid)
+            self._atualizar(it, estado="esperando", pct=0, detalhe="Na fila", erro="")
+            self._fila.put(iid)
+            self._garantir_trabalhadores(int(self._cfg.get("paralelos") or 2))
+        return True
+
+    def limpar_fila(self):
+        """Tira da lista os itens que já terminaram."""
+        with self._lock:
+            for iid in [i for i, it in self._itens.items()
+                        if it["estado"] in ("pronto", "erro", "cancelado", "pulado")]:
+                del self._itens[iid]
+        return True
+
+    # ---------------------------------------------------------------- histórico
+    def historico(self, busca=""):
+        busca = (busca or "").strip().lower()
+        with self._hist_lock:
+            h = carregar_historico()
+        r = []
+        for e in reversed(h):
+            if busca and busca not in (e.get("titulo", "") + " " + os.path.basename(e.get("arquivo", ""))).lower():
+                continue
+            e = dict(e)
+            e["existe"] = bool(e.get("arquivo")) and os.path.exists(e["arquivo"])
+            r.append(e)
+            if len(r) >= 600:
+                break
+        return {"itens": r, "total": len(h)}
+
+    def historico_remover(self, hid):
+        with self._hist_lock:
+            h = [e for e in carregar_historico() if e.get("id") != hid]
+            salvar_historico(h)
+        return True
+
+    def historico_limpar(self):
+        with self._hist_lock:
+            salvar_historico([])
+        return True
+
+    def _registrar(self, it):
+        e = {"id": uuid.uuid4().hex[:12], "titulo": it.get("titulo") or "", "arquivo": it.get("arquivo") or "",
+             "pasta": it.get("pasta") or "", "tipo": it["tipo"], "url": it.get("url") or "",
+             "refazer": it.get("refazer") or it.get("url") or "", "miniatura": it.get("miniatura") or "",
+             "data": time.strftime("%Y-%m-%d %H:%M"), "tamanho": 0}
+        try:
+            e["tamanho"] = os.path.getsize(e["arquivo"]) if e["arquivo"] else 0
+        except OSError:
+            pass
+        with self._hist_lock:
+            h = carregar_historico()
+            h.append(e)
+            salvar_historico(h)
+
+    def mostrar_arquivo(self, caminho):
+        """Abre a pasta do arquivo com ele já selecionado."""
+        if not caminho:
+            return "Arquivo não encontrado."
+        if not os.path.exists(caminho):
+            pasta = os.path.dirname(caminho)
+            return self.abrir_pasta(pasta) if os.path.isdir(pasta) else "O arquivo foi apagado ou movido."
+        if os.name == "nt":
+            subprocess.Popen(["explorer", "/select,", os.path.normpath(caminho)])
+            return True
+        return self.abrir_pasta(os.path.dirname(caminho))
+
+    # ---------------------------------------------------------------- área de transferência e aviso
+    def area_transferencia(self):
+        """Texto copiado (só no Windows), para o app oferecer o link que você copiou."""
+        if os.name != "nt":
+            return ""
+        try:
+            u32, k32 = ctypes.windll.user32, ctypes.windll.kernel32
+            u32.GetClipboardData.restype = ctypes.c_void_p
+            k32.GlobalLock.restype = ctypes.c_void_p
+            k32.GlobalLock.argtypes = [ctypes.c_void_p]
+            k32.GlobalUnlock.argtypes = [ctypes.c_void_p]
+            if not u32.IsClipboardFormatAvailable(13) or not u32.OpenClipboard(None):
+                return ""
+            try:
+                h = u32.GetClipboardData(13)          # CF_UNICODETEXT
+                if not h:
+                    return ""
+                ptr = k32.GlobalLock(h)
+                try:
+                    texto = ctypes.wstring_at(ptr) if ptr else ""
+                finally:
+                    k32.GlobalUnlock(h)
+            finally:
+                u32.CloseClipboard()
+            return texto.strip()[:4000]
+        except Exception:  # noqa: BLE001
+            return ""
+
+    def notificar(self, titulo, texto):
+        """Aviso do Windows (canto da tela) quando termina com o app minimizado."""
+        if os.name != "nt":
+            return False
+        try:
+            import winreg
+            chave = rf"Software\Classes\AppUserModelId\{AUMID}"
+            with winreg.CreateKey(winreg.HKEY_CURRENT_USER, chave) as k:
+                winreg.SetValueEx(k, "DisplayName", 0, winreg.REG_SZ, APP_NOME)
+                icone = recurso("icone.png")
+                if icone:
+                    winreg.SetValueEx(k, "IconUri", 0, winreg.REG_SZ, os.path.abspath(icone))
+
+            def x(t):
+                return (str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                        .replace('"', "&quot;"))[:300]
+            xml = (f'<toast><visual><binding template="ToastGeneric"><text>{x(titulo)}</text>'
+                   f'<text>{x(texto)}</text></binding></visual></toast>')
+            ps = ("[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null;"
+                  "[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] > $null;"
+                  "$d = New-Object Windows.Data.Xml.Dom.XmlDocument;"
+                  f"$d.LoadXml('{xml.replace(chr(39), chr(39) * 2)}');"
+                  "$t = New-Object Windows.UI.Notifications.ToastNotification $d;"
+                  f"[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{AUMID}').Show($t)")
+            cod = base64.b64encode(ps.encode("utf-16-le")).decode()
+            subprocess.Popen(["powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
+                              "-EncodedCommand", cod], creationflags=0x08000000)
+            return True
+        except Exception:  # noqa: BLE001
+            return False
+
+    def infos_soltos(self, caminhos):
+        """Arquivos arrastados para a janela (pastas: os arquivos de dentro)."""
+        lista = []
+        for c in caminhos or []:
+            if os.path.isdir(c):
+                lista += sorted(os.path.join(c, n) for n in os.listdir(c)
+                                if os.path.isfile(os.path.join(c, n)))[:500]
+            elif os.path.isfile(c):
+                lista.append(c)
+        return self._infos(lista)
+
+    def ler_lista(self, caminho):
+        try:
+            return {"linhas": ler_lista_arquivo(caminho), "arquivo": os.path.basename(caminho)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui ler o arquivo: {e}"}
+
+    def info_video(self, url):
+        """Título, duração e miniatura de um link, sem baixar (para a prévia e a barra do trecho)."""
+        url = (url or "").strip()
+        if not re.match(r"https?://", url, re.I):
+            return {"erro": "Isso não é um link de vídeo."}
+        opts = {"quiet": True, "no_warnings": True, "skip_download": True, "noplaylist": True,
+                "logger": _LoggerMudo(),
+                "js_runtimes": {"deno": {"path": self._deno} if self._deno else {}, "node": {}}}
+        try:
+            with yt_dlp.YoutubeDL(opts) as y:
+                i = y.extract_info(url, download=False, process=False)
+        except Exception as e:  # noqa: BLE001
+            return {"erro": limpar_erro(e)[:200]}
+        if not i or i.get("_type") in ("playlist", "multi_video"):
+            return {"erro": "Esse link é uma playlist. A prévia funciona com um vídeo só."}
+        mini = i.get("thumbnail")
+        if not mini and i.get("thumbnails"):
+            mini = (i["thumbnails"][-1] or {}).get("url")
+        return {"titulo": i.get("title") or "", "duracao": i.get("duration"), "miniatura": mini or "",
+                "site": i.get("extractor_key") or "", "id": i.get("id") or ""}
+
+    def iniciar(self, p):
+        """p = {linhas, tipo, formato, pasta, playlist, legendas, corte: {inicio, fim} | null}"""
+        linhas = [l.strip() for l in p.get("linhas") or [] if l.strip()]
+        if not linhas:
+            return {"erro": "Cole pelo menos um link ou o nome de uma música."}
+        pasta = p.get("pasta") or ""
+        try:
+            os.makedirs(pasta, exist_ok=True)
+        except OSError as e:
+            return {"erro": f"Pasta inválida: {e}"}
+        tipo = p.get("tipo") if p.get("tipo") in FORMATOS else "Vídeo"
+        formato = p.get("formato") if p.get("formato") in FORMATOS[tipo] else next(iter(FORMATOS[tipo]))
+
+        corte = None
+        if p.get("corte"):
+            try:
+                ini = ler_tempo(p["corte"].get("inicio")) or 0
+                fim = ler_tempo(p["corte"].get("fim"))
+            except ValueError:
+                return {"erro": "Tempo inválido. Use minutos:segundos (ex.: 1:30)."}
+            if fim is not None and fim <= ini:
+                return {"erro": "O fim do trecho precisa ser depois do começo."}
+            if ini == 0 and fim is None:
+                return {"erro": "Digite o começo e/ou o fim do trecho, ou desligue o corte."}
+            corte = (ini, fim)
+
+        try:
+            paralelos = max(1, min(3, int(p.get("paralelos") or self._cfg.get("paralelos") or 2)))
+        except (TypeError, ValueError):
+            paralelos = 2
+        self._cfg.update({"pasta": pasta, "tipo": tipo, "formato": formato, "paralelos": paralelos})
+        salvar_config(self._cfg)
+
+        # monta a fila de trabalhos
+        trabalhos, faixas_spotify, buscas = [], [], {}
+        grupo = None                       # "# Nome" = nome da pasta das músicas seguintes
+        for l in linhas:
+            if l.startswith("#"):
+                grupo = l.lstrip("#").strip() or None
+                continue
+            sp = spotify_id(l)
+            if sp and sp[0] == "track":
+                faixas_spotify.append(sp[1])
+            elif sp:
+                trabalhos.append(("spotify", sp))
+            elif re.match(r"https?://", l, re.I):
+                trabalhos.append(("url", l))
+            else:
+                buscas.setdefault(grupo, []).append(l)
+        if faixas_spotify:
+            trabalhos.append(("spotify_faixas", list(dict.fromkeys(faixas_spotify))))
+        for grupo, lista in buscas.items():
+            trabalhos.append(("buscas", (grupo, lista)))
+        if not trabalhos:
+            return {"erro": "Cole pelo menos um link ou nome de música."}
+
+        base = {
+            "quiet": True, "no_warnings": True, "noprogress": True,
+            "windowsfilenames": True, "logger": _LoggerMudo(),
+            "js_runtimes": {"deno": {"path": self._deno} if self._deno else {}, "node": {}},
+        }
+        if self._ffmpeg:
+            base["ffmpeg_location"] = os.path.dirname(self._ffmpeg)
+
+        opts = dict(base)
+        opts.update(FORMATOS[tipo][formato])
+        opts["noplaylist"] = not p.get("playlist")
+        sufixo = ""
+        if corte:
+            ini, fim = corte
+            opts["download_ranges"] = yt_dlp.utils.download_range_func(
+                None, [(ini, fim if fim is not None else float("inf"))])
+            opts["force_keyframes_at_cuts"] = True
+            sufixo = f" (trecho {fmt_tempo(ini, True)}-{fmt_tempo(fim, True) if fim else 'fim'})"
+        opts["outtmpl"] = os.path.join(pasta, "%(title)s [%(id)s]" + sufixo + ".%(ext)s")
+        if p.get("legendas"):
+            opts.update({"writesubtitles": True, "writeautomaticsub": True,
+                         "subtitleslangs": ["pt.*", "en.*"]})
+
+        fmt_musica = formato if tipo == "Áudio" else FORMATO_MUSICA_PADRAO
+        opts_musica = dict(base)
+        opts_musica.update(FORMATOS["Áudio"][fmt_musica])
+        opts_musica["postprocessors"] = opts_musica["postprocessors"] + [
+            {"key": "FFmpegMetadata", "add_metadata": True}]
+        opts_musica["noplaylist"] = True
+
+        lote = {"opts": opts, "opts_musica": opts_musica, "pasta": pasta, "corte": corte,
+                "tipo": tipo, "playlist": bool(p.get("playlist"))}
+        with self._lock:
+            somando = self._baixando
+            if not self._baixando:
+                self._nova_sessao()
+            self._produtores += 1
+            threading.Thread(target=self._produzir, args=(trabalhos, lote), daemon=True).start()
+            self._garantir_trabalhadores(paralelos)
+        return {"ok": True, "somado": somando}
+
+    # ---------------------------------------------------------------- arquivos (PDF e conversor)
+    def _infos(self, caminhos):
+        import conversor
+        import ferramentas_pdf
+        r = []
+        for c in caminhos:
+            d = conversor.info(c)
+            if d["tipo"] == "pdf":
+                try:
+                    d.update({k: v for k, v in ferramentas_pdf.info(c).items() if k not in ("nome", "caminho")})
+                except Exception:  # noqa: BLE001
+                    pass
+            r.append(d)
+        return r
+
+    def escolher_arquivos(self, tipo="pdf", multiplo=True):
+        import webview
+        dlg = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG
+        filtros = {
+            "pdf": ("Arquivos PDF (*.pdf)",),
+            "imagem": ("Imagens (*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.tif;*.tiff;*.webp;*.heic)",),
+            "video": ("Vídeos (*.mp4;*.mkv;*.mov;*.avi;*.webm;*.wmv;*.m4v;*.3gp;*.flv;*.ts)",),
+            "midia": ("Vídeos e músicas (*.mp4;*.mkv;*.mov;*.avi;*.webm;*.wmv;*.m4v;*.3gp;*.mp3;*.m4a;"
+                      "*.wav;*.flac;*.ogg;*.opus;*.wma;*.aac)",),
+            "comprimivel": ("Vídeos, músicas, imagens, PDF e Office (*.mp4;*.mkv;*.mov;*.avi;*.webm;*.wmv;*.m4v;"
+                            "*.3gp;*.mp3;*.m4a;*.wav;*.flac;*.ogg;*.opus;*.wma;*.aac;*.jpg;*.jpeg;*.png;*.webp;"
+                            "*.gif;*.tif;*.tiff;*.heic;*.pdf;*.docx;*.xlsx;*.pptx;*.odt;*.ods;*.odp;*.epub)",),
+        }.get(tipo, ())
+        r = self._janela.create_file_dialog(dlg, allow_multiple=bool(multiplo),
+                                            file_types=filtros + ("Todos os arquivos (*.*)",))
+        if not r:
+            return []
+        lista = [r] if isinstance(r, str) else list(r)
+        if tipo in ("pdf", "imagem"):
+            import ferramentas_pdf
+            return [ferramentas_pdf.info(c) for c in lista]
+        return self._infos(lista)
+
+    def abrir_arquivo(self, caminho):
+        if not caminho or not os.path.exists(caminho):
+            return "Arquivo não encontrado."
+        try:
+            if os.name == "nt":
+                os.startfile(caminho)  # noqa: S606
+            elif sys.platform == "darwin":
+                subprocess.Popen(["open", caminho])
+            else:
+                subprocess.Popen(["xdg-open", caminho])
+            return True
+        except OSError as e:
+            return str(e)
+
+    def _resultado(self, criados):
+        saida = []
+        for c in criados:
+            try:
+                tam = os.path.getsize(c)
+            except OSError:
+                tam = 0
+            saida.append({"caminho": c, "nome": os.path.basename(c), "tamanho": tam, "pasta": os.path.dirname(c)})
+        return saida
+
+    def pdf_executar(self, ferramenta, arquivos, opcoes, destino=""):
+        import ferramentas_pdf
+        if self._ocupado or self._baixando:
+            return {"erro": "Espere a tarefa atual terminar."}
+        self._ocupado, self._ferr_cancelar = True, False
+        if ferramenta.startswith("f_"):
+            import ferramentas_extra
+            ferramentas_extra.usar_realesrgan(achar_binario("realesrgan-ncnn-vulkan", "realesrgan"))
+            modulo = ferramentas_extra
+        else:
+            modulo = ferramentas_pdf
+
+        def progresso(texto, pct=None):
+            self._emitir("pdf_status", texto=texto, pct=pct)
+
+        def rodar():
+            try:
+                if modulo is ferramentas_pdf:
+                    criados = modulo.executar(ferramenta, arquivos, opcoes, destino, progresso)
+                else:
+                    criados = modulo.executar(ferramenta, arquivos, opcoes, destino, progresso,
+                                              lambda: self._ferr_cancelar)
+                aviso, orig = "", None
+                if isinstance(criados, dict):
+                    aviso, orig = criados.get("aviso") or "", criados.get("tamanho_original")
+                    criados = criados.get("criados") or []
+                if orig is None:
+                    orig = sum(os.path.getsize(a) for a in arquivos if os.path.exists(a))
+                self._emitir("pdf_fim", ok=True, arquivos=self._resultado(criados), tamanho_original=orig,
+                             aviso=aviso)
+            except ferramentas_pdf.ErroPDF as e:
+                self._emitir("pdf_fim", ok=False, erro=str(e))
+            except Exception as e:  # noqa: BLE001
+                self._emitir("pdf_fim", ok=False, erro=f"Algo deu errado: {str(e)[:200]}")
+            finally:
+                self._ocupado = False
+
+        threading.Thread(target=rodar, daemon=True).start()
+        return {"ok": True}
+
+    def ferr_cancelar(self):
+        self._ferr_cancelar = True
+        return True
+
+    # ------------------------------------------------------------ Design (em teste)
+    def design_fontes_google(self, forcar=False):
+        import design
+        try:
+            return {"itens": design.fontes_google(bool(forcar))}
+        except design.ErroDesign as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui carregar a lista: {str(e)[:150]}"}
+
+    def design_fontes_pc(self):
+        import design
+        try:
+            return {"itens": design.fontes_pc(True)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui ler as fontes do PC: {str(e)[:150]}"}
+
+    def design_instalar(self, familia):
+        import design
+        try:
+            arqs = design.instalar_google(familia)
+            return {"ok": True, "n": len(arqs)}
+        except design.ErroDesign as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui instalar: {str(e)[:150]}"}
+
+    def design_instalar_arquivos(self, caminhos):
+        import design
+        fontes = [c for c in caminhos or [] if os.path.isfile(c) and c.lower().endswith((".ttf", ".otf", ".ttc"))]
+        if not fontes:
+            return {"erro": "Nenhum arquivo de fonte (.ttf, .otf)."}
+        try:
+            return {"ok": True, "n": len(design.instalar_arquivos(fontes))}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui instalar: {str(e)[:150]}"}
+
+    def design_baixar_fonte(self, familia):
+        import design
+        try:
+            pasta = os.path.join(design.pasta_downloads(), "Fontes", re.sub(r'[<>:"/\\|?*]', "_", familia))
+            arqs = design.baixar_familia(familia, pasta)
+            return {"ok": True, "pasta": pasta, "n": len(arqs)}
+        except design.ErroDesign as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui baixar: {str(e)[:150]}"}
+
+    def _design_imagem(self, origem):
+        import design
+        try:
+            im = design.abrir_imagem(origem)
+        except Exception:  # noqa: BLE001
+            return {"erro": "Não consegui abrir essa imagem."}
+        caminho = origem
+        if isinstance(origem, str) and origem.startswith("data:"):
+            import tempfile
+            caminho = os.path.join(tempfile.gettempdir(), f"baixador_colada_{uuid.uuid4().hex[:8]}.png")
+            im.save(caminho, "PNG")
+        return {"caminho": caminho, "nome": os.path.basename(caminho), "previa": design.previa(im),
+                "w": im.size[0], "h": im.size[1]}
+
+    def design_escolher_imagem(self):
+        import webview
+        dlg = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG
+        r = self._janela.create_file_dialog(dlg, allow_multiple=False, file_types=(
+            "Imagens (*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.tif;*.tiff;*.webp;*.heic)", "Todos os arquivos (*.*)"))
+        if not r:
+            return {}
+        return self._design_imagem(r if isinstance(r, str) else r[0])
+
+    def design_abrir_imagem(self, origem):
+        """origem: caminho (arrastado) ou data:URL (colado com Ctrl+V)."""
+        if not origem:
+            return {"erro": "Nenhuma imagem."}
+        return self._design_imagem(origem)
+
+    def design_achar_fonte(self, caminho, caixa, texto, pc=True, google=True):
+        import design
+        self._design_cancelar = False
+        ultimo = [0.0]
+
+        def progresso(t, pct=None):
+            agora = time.time()
+            if agora - ultimo[0] > 0.15:
+                ultimo[0] = agora
+                self._emitir("design_status", texto=t, pct=pct)
+        try:
+            return design.achar_fonte(caminho, caixa, texto, bool(pc), bool(google), progresso,
+                                      lambda: self._design_cancelar)
+        except design.ErroDesign as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Algo deu errado: {str(e)[:200]}"}
+
+    def design_cancelar(self):
+        self._design_cancelar = True
+        return True
+
+    def design_cores_imagem(self, caminho, n=6):
+        import design
+        try:
+            return design.cores_da_imagem(caminho, int(n or 6))
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui ler as cores: {str(e)[:150]}"}
+
+    def design_paletas(self):
+        return self._cfg.get("paletas") or []
+
+    def design_salvar_paleta(self, nome, cores):
+        cores = [c for c in (cores or []) if isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c)][:12]
+        if not cores:
+            return {"erro": "A paleta está vazia."}
+        lista = self._cfg.get("paletas") or []
+        lista.insert(0, {"nome": (nome or "").strip()[:60] or f"Paleta {len(lista) + 1}", "cores": cores,
+                         "quando": time.strftime("%Y-%m-%d %H:%M")})
+        self._cfg["paletas"] = lista[:60]
+        salvar_config(self._cfg)
+        return self._cfg["paletas"]
+
+    def design_apagar_paleta(self, i):
+        lista = self._cfg.get("paletas") or []
+        if 0 <= int(i) < len(lista):
+            lista.pop(int(i))
+            self._cfg["paletas"] = lista
+            salvar_config(self._cfg)
+        return lista
+
+    def copiar(self, texto):
+        """Copia texto para a área de transferência do Windows (sem depender do navegador)."""
+        if os.name != "nt":
+            return False
+        try:
+            import ctypes
+            from ctypes import wintypes
+            k32, u32 = ctypes.windll.kernel32, ctypes.windll.user32
+            k32.GlobalAlloc.restype = wintypes.HGLOBAL
+            k32.GlobalLock.restype = ctypes.c_void_p
+            k32.GlobalLock.argtypes = [wintypes.HGLOBAL]
+            u32.SetClipboardData.argtypes = [wintypes.UINT, wintypes.HANDLE]
+            dados = (str(texto) + "\0").encode("utf-16-le")
+            h = k32.GlobalAlloc(0x0042, len(dados))
+            p = k32.GlobalLock(h)
+            ctypes.memmove(p, dados, len(dados))
+            k32.GlobalUnlock(h)
+            if not u32.OpenClipboard(None):
+                return False
+            try:
+                u32.EmptyClipboard()
+                u32.SetClipboardData(13, h)
+            finally:
+                u32.CloseClipboard()
+            return True
+        except Exception:  # noqa: BLE001
+            return False
+
+    def conv_executar(self, itens, destino=""):
+        """itens: [{"caminho": ..., "ext": "mp4"}, ...]"""
+        import conversor
+        if self._ocupado or self._baixando:
+            return {"erro": "Espere a tarefa atual terminar."}
+        itens = [i for i in itens if i.get("caminho") and i.get("ext")]
+        if not itens:
+            return {"erro": "Escolha os arquivos e o formato de cada um."}
+        self._ocupado, self._conv_cancelar = True, False
+
+        def rodar():
+            feitos, erros = [], []
+            try:
+                for n, it in enumerate(itens):
+                    if self._conv_cancelar:
+                        break
+                    nome = os.path.basename(it["caminho"])
+
+                    def progresso(texto, pct=None, n=n, nome=nome):
+                        geral = None if pct is None else (n + pct / 100) * 100 / len(itens)
+                        self._emitir("conv_status", texto=f"{nome} — {texto}", pct=geral, item=n)
+
+                    progresso("começando…", 0)
+                    try:
+                        criados = conversor.converter(it["caminho"], it["ext"], destino, progresso,
+                                                      lambda: self._conv_cancelar)
+                        feitos += criados
+                        self._emitir("conv_item", item=n, ok=True, arquivos=self._resultado(criados))
+                    except Exception as e:  # noqa: BLE001
+                        erros.append(f"{nome}: {e}")
+                        self._emitir("conv_item", item=n, ok=False, erro=str(e)[:300])
+                self._emitir("conv_fim", arquivos=self._resultado(feitos), erros=erros,
+                             cancelado=self._conv_cancelar)
+            finally:
+                self._ocupado = False
+
+        threading.Thread(target=rodar, daemon=True).start()
+        return {"ok": True}
+
+    def conv_cancelar(self):
+        self._conv_cancelar = True
+        return True
+
+    # ---------------------------------------------------------------- menu do botão direito
+    def menu_estado(self):
+        if os.name != "nt":
+            return False
+        try:
+            import menu_contexto
+            return bool(menu_contexto.instalado())
+        except Exception:  # noqa: BLE001
+            return False
+
+    def menu_ativar(self, ligar):
+        try:
+            import menu_contexto
+            if ligar:
+                menu_contexto.instalar()
+            else:
+                menu_contexto.desinstalar()
+            self._cfg["menu_decidido"] = True
+            salvar_config(self._cfg)
+            return {"ok": True, "menu": self.menu_estado()}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": str(e)}
+
+    def menu_classico(self, ligar=None):
+        """Windows 11: mostra o menu completo direto, sem "Mostrar mais opções"."""
+        if os.name != "nt":
+            return {"ligado": False}
+        try:
+            import menu_contexto
+            if ligar is None:
+                return {"ligado": menu_contexto.classico_ligado()}
+            return {"ligado": menu_contexto.classico(bool(ligar))}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": str(e)}
+
+    def reiniciar_explorador(self):
+        try:
+            import menu_contexto
+            menu_contexto.reiniciar_explorador()
+            return True
+        except Exception as e:  # noqa: BLE001
+            return str(e)
+
+    # ---------------------------------------------------------------- visualizador e reorganizar
+    def visualizar(self, caminho=None):
+        """Abre o visualizador numa janela separada (outro processo, para não travar o app)."""
+        if not caminho:
+            import webview
+            dlg = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG
+            r = self._janela.create_file_dialog(dlg, allow_multiple=False, file_types=(
+                "Arquivos que dá para ver (*.psd;*.svg;*.pdf;*.ai;*.jpg;*.jpeg;*.png;*.gif;*.webp;*.bmp;*.tif;*.tiff;"
+                "*.heic;*.ico;*.tga;*.epub;*.mobi;*.xps;*.cbz;*.fb2;*.docx;*.doc;*.odt;*.rtf;*.xlsx;*.xls;*.pptx;*.ppt;*.txt;*.md;*.json;*.csv)",
+                "Todos os arquivos (*.*)"))
+            if not r:
+                return None
+            caminho = r[0] if isinstance(r, (list, tuple)) else r
+        if getattr(sys, "frozen", False):
+            cmd = [sys.executable, "--ver", caminho]
+        else:
+            cmd = [sys.executable, os.path.abspath(__file__), "--ver", caminho]
+        subprocess.Popen(cmd, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if not getattr(sys, "frozen", False) else 0)
+        return True
+
+    def pdf_miniatura(self, caminho, pagina):
+        import ferramentas_pdf
+        try:
+            return ferramentas_pdf.miniatura(caminho, int(pagina))
+        except Exception:  # noqa: BLE001
+            return ""
+
+    # ---------------------------------------------------------------- execução
+    # ================================================================ fila de downloads
+    # Cada vídeo ou música vira um "item". Produtores leem os links (abrindo playlists e listas
+    # do Spotify) e põem os itens na fila; 1 a 3 trabalhadores baixam ao mesmo tempo.
+    def _nova_sessao(self):
+        self._baixando, self._cancelar = True, False
+        self._cancelados = set()
+        self._resumo = {"total": 0, "pronto": 0, "erro": 0, "cancelado": 0, "pulado": 0}
+        self._emitir("inicio")
+
+    def _garantir_trabalhadores(self, n):
+        while self._trabalhadores < n:
+            self._trabalhadores += 1
+            threading.Thread(target=self._trabalhar, daemon=True).start()
+
+    def _publico(self, it):
+        d = {k: it.get(k) for k in ("id", "titulo", "origem", "miniatura", "estado", "pct",
+                                    "detalhe", "arquivo", "pasta", "erro")}
+        d["midia"] = it["tipo"]
+        return d
+
+    def _atualizar(self, it, **mud):
+        it.update(mud)
+        it["_t"] = time.monotonic()
+        self._emitir("item", **self._publico(it))
+
+    def _novo_item(self, lote, tipo, **dados):
+        with self._lock:
+            self._seq += 1
+            it = {"id": self._seq, "lote": lote, "tipo": tipo, "estado": "esperando", "pct": 0,
+                  "detalhe": "Na fila", "titulo": "", "origem": "", "miniatura": "", "arquivo": "",
+                  "pasta": "", "erro": ""}
+            it.update(dados)
+            self._itens[it["id"]] = it
+            self._resumo["total"] = self._resumo.get("total", 0) + 1
+            self._emitir("item", **self._publico(it))
+            if it["estado"] == "esperando":
+                self._fila.put(it["id"])
+            else:
+                self._resumo[it["estado"]] = self._resumo.get(it["estado"], 0) + 1
+            return it
+
+    def _final(self, it, estado, **mud):
+        """Marca o item como terminado (pronto, erro, cancelado ou pulado)."""
+        with self._lock:
+            if it["estado"] in ("pronto", "erro", "cancelado", "pulado"):
+                return
+            if estado == "pronto":
+                mud.setdefault("detalhe", "Pronto")
+            elif estado == "cancelado":
+                mud.setdefault("detalhe", "Cancelado")
+            self._resumo[estado] = self._resumo.get(estado, 0) + 1
+            self._atualizar(it, estado=estado, pct=100 if estado in ("pronto", "pulado") else it.get("pct"), **mud)
+            r = self._resumo
+            feitos = r["pronto"] + r["erro"] + r["cancelado"] + r["pulado"]
+            self._status(f"{feitos} de {r['total']} terminados", "", feitos * 100 / max(1, r["total"]))
+        if estado == "pronto":
+            self._log(f"{it['titulo']}", "ok")
+            self._registrar(it)
+        elif estado == "erro":
+            self._log(f"{it['titulo'] or it.get('url') or 'item'} — {it.get('erro')}", "erro")
+
+    def _busca_opts(self, lote):
+        return {"quiet": True, "no_warnings": True, "extract_flat": True, "playlistend": 6,
+                "js_runtimes": lote["opts"].get("js_runtimes"), "logger": _LoggerMudo()}
+
+    def _produzir(self, trabalhos, lote):
+        pasta = lote["pasta"]
+        try:
+            with yt_dlp.YoutubeDL(self._busca_opts(lote)) as busca:
+                for kind, valor in trabalhos:
+                    if self._cancelar:
+                        break
+                    try:
+                        if kind == "url":
+                            self._expandir_url(valor, lote)
+                            continue
+                        if kind == "spotify":
+                            tipo_sp, sid = valor
+                            self._status("Lendo a lista do Spotify…", "", None)
+                            nome, faixas = spotify_embed(busca, tipo_sp, sid)
+                            if tipo_sp == "playlist" and len(faixas) >= 100:
+                                nome, faixas = self._playlist_grande(busca, sid, nome, faixas)
+                            destino = os.path.join(pasta, yt_dlp.utils.sanitize_filename(nome))
+                            itens = [{"faixa": f} for f in faixas]
+                        elif kind == "spotify_faixas":
+                            nome = "Músicas do Spotify"
+                            destino = os.path.join(pasta, nome)
+                            itens = [{"spotify": sid} for sid in valor]
+                        else:
+                            grupo, linhas = valor
+                            nome = grupo or "Músicas"
+                            destino = os.path.join(pasta, yt_dlp.utils.sanitize_filename(nome))
+                            itens = []
+                            for l in linhas:
+                                f = linha_para_faixa(l)
+                                f["album"] = grupo or ""
+                                itens.append({"faixa": f})
+                        if not itens:
+                            raise RuntimeError("Nenhuma música encontrada (playlist vazia ou privada?).")
+                        self._log(f"🎧 {nome}: {len(itens)} música(s) → pasta “{os.path.basename(destino)}”")
+                        for d in itens:
+                            f = d.get("faixa")
+                            rot = (f"{f['artista']} - {f['titulo']}" if f["artista"] else f["titulo"]) if f else "Música do Spotify"
+                            self._novo_item(lote, "musica", titulo=rot, origem=nome, destino=destino,
+                                            refazer=rot if f else f"https://open.spotify.com/track/{d['spotify']}", **d)
+                    except Exception as e:  # noqa: BLE001
+                        rot = valor if isinstance(valor, str) else ("Spotify" if "spotify" in kind else "Lista")
+                        self._novo_item(lote, "video", titulo=rot, url=valor if isinstance(valor, str) else "",
+                                        estado="erro", erro=erro_amigavel(e), detalhe="Não deu certo")
+        finally:
+            with self._lock:
+                self._produtores -= 1
+
+    PLAYLIST_RE = re.compile(r"[?&]list=|/playlist|/sets/|/album/", re.I)
+
+    def _expandir_url(self, url, lote):
+        """Playlist do YouTube vira um item por vídeo; link comum vira um item só."""
+        corte = lote["corte"]
+        origem = ""
+        if corte:
+            a, b = corte
+            origem = f"Trecho {fmt_tempo(a)} até {fmt_tempo(b) if b else 'o fim'}"
+        abrir = self.PLAYLIST_RE.search(url) and (lote["playlist"] or "v=" not in url)
+        if abrir:
+            self._status("Lendo a playlist…", "", None)
+            o = {"quiet": True, "no_warnings": True, "extract_flat": "in_playlist", "logger": _LoggerMudo(),
+                 "noplaylist": not lote["playlist"], "js_runtimes": lote["opts"].get("js_runtimes")}
+            with yt_dlp.YoutubeDL(o) as y:
+                info = y.extract_info(url, download=False)
+            if info and info.get("_type") == "playlist":
+                nome = info.get("title") or "Playlist"
+                n = 0
+                for e in info.get("entries") or []:
+                    if not e:
+                        continue
+                    link = e.get("url") or e.get("webpage_url")
+                    if not link:
+                        continue
+                    if not re.match(r"https?://", link) and e.get("ie_key") == "Youtube":
+                        link = f"https://www.youtube.com/watch?v={link}"
+                    mini = ((e.get("thumbnails") or [{}])[-1] or {}).get("url") or ""
+                    self._novo_item(lote, "video", titulo=e.get("title") or link, url=link,
+                                    origem=nome, miniatura=mini)
+                    n += 1
+                self._log(f"Playlist “{nome}”: {n} vídeo(s) na fila")
+                return
+        self._novo_item(lote, "video", titulo=url, url=url, origem=origem)
+
+    def _trabalhar(self):
+        busca = None
+        try:
+            while True:
+                try:
+                    iid = self._fila.get(timeout=0.4)
+                except queue.Empty:
+                    with self._lock:
+                        if self._produtores == 0 and self._fila.empty():
+                            self._trabalhadores -= 1
+                            if self._trabalhadores == 0:
+                                self._terminar()
+                            return
+                    continue
+                it = self._itens.get(iid)
+                if not it or it["estado"] != "esperando":
+                    continue
+                if self._cancelar or iid in self._cancelados:
+                    self._final(it, "cancelado")
+                    continue
+                try:
+                    if it["tipo"] == "musica":
+                        if busca is None:
+                            busca = yt_dlp.YoutubeDL(self._busca_opts(it["lote"]))
+                        self._baixar_musica(it, busca)
+                    else:
+                        self._baixar_video(it)
+                except Exception as e:  # noqa: BLE001
+                    if isinstance(e, Cancelado) or self._cancelar or iid in self._cancelados:
+                        self._final(it, "cancelado")
+                    else:
+                        self._final(it, "erro", erro=erro_amigavel(e), detalhe="Não deu certo")
+        except Exception:  # noqa: BLE001  (não deveria acontecer; não deixa a fila presa)
+            with self._lock:
+                self._trabalhadores -= 1
+                if self._trabalhadores == 0 and self._produtores == 0:
+                    self._terminar()
+        finally:
+            if busca is not None:
+                try:
+                    busca.close()
+                except Exception:  # noqa: BLE001
+                    pass
+
+    def _terminar(self):
+        self._baixando = False
+        r = dict(self._resumo)
+        self._emitir("fim", erros=r.get("erro", 0), cancelado=self._cancelar, prontos=r.get("pronto", 0),
+                     pulados=r.get("pulado", 0), cancelados=r.get("cancelado", 0), total=r.get("total", 0))
+
+    def _ganchos(self, it):
+        def progresso(d):
+            if self._cancelar or it["id"] in self._cancelados:
+                raise Cancelado("Cancelado pelo usuário")
+            if d["status"] == "downloading":
+                if time.monotonic() - it.get("_t", 0) < 0.3:
+                    return
+                total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
+                feito = d.get("downloaded_bytes") or 0
+                pct = round(feito / total * 100, 1) if total else None
+                partes = [f"{feito / 1_048_576:.1f}" + (f" de {total / 1_048_576:.1f}" if total else "") + " MB"]
+                if d.get("speed"):
+                    partes.append(f"{d['speed'] / 1_048_576:.1f} MB/s")
+                if d.get("eta"):
+                    partes.append(f"faltam {fmt_tempo(d['eta'])}")
+                self._atualizar(it, estado="baixando", pct=pct, detalhe="  ·  ".join(partes))
+            elif d["status"] == "finished":
+                self._atualizar(it, estado="processando", pct=100, detalhe="Quase lá…")
+
+        def pos(d):
+            if d["status"] == "started" and it["estado"] != "processando":
+                self._atualizar(it, estado="processando", detalhe="Convertendo…")
+            fp = (d.get("info_dict") or {}).get("filepath")
+            if d["status"] == "finished" and fp:
+                it["_arquivo"] = fp
+        return progresso, pos
+
+    @staticmethod
+    def _arquivo_final(it, info):
+        fp = it.get("_arquivo")
+        if not fp and info:
+            rd = info.get("requested_downloads") or []
+            fp = (rd[-1].get("filepath") if rd else None) or info.get("filepath")
+        return fp or ""
+
+    @staticmethod
+    def _mini(info):
+        m = info.get("thumbnail")
+        if not m and info.get("thumbnails"):
+            m = (info["thumbnails"][-1] or {}).get("url")
+        return m or ""
+
+    def _baixar_video(self, it):
+        lote = it["lote"]
+        opts = dict(lote["opts"])
+        prog, pos = self._ganchos(it)
+        opts["progress_hooks"], opts["postprocessor_hooks"] = [prog], [pos]
+        self._atualizar(it, estado="baixando", pct=None, detalhe="Lendo o link…")
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(it["url"], download=False)
+            if not info:
+                raise RuntimeError("Não consegui ler este link.")
+            self._atualizar(it, titulo=info.get("title") or it["titulo"],
+                            miniatura=self._mini(info) or it.get("miniatura", ""),
+                            url=info.get("webpage_url") or it["url"])
+            info = ydl.process_ie_result(info, download=True)
+        arquivo = "" if info.get("_type") == "playlist" else self._arquivo_final(it, info)
+        pasta = os.path.dirname(arquivo) if arquivo else lote["pasta"]
+        self._final(it, "pronto", arquivo=arquivo, pasta=pasta)
+
+    def _baixar_musica(self, it, busca):
+        lote = it["lote"]
+        destino = it["destino"]
+        os.makedirs(destino, exist_ok=True)
+        f = it.get("faixa")
+        if f is None:
+            self._atualizar(it, estado="baixando", pct=None, detalhe="Lendo a música no Spotify…")
+            f = spotify_embed(busca, "track", it["spotify"])[1][0]
+            it["faixa"] = f
+        rotulo = f"{f['artista']} - {f['titulo']}" if f["artista"] else f["titulo"]
+        it["refazer"] = rotulo
+        alvo = yt_dlp.utils.sanitize_filename(rotulo).lower()
+        for nome in os.listdir(destino):
+            if os.path.splitext(nome)[0].lower() == alvo:
+                self._final(it, "pulado", titulo=rotulo, detalhe="Já estava na pasta",
+                            arquivo=os.path.join(destino, nome), pasta=destino)
+                return
+        self._atualizar(it, estado="baixando", pct=None, titulo=rotulo, detalhe="Procurando no YouTube Music…")
+        link, fonte = youtube_melhor_resultado(busca, f)
+        if not link:
+            raise RuntimeError("não encontrada no YouTube Music nem no YouTube")
+        opts = dict(lote["opts_musica"])
+        opts["outtmpl"] = os.path.join(destino, "%(artist)s - %(track)s.%(ext)s")
+        prog, pos = self._ganchos(it)
+        opts["progress_hooks"], opts["postprocessor_hooks"] = [prog], [pos]
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(link, download=False)
+            if not f["artista"]:
+                f["artista"] = (info.get("artist") or info.get("uploader") or "").replace(" - Topic", "")
+            info.update({"title": f["titulo"], "track": f["titulo"],
+                         "artist": f["artista"] or "Desconhecido",
+                         "artists": (f["artista"] or "Desconhecido").split(", "),
+                         "creators": None, "album": f["album"] or None})
+            self._atualizar(it, miniatura=self._mini(info), url=link, detalhe=f"Encontrada no {fonte}")
+            info = ydl.process_ie_result(info, download=True)
+        arquivo = self._arquivo_final(it, info)
+        self._final(it, "pronto", arquivo=arquivo, pasta=os.path.dirname(arquivo) if arquivo else destino)
+
+    def _playlist_grande(self, ydl_busca, sid, nome, faixas):
+        cid, sec = self._cfg.get("spotify_id"), self._cfg.get("spotify_secret")
+        if not (cid and sec):
+            self._log("Esta playlist tem mais de 100 músicas e o Spotify só mostra as 100 "
+                      "primeiras. Para pegar todas, veja “Playlists grandes” no menu Spotify.",
+                      "aviso")
+            return nome, faixas
+        self._status("Playlist grande: lendo a lista completa…", "", None)
+        try:
+            api = SpotifyAPI(ydl_busca, cid, sec)
+            n2, todas = api.playlist(sid, lambda n, t: self._status(
+                f"Lendo a lista completa do Spotify… {n}/{t or '?'}"))
+            if todas:
+                return n2 or nome, todas
+        except HTTPError as e:
+            if e.status in (403, 404):
+                self._log("O Spotify não libera a lista completa desta playlist para apps "
+                          "(playlists feitas pelo próprio Spotify). Baixando as 100 primeiras.",
+                          "aviso")
+            else:
+                self._log(f"Erro na API do Spotify ({e.status}); baixando as 100 primeiras.",
+                          "aviso")
+        except Exception as e:  # noqa: BLE001
+            self._log(f"Não consegui usar as chaves do Spotify ({limpar_erro(e)[:120]}); "
+                      "baixando as 100 primeiras.", "aviso")
+        return nome, faixas
+
+
+def icone_janela():
+    """No Windows a janela só aceita ícone .ico (com .png ela não abre).
+    No .exe, None faz a janela usar o ícone gravado no próprio .exe."""
+    if os.name != "nt":
+        return recurso("icone.png")
+    if getattr(sys, "frozen", False):
+        return None
+    return recurso("icone.ico")
+
+
+def ligar_soltar(janela, api):
+    """Arrastar arquivos para dentro da janela: o pywebview entrega o caminho completo."""
+    try:
+        from webview.dom import DOMEventHandler
+    except Exception:  # noqa: BLE001
+        return
+
+    def soltar(e):
+        arquivos = [f.get("pywebviewFullPath") for f in (e.get("dataTransfer") or {}).get("files") or []]
+        arquivos = [a for a in arquivos if a]
+        if arquivos:
+            api._emitir("soltar", arquivos=api.infos_soltos(arquivos))
+
+    def nada(_e):
+        pass
+    try:
+        doc = janela.dom.document
+        doc.events.dragenter += DOMEventHandler(nada, True, False)
+        doc.events.dragover += DOMEventHandler(nada, True, False, debounce=500)
+        doc.events.drop += DOMEventHandler(soltar, True, False)
+    except Exception as e:  # noqa: BLE001
+        diagnostico.passo(f"arrastar e soltar indisponível: {e}")
+
+
+def main():
+    if os.name == "nt":
+        try:   # mesmo nome nos avisos do Windows e na barra de tarefas
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(AUMID)
+        except Exception:  # noqa: BLE001
+            pass
+    diagnostico.passo("carregando o componente de janela (pywebview)…")
+    import webview
+    diagnostico.passo("pywebview carregado")
+    if not diagnostico.conferir_webview2(APP_NOME):
+        return
+    api = Api()
+    html = recurso("ui", "index.html")
+    diagnostico.passo(f"tela: {html}")
+    if not html:
+        raise RuntimeError("A pasta 'ui' não foi encontrada junto do programa.")
+    janela = webview.create_window(
+        APP_NOME, url=html, js_api=api, width=1000, height=880, min_size=(720, 640),
+        background_color="#0f0f0f", text_select=True)
+    api._janela = janela
+    janela.events.shown += lambda: diagnostico.passo("janela apareceu na tela")
+    janela.events.loaded += lambda: diagnostico.passo("página carregada")
+    diagnostico.passo("abrindo a janela…")
+    webview.start(ligar_soltar, (janela, api), debug=bool(os.environ.get("BAIXADOR_DEBUG")),
+                  icon=icone_janela())
+    diagnostico.passo("janela fechada, fim.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:  # noqa: BLE001
+        diagnostico.erro_fatal(APP_NOME, e, "Baixador")

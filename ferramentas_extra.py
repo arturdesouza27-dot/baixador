@@ -1,0 +1,623 @@
+"""
+Baixador — aba "Ferramentas" (em teste).
+
+Ferramentas do dia a dia que combinam com o resto do app, todas feitas no computador:
+  • Comprimir arquivos    (vídeo, música, imagem, PDF, Word/Excel/PowerPoint — no MESMO formato)
+  • Cortar vídeo ou música do PC
+  • Diminuir imagens      (redimensionar e compactar em lote)
+  • Aumentar imagem       (upscale com IA Real-ESRGAN; sem placa de vídeo compatível, modo simples)
+  • Formato do vídeo      (9:16, 16:9, 1:1, 4:5 — cortando, seguindo o elemento principal ou com fundo)
+  • QR Code               (de um link, texto ou Wi-Fi)
+
+Cada ferramenta recebe (arquivos, opcoes, destino, progresso, cancelado) e devolve a lista de
+arquivos criados — ou um dicionário {"criados", "aviso", "tamanho_original"}. O original nunca
+é alterado.
+"""
+import os
+import re
+
+import conversor
+from conversor import AUDIO, ErroConversao, _duracao, _rodar_ffmpeg, sondar, tipo_de
+from ferramentas_pdf import ErroPDF, _base, _pasta, nome_livre
+
+
+class ErroFerramenta(ErroPDF):
+    """Erro com mensagem simples para mostrar na tela."""
+
+
+def _nada():
+    return False
+
+
+def _ler_tempo(t):
+    t = (str(t or "")).strip().replace(",", ".")
+    if not t:
+        return None
+    if not re.fullmatch(r"\d+(\.\d+)?|\d+:\d{1,2}(\.\d+)?|\d+:\d{1,2}:\d{1,2}(\.\d+)?", t):
+        raise ErroFerramenta(f"Tempo inválido: “{t}”. Use minutos:segundos (ex.: 1:30).")
+    s = 0.0
+    for p in t.split(":"):
+        s = s * 60 + float(p)
+    return s
+
+
+def _so(arquivos, tipos, nome):
+    bons = [a for a in arquivos if tipo_de(a) in tipos]
+    if not bons:
+        raise ErroFerramenta(f"Nenhum arquivo serve para esta ferramenta (precisa ser {nome}).")
+    return bons
+
+
+def _ext(a):
+    return os.path.splitext(a)[1].lower().lstrip(".")
+
+
+# ======================================================================= comprimir
+# Diminui o arquivo SEM mudar o formato: um .mp4 continua .mp4, um .docx continua .docx...
+NIVEIS_COMP = {
+    #          crf x264, crf vp9, maior lado do vídeo, fator de bitrate, qualidade jpg, maior lado imagem
+    "leve":   dict(crf=24, vp9=34, lado=0, fator=0.75, jpg=85, webp=82, heic=72, img_lado=0, png_cores=0, doc_lado=3000),
+    "medio":  dict(crf=27, vp9=37, lado=1920, fator=0.55, jpg=75, webp=72, heic=62, img_lado=0, png_cores=256, doc_lado=2000),
+    "forte":  dict(crf=31, vp9=41, lado=1280, fator=0.38, jpg=62, webp=58, heic=50, img_lado=2560, png_cores=256, doc_lado=1400),
+}
+AUDIO_COMP = {  # extensão: (codec, {nível: bitrate})
+    "mp3": ("libmp3lame", {"leve": 192, "medio": 128, "forte": 96}),
+    "m4a": ("aac", {"leve": 160, "medio": 128, "forte": 96}),
+    "aac": ("aac", {"leve": 160, "medio": 128, "forte": 96}),
+    "ogg": ("libvorbis", {"leve": 160, "medio": 112, "forte": 80}),
+    "oga": ("libvorbis", {"leve": 160, "medio": 112, "forte": 80}),
+    "opus": ("libopus", {"leve": 128, "medio": 96, "forte": 64}),
+    "wma": ("wmav2", {"leve": 160, "medio": 128, "forte": 96}),
+    "ac3": ("ac3", {"leve": 256, "medio": 192, "forte": 128}),
+}
+ZIP_OFFICE = {"docx", "docm", "xlsx", "xlsm", "pptx", "pptm", "ppsx", "odt", "ods", "odp", "epub"}
+
+
+class _Pular(Exception):
+    """O arquivo não tem como ficar menor no mesmo formato (o motivo vai para o aviso)."""
+
+
+def _bitrate(info, tipo):
+    for s in info.get("streams") or []:
+        if s.get("codec_type") == tipo and s.get("bit_rate"):
+            try:
+                return int(s["bit_rate"])
+            except ValueError:
+                pass
+    try:
+        return int(info.get("format", {}).get("bit_rate") or 0)
+    except ValueError:
+        return 0
+
+
+def _comp_video(a, saida, nv, alvo_mb, progresso, cancelado, rotulo):
+    info = sondar(a)
+    dur = _duracao(info)
+    ext = _ext(a)
+    v = next((s for s in info.get("streams") or [] if s.get("codec_type") == "video"
+              and not (s.get("disposition") or {}).get("attached_pic")), None)
+    if not v:
+        raise _Pular("não tem imagem de vídeo")
+    aud = next((s for s in info.get("streams") or [] if s.get("codec_type") == "audio"), None)
+    args = ["-i", a, "-map", "0:v:0", "-map", "0:a?", "-map_metadata", "0"]
+    filtros = []
+    if nv["lado"]:
+        L = nv["lado"]
+        filtros.append(f"scale='if(gte(iw,ih),min({L},iw),-2)':'if(gte(iw,ih),-2,min({L},ih))'")
+    filtros.append("scale=trunc(iw/2)*2:trunc(ih/2)*2")
+    args += ["-vf", ",".join(filtros)]
+    vbr_orig = _bitrate(info, "video") or 0
+    abr_orig = _bitrate(info, "audio") if aud else 0
+
+    def kbps_alvo(audio_kbps):
+        return max(120, int(alvo_mb * 8 * 1024 * 0.94 / dur) - audio_kbps)
+
+    if ext == "webm":
+        args += ["-c:v", "libvpx-vp9", "-row-mt", "1", "-deadline", "good", "-cpu-used", "4"]
+        args += (["-b:v", f"{kbps_alvo(96)}k"] if alvo_mb and dur else ["-crf", str(nv["vp9"]), "-b:v", "0"])
+        args += ["-c:a", "libopus", "-b:a", "96k" if nv is not NIVEIS_COMP["forte"] else "64k"]
+    elif ext == "wmv" or ext in ("mpeg", "mpg", "vob"):
+        if not vbr_orig:
+            vbr_orig = max(800_000, int(os.path.getsize(a) * 8 / max(dur, 1)) - (abr_orig or 192_000))
+        kb = kbps_alvo(128) if alvo_mb and dur else int(vbr_orig * nv["fator"] / 1000)
+        if ext == "wmv":
+            args += ["-c:v", "wmv2", "-b:v", f"{kb}k", "-c:a", "wmav2", "-b:a", "128k"]
+        else:
+            args += ["-c:v", "mpeg2video", "-b:v", f"{kb}k", "-maxrate", f"{int(kb * 1.5)}k",
+                     "-bufsize", f"{kb * 2}k", "-c:a", "mp2", "-b:a", "192k"]
+    else:
+        args += ["-c:v", "libx264", "-preset", "medium", "-pix_fmt", "yuv420p"]
+        if alvo_mb and dur:
+            kb = kbps_alvo(128)
+            args += ["-b:v", f"{kb}k", "-maxrate", f"{int(kb * 1.3)}k", "-bufsize", f"{kb * 2}k"]
+        else:
+            args += ["-crf", str(nv["crf"])]
+        if ext == "avi":
+            args += ["-c:a", "libmp3lame", "-b:a", "160k"]
+        elif aud and aud.get("codec_name") == "aac" and 0 < abr_orig <= 170_000:
+            args += ["-c:a", "copy"]
+        else:
+            args += ["-c:a", "aac", "-b:a", "128k" if nv is not NIVEIS_COMP["forte"] else "96k"]
+        if ext == "mkv":
+            args[args.index("-map_metadata"):args.index("-map_metadata")] = ["-map", "0:s?"]
+            args += ["-c:s", "copy"]
+        if ext in ("mp4", "m4v", "mov", "3gp"):
+            args += ["-movflags", "+faststart"]
+    args.append(saida)
+    _rodar_ffmpeg(args, dur, progresso, cancelado, rotulo)
+
+
+def _comp_audio(a, saida, nivel, progresso, cancelado, rotulo):
+    info = sondar(a)
+    dur = _duracao(info)
+    ext = _ext(a)
+    aud = next((s for s in info.get("streams") or [] if s.get("codec_type") == "audio"), None)
+    if not aud:
+        raise _Pular("não tem som")
+    args = ["-i", a, "-map", "0:a:0"]
+    if ext in conversor.CAPA_OK:
+        args += ["-map", "0:v?", "-c:v", "copy", "-disposition:v", "attached_pic"]
+    args += ["-map_metadata", "0"]
+    if ext in AUDIO_COMP:
+        codec, taxas = AUDIO_COMP[ext]
+        kb = taxas[nivel]
+        orig = _bitrate(info, "audio")
+        if orig and orig <= kb * 1000 * 1.05:
+            raise _Pular(f"já está leve ({orig // 1000} kbps)")
+        args += ["-c:a", codec, "-b:a", f"{kb}k"]
+    elif ext == "flac":
+        args += ["-c:a", "flac", "-compression_level", "12"]
+    elif ext in ("wav", "aiff", "aif"):
+        bits = int(aud.get("bits_per_sample") or aud.get("bits_per_raw_sample") or 16)
+        taxa = int(aud.get("sample_rate") or 44100)
+        nova_taxa = 44100 if nivel == "forte" else 48000
+        if bits <= 16 and taxa <= nova_taxa:
+            raise _Pular("um WAV de 16 bits só fica menor mudando de formato (use o Converter para MP3 ou FLAC)")
+        args += ["-c:a", "pcm_s16le" if ext == "wav" else "pcm_s16be"]
+        if taxa > nova_taxa:
+            args += ["-ar", str(nova_taxa)]
+    else:
+        raise _Pular("este formato de áudio não tem como diminuir sem mudar de formato")
+    args.append(saida)
+    _rodar_ffmpeg(args, dur, progresso, cancelado, rotulo)
+
+
+def _imagem_bytes(im, ext, nv, info_orig=None):
+    """Salva a imagem 'im' de novo no mesmo formato, mais leve. Devolve os bytes."""
+    import io
+
+    from PIL import Image
+    info_orig = info_orig or {}
+    extra = {}
+    if info_orig.get("icc_profile"):
+        extra["icc_profile"] = info_orig["icc_profile"]
+    if info_orig.get("exif") and ext in ("jpg", "jpeg", "webp", "png"):
+        extra["exif"] = info_orig["exif"]
+    lado = nv.get("_lado", nv["img_lado"])
+    if lado and max(im.size) > lado and not getattr(im, "is_animated", False):
+        im = im.copy()
+        im.thumbnail((lado, lado), Image.LANCZOS)
+    buf = io.BytesIO()
+    if ext in ("jpg", "jpeg", "jfif", "jpe"):
+        if im.mode not in ("RGB", "L", "CMYK"):
+            im = conversor._sem_transparencia(im)
+        im.save(buf, "JPEG", quality=nv["jpg"], optimize=True, progressive=True, **extra)
+    elif ext == "png":
+        if nv["png_cores"] and im.mode in ("RGB", "RGBA"):
+            metodo = Image.Quantize.FASTOCTREE
+            try:
+                from PIL import features
+                if features.check("libimagequant"):
+                    metodo = Image.Quantize.LIBIMAGEQUANT
+            except Exception:  # noqa: BLE001
+                pass
+            im = im.quantize(nv["png_cores"], method=metodo, dither=Image.Dither.FLOYDSTEINBERG)
+        im.save(buf, "PNG", optimize=True, **extra)
+    elif ext == "webp":
+        if getattr(im, "is_animated", False):
+            im.save(buf, "WEBP", save_all=True, quality=nv["webp"], method=6)
+        else:
+            im.save(buf, "WEBP", quality=nv["webp"], method=6, **extra)
+    elif ext == "gif":
+        if getattr(im, "is_animated", False):
+            im.save(buf, "GIF", save_all=True, optimize=True, loop=im.info.get("loop", 0),
+                    duration=im.info.get("duration", 100), disposal=2)
+        else:
+            im.save(buf, "GIF", optimize=True)
+    elif ext in ("tif", "tiff"):
+        im.save(buf, "TIFF", compression="tiff_adobe_deflate", **{k: v for k, v in extra.items() if k == "icc_profile"})
+    elif ext in ("heic", "heif"):
+        try:
+            import pillow_heif
+            pillow_heif.register_heif_opener()
+        except ImportError as e:
+            raise _Pular("falta o componente de HEIC") from e
+        im.save(buf, "HEIF", quality=nv["heic"])
+    else:
+        raise _Pular("este formato de imagem não tem compressão (use o Converter para JPG ou PNG)")
+    return buf.getvalue()
+
+
+def _comp_imagem(a, saida, nv):
+    from PIL import Image
+    ext = _ext(a)
+    if ext in ("heic", "heif"):
+        try:
+            import pillow_heif
+            pillow_heif.register_heif_opener()
+        except ImportError:
+            pass
+    try:
+        im = Image.open(a)
+        im.load()
+    except Exception as e:  # noqa: BLE001
+        raise _Pular("não consegui abrir a imagem") from e
+    dados = _imagem_bytes(im, ext, nv, im.info)
+    with open(saida, "wb") as f:
+        f.write(dados)
+
+
+def _comp_zip(a, saida, nv, progresso, cancelado):
+    """Word, Excel, PowerPoint, OpenDocument e EPUB são pastas compactadas: as fotos de dentro
+    são recomprimidas (sem mudar o nome delas) e o pacote é fechado na compressão máxima."""
+    import io
+    import zipfile
+
+    from PIL import Image
+    nv = dict(nv, _lado=nv["doc_lado"])
+    with zipfile.ZipFile(a) as zin:
+        itens = zin.infolist()
+        with zipfile.ZipFile(saida, "w") as zout:
+            for n, it in enumerate(itens, 1):
+                if cancelado():
+                    raise ErroFerramenta("Cancelado.")
+                dados = zin.read(it.filename)
+                e = it.filename.rsplit(".", 1)[-1].lower() if "." in it.filename else ""
+                if e in ("jpg", "jpeg", "png") and len(dados) > 30_000:
+                    try:
+                        im = Image.open(io.BytesIO(dados))
+                        im.load()
+                        novo = _imagem_bytes(im, e, nv, im.info)
+                        if len(novo) < len(dados) * 0.95:
+                            dados = novo
+                    except Exception:  # noqa: BLE001
+                        pass
+                    progresso(f"Diminuindo as imagens de dentro… {n}/{len(itens)}", None)
+                novo_it = zipfile.ZipInfo(it.filename, date_time=it.date_time)
+                novo_it.external_attr = it.external_attr
+                if it.filename == "mimetype":           # ODF/EPUB: precisa ser o 1º e sem compressão
+                    novo_it.compress_type = zipfile.ZIP_STORED
+                    zout.writestr(novo_it, dados)
+                else:
+                    novo_it.compress_type = zipfile.ZIP_DEFLATED
+                    zout.writestr(novo_it, dados, compresslevel=9)
+
+
+def comprimir(arquivos, op, destino, progresso, cancelado=_nada):
+    nivel = op.get("nivel") if op.get("nivel") in NIVEIS_COMP else "medio"
+    nv = NIVEIS_COMP[nivel]
+    alvo_mb = float(op.get("alvo") or 0)
+    tipos = {"video", "audio", "imagem", "pdf", "documento", "planilha", "apresentacao", "ebook"}
+    lista = _so(arquivos, tipos, "vídeo, música, imagem, PDF ou documento do Office")
+    criados, pulados, antes = [], [], 0
+    for n, a in enumerate(lista, 1):
+        if cancelado():
+            raise ErroFerramenta("Cancelado.")
+        nome = os.path.basename(a)
+        rotulo = f"[{n}/{len(lista)}] {nome}"
+        progresso(rotulo, (n - 1) * 100 / len(lista))
+        ext = _ext(a)
+        tipo = tipo_de(a)
+        saida = nome_livre(_pasta(destino, a), f"{_base(a)} (comprimido)", "." + ext)
+        try:
+            if tipo == "video":
+                _comp_video(a, saida, nv, alvo_mb, progresso, cancelado, f"{rotulo}:")
+            elif tipo == "audio":
+                _comp_audio(a, saida, nivel, progresso, cancelado, f"{rotulo}:")
+            elif tipo == "imagem":
+                _comp_imagem(a, saida, nv)
+            elif tipo == "pdf":
+                import ferramentas_pdf
+                feito = ferramentas_pdf.comprimir([a], {"nivel": nivel}, destino,
+                                                  lambda t, p=None: progresso(f"{rotulo}: {t}", p))[0]
+                if feito != saida:
+                    os.replace(feito, saida)
+            elif ext in ZIP_OFFICE:
+                _comp_zip(a, saida, nv, progresso, cancelado)
+            else:
+                raise _Pular("formato antigo do Office (.doc/.xls/.ppt): salve como .docx/.xlsx/.pptx antes")
+        except _Pular as e:
+            pulados.append(f"{nome}: {e}")
+            continue
+        except ErroConversao as e:
+            if str(e) == "Cancelado.":
+                raise
+            pulados.append(f"{nome}: {e}")
+            continue
+        if not os.path.exists(saida):
+            continue
+        orig = os.path.getsize(a)
+        if os.path.getsize(saida) >= orig * 0.98:      # não ficou menor: não deixa uma cópia inútil
+            os.remove(saida)
+            pulados.append(f"{nome}: já estava bem compactado")
+            continue
+        criados.append(saida)
+        antes += orig
+    if not criados and pulados:
+        raise ErroFerramenta("Nenhum arquivo ficou menor. " + " · ".join(pulados[:4]))
+    aviso = ""
+    if pulados:
+        aviso = f"{len(pulados)} não diminuíram: " + " · ".join(pulados[:4]) + (" …" if len(pulados) > 4 else "")
+    return {"criados": criados, "aviso": aviso, "tamanho_original": antes}
+
+# ======================================================================= cortar
+def cortar(arquivos, op, destino, progresso, cancelado=_nada):
+    ini, fim = _ler_tempo(op.get("inicio")), _ler_tempo(op.get("fim"))
+    ini = ini or 0
+    if fim is not None and fim <= ini:
+        raise ErroFerramenta("O fim precisa ser depois do começo.")
+    if not ini and fim is None:
+        raise ErroFerramenta("Digite o começo e/ou o fim do pedaço que quer guardar.")
+    exato = op.get("modo") == "exato"
+    criados = []
+    for n, a in enumerate(_so(arquivos, {"video", "audio"}, "vídeo ou música"), 1):
+        info = sondar(a)
+        dur = _duracao(info)
+        if dur and ini >= dur:
+            raise ErroFerramenta(f"“{os.path.basename(a)}” tem só {int(dur // 60)}:{int(dur % 60):02d}.")
+        ext = "." + _ext(a)
+        saida = nome_livre(_pasta(destino, a), f"{_base(a)} (cortado)", ext)
+        args = ["-ss", f"{ini:.3f}", "-i", a]
+        if fim is not None:
+            args += ["-t", f"{fim - ini:.3f}"]
+        args += ["-map", "0", "-map_metadata", "0"]
+        if exato and tipo_de(a) == "video":
+            args += ["-c:v", "libx264", "-crf", "18", "-preset", "medium", "-pix_fmt", "yuv420p",
+                     "-c:a", "aac", "-b:a", "256k", "-sn"]
+            if ext not in (".mp4", ".mkv", ".mov", ".m4v"):
+                saida = os.path.splitext(saida)[0] + ".mp4"
+        elif exato:
+            codec = AUDIO.get(_ext(a))
+            args += (codec[1] if codec and codec[1] else ["-c:a", "pcm_s16le"]) + ["-vn"]
+        else:
+            args += ["-c", "copy", "-avoid_negative_ts", "make_zero"]
+        args.append(saida)
+        total = (fim if fim is not None else dur) - ini
+        _rodar_ffmpeg(args, total, progresso, cancelado, f"[{n}] Cortando {os.path.basename(a)}…")
+        criados.append(saida)
+    return criados
+
+
+# ======================================================================= imagens menores
+def imagens_menores(arquivos, op, destino, progresso, cancelado=_nada):
+    from PIL import Image, ImageOps
+    lado = int(op.get("lado") or 1920)
+    qualidade = int(op.get("qualidade") or 85)
+    formato = op.get("formato") or "igual"
+    lista = _so(arquivos, {"imagem"}, "imagem")
+    criados = []
+    for n, a in enumerate(lista, 1):
+        if cancelado():
+            raise ErroFerramenta("Cancelado.")
+        progresso(f"[{n}/{len(lista)}] {os.path.basename(a)}", (n - 1) * 100 / len(lista))
+        im = conversor._abrir_imagem(a)
+        im = ImageOps.exif_transpose(im)
+        if lado and max(im.size) > lado:
+            im.thumbnail((lado, lado), Image.LANCZOS)
+        ext = _ext(a) if formato == "igual" else formato
+        if ext in ("jpeg", "jpe"):
+            ext = "jpg"
+        if ext not in ("jpg", "png", "webp"):
+            ext = "jpg"
+        saida = nome_livre(_pasta(destino, a), f"{_base(a)} (menor)", "." + ext)
+        icc = im.info.get("icc_profile")
+        extra = {"icc_profile": icc} if icc else {}
+        if ext == "jpg":
+            if im.mode not in ("RGB", "L"):
+                im = conversor._sem_transparencia(im)
+            im.save(saida, "JPEG", quality=qualidade, optimize=True, progressive=True, **extra)
+        elif ext == "webp":
+            im.save(saida, "WEBP", quality=qualidade, method=6, **extra)
+        else:
+            if qualidade < 90 and im.mode in ("RGB", "RGBA"):
+                im = im.quantize(256, method=Image.FASTOCTREE, dither=Image.FLOYDSTEINBERG)
+            im.save(saida, "PNG", optimize=True, **extra)
+        criados.append(saida)
+    return criados
+
+
+# ======================================================================= aumentar imagem
+# IA: Real-ESRGAN (realesrgan-ncnn-vulkan, licença BSD-3), que roda na placa de vídeo por Vulkan.
+# Se não tiver o programa ou a placa não aceitar, usa o modo simples (Lanczos + nitidez).
+_realesrgan = None
+LADO_MAX_SAIDA = 16000
+
+
+def usar_realesrgan(caminho):
+    global _realesrgan
+    _realesrgan = caminho if caminho and os.path.isfile(caminho) else None
+
+
+def _upscale_ia(im, escala, tipo, progresso, cancelado, rotulo):
+    """Devolve a imagem aumentada pela IA ou levanta RuntimeError (aí usa o modo simples)."""
+    import shutil
+    import subprocess
+    import tempfile
+
+    from PIL import Image
+    if not _realesrgan:
+        raise RuntimeError("sem IA")
+    pasta_exe = os.path.dirname(_realesrgan)
+    modelos = os.path.join(pasta_exe, "models")
+    if tipo == "desenho" and escala == 2:
+        modelo, s = "realesr-animevideov3", 2
+    elif tipo == "desenho":
+        modelo, s = "realesrgan-x4plus-anime", 4
+    else:
+        modelo, s = "realesrgan-x4plus", 4
+    tmp = tempfile.mkdtemp(prefix="baixador_up_")
+    try:
+        ent, sai = os.path.join(tmp, "entrada.png"), os.path.join(tmp, "saida.png")
+        im.save(ent, "PNG")
+        cmd = [_realesrgan, "-i", ent, "-o", sai, "-n", modelo, "-s", str(s), "-m", modelos, "-f", "png"]
+        p = subprocess.Popen(cmd, cwd=pasta_exe, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                             creationflags=conversor.SEM_JANELA)
+        resto = b""
+        while True:
+            pedaco = p.stdout.read(64)
+            if not pedaco:
+                break
+            if cancelado():
+                p.kill()
+                p.wait()
+                raise ErroFerramenta("Cancelado.")
+            resto = (resto + pedaco)[-400:]
+            m = re.findall(rb"(\d+(?:\.\d+)?)%", resto)
+            if m:
+                progresso(f"{rotulo} melhorando com IA… {float(m[-1]):.0f}%", None)
+        p.wait()
+        if p.returncode != 0 or not os.path.exists(sai):
+            raise RuntimeError("a IA não rodou")
+        out = Image.open(sai)
+        out.load()
+        if s != escala:
+            w, h = im.size
+            out = out.resize((w * escala, h * escala), Image.LANCZOS)
+        return out
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _upscale_simples(im, escala):
+    from PIL import Image, ImageFilter
+    w, h = im.size
+    out = im.resize((w * escala, h * escala), Image.LANCZOS)
+    alfa = out.getchannel("A") if out.mode == "RGBA" else None
+    base = out.convert("RGB") if out.mode not in ("RGB", "L") else out
+    base = base.filter(ImageFilter.UnsharpMask(radius=1.2 * escala, percent=70, threshold=2))
+    if alfa is not None:
+        base = base.convert("RGBA")
+        base.putalpha(alfa)
+    return base
+
+
+def aumentar(arquivos, op, destino, progresso, cancelado=_nada):
+    from PIL import ImageOps
+    escala = 4 if str(op.get("escala")) == "4" else 2
+    tipo = op.get("tipo") or "foto"
+    lista = _so(arquivos, {"imagem"}, "imagem")
+    criados, avisos = [], []
+    for n, a in enumerate(lista, 1):
+        if cancelado():
+            raise ErroFerramenta("Cancelado.")
+        nome = os.path.basename(a)
+        rotulo = f"[{n}/{len(lista)}] {nome}:"
+        progresso(f"{rotulo} preparando…", (n - 1) * 100 / len(lista))
+        im = ImageOps.exif_transpose(conversor._abrir_imagem(a))
+        if im.mode not in ("RGB", "RGBA"):
+            im = im.convert("RGBA" if "A" in im.getbands() or im.mode == "P" else "RGB")
+        esc = escala
+        while esc > 1 and max(im.size) * esc > LADO_MAX_SAIDA:
+            esc //= 2
+        if esc < 2:
+            avisos.append(f"{nome}: já é grande demais para aumentar")
+            continue
+        if esc != escala:
+            avisos.append(f"{nome}: aumentei só {esc}x (ficaria grande demais)")
+        try:
+            out = _upscale_ia(im, esc, tipo, progresso, cancelado, rotulo)
+            modo = "IA"
+        except RuntimeError as e:
+            if _realesrgan:
+                avisos.append(f"{nome}: a IA não funcionou nesta placa de vídeo ({e}); usei o modo simples")
+            progresso(f"{rotulo} aumentando (modo simples)…", None)
+            out = _upscale_simples(im, esc)
+            modo = "simples"
+        ext = _ext(a)
+        if ext in ("jpeg", "jfif", "jpe"):
+            ext = "jpg"
+        if ext not in ("jpg", "png", "webp", "tif", "tiff", "bmp"):
+            ext = "png"
+        saida = nome_livre(_pasta(destino, a), f"{_base(a)} ({esc}x)", "." + ext)
+        if ext == "jpg":
+            if out.mode != "RGB":
+                out = conversor._sem_transparencia(out)
+            out.save(saida, "JPEG", quality=95, subsampling=0, optimize=True)
+        elif ext == "webp":
+            out.save(saida, "WEBP", quality=95, method=5)
+        elif ext in ("tif", "tiff"):
+            out.save(saida, "TIFF", compression="tiff_adobe_deflate")
+        elif ext == "bmp":
+            out.convert("RGB").save(saida, "BMP")
+        else:
+            out.save(saida, "PNG", compress_level=6)
+        criados.append(saida)
+        if modo == "simples" and not _realesrgan and n == 1:
+            avisos.insert(0, "Feito no modo simples: a IA (Real-ESRGAN) não está instalada — rode o GERAR_EXE.bat de novo")
+    if not criados:
+        raise ErroFerramenta(" · ".join(avisos) or "Nada foi feito.")
+    return {"criados": criados, "aviso": " · ".join(avisos)}
+
+# ======================================================================= QR Code
+def qrcode(arquivos, op, destino, progresso, cancelado=_nada):
+    try:
+        import segno
+    except ImportError as e:
+        raise ErroFerramenta("Falta o componente de QR Code. Rode o GERAR_EXE.bat de novo.") from e
+    tipo = op.get("tipo") or "link"
+    if tipo == "wifi":
+        rede = (op.get("rede") or "").strip()
+        if not rede:
+            raise ErroFerramenta("Digite o nome da rede Wi-Fi.")
+        senha = op.get("senha_wifi") or ""
+        def esc(t):
+            return re.sub(r'([\\;,:"])', r"\\\1", t)
+        dados = f"WIFI:T:{'WPA' if senha else 'nopass'};S:{esc(rede)};" + (f"P:{esc(senha)};" if senha else "") + ";"
+        qr = segno.make(dados, error="m", micro=False)
+        nome = f"QR Wi-Fi {rede}"
+    else:
+        texto = (op.get("texto") or "").strip()
+        if not texto:
+            raise ErroFerramenta("Digite o link ou o texto do QR Code.")
+        if tipo == "link" and not re.match(r"[a-z]+://", texto, re.I) and "." in texto and " " not in texto:
+            texto = "https://" + texto
+        qr = segno.make(texto, error="m", micro=False)
+        nome = "QR " + re.sub(r"^https?://(www\.)?", "", texto)[:40]
+    pasta = os.path.abspath(destino) if destino else os.path.join(os.path.expanduser("~"), "Downloads")
+    os.makedirs(pasta, exist_ok=True)
+    criados = []
+    png = nome_livre(pasta, nome, ".png")
+    qr.save(png, scale=int(op.get("tamanho") or 16), border=4, dark="#000", light="#fff")
+    criados.append(png)
+    if op.get("svg"):
+        svg = nome_livre(pasta, nome, ".svg")
+        qr.save(svg, scale=10, border=4)
+        criados.append(svg)
+    return criados
+
+
+def reenquadrar(arquivos, op, destino, progresso, cancelado=_nada):
+    import reenquadrar as rq
+    return rq.reenquadrar(_so(arquivos, {"video"}, "vídeo"), op, destino, progresso, cancelado)
+
+
+FERRAMENTAS = {
+    "f_comprimir": comprimir, "f_cortar": cortar, "f_imagens_menores": imagens_menores,
+    "f_aumentar": aumentar, "f_formato_video": reenquadrar, "f_qrcode": qrcode,
+}
+
+
+def executar(ferramenta, arquivos, opcoes, destino="", progresso=None, cancelado=None):
+    f = FERRAMENTAS.get(ferramenta)
+    if not f:
+        raise ErroFerramenta("Ferramenta desconhecida.")
+    progresso = progresso or (lambda *a, **k: None)
+    try:
+        r = f(list(arquivos or []), dict(opcoes or {}), destino, progresso, cancelado or _nada)
+        return r if isinstance(r, dict) else {"criados": r}
+    except ErroConversao as e:
+        raise ErroFerramenta(str(e)) from e
+    except (ErroPDF, ErroFerramenta):
+        raise
+    except Exception as e:  # noqa: BLE001
+        raise ErroFerramenta(f"Não deu certo: {str(e)[:200]}") from e

@@ -1,0 +1,87 @@
+name: Montar instalador
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Dependências
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "yt-dlp[default]" pywebview pymupdf python-docx pillow pillow-heif segno opencv-python-headless numpy pyinstaller
+
+      - name: ffmpeg, Deno e Real-ESRGAN
+        shell: pwsh
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          Invoke-WebRequest 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip' -OutFile ffmpeg.zip
+          Expand-Archive ffmpeg.zip ffmpeg_tmp
+          New-Item -ItemType Directory -Force ffmpeg | Out-Null
+          Get-ChildItem ffmpeg_tmp -Recurse -Include ffmpeg.exe,ffprobe.exe | Copy-Item -Destination ffmpeg
+          Invoke-WebRequest 'https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip' -OutFile deno.zip
+          Expand-Archive deno.zip deno
+          Invoke-WebRequest 'https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-windows.zip' -OutFile re.zip
+          Expand-Archive re.zip re_tmp
+          New-Item -ItemType Directory -Force realesrgan\models | Out-Null
+          Get-ChildItem re_tmp -Recurse -Include *.exe,*.dll | Copy-Item -Destination realesrgan
+          Get-ChildItem re_tmp -Recurse -Include *.param,*.bin | Copy-Item -Destination realesrgan\models
+
+      - name: Gerar o programa (PyInstaller)
+        run: >
+          python -m PyInstaller --noconfirm --clean --onedir --windowed
+          --name Baixador --icon icone.ico
+          --add-data "ui;ui" --add-data "icone.ico;." --add-data "icone.png;."
+          --add-binary "ffmpeg\ffmpeg.exe;ffmpeg" --add-binary "ffmpeg\ffprobe.exe;ffmpeg"
+          --add-binary "deno\deno.exe;deno"
+          --add-data "modelos;modelos" --add-data "realesrgan;realesrgan"
+          --collect-submodules yt_dlp --collect-all webview
+          --hidden-import ferramentas_pdf --hidden-import conversor --hidden-import office
+          --hidden-import menu_contexto --hidden-import visualizador --hidden-import ferramentas_extra
+          --hidden-import design --hidden-import reenquadrar --hidden-import cv2 --hidden-import numpy
+          --hidden-import segno --hidden-import tkinter --hidden-import tkinter.ttk --hidden-import pillow_heif
+          --collect-data docx
+          --exclude-module pdf2docx --exclude-module pymupdf.layout --exclude-module matplotlib --exclude-module onnxruntime
+          --hidden-import clr --collect-all pythonnet --collect-all clr_loader
+          baixador.py
+
+      - name: Teste rápido do programa gerado
+        shell: pwsh
+        run: |
+          $p = Start-Process dist\Baixador\Baixador.exe -ArgumentList '--instalar-menu' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { Write-Warning "instalar-menu saiu com $($p.ExitCode)" }
+          & dist\Baixador\Baixador.exe --remover-menu
+
+      - name: Montar o instalador (Inno Setup)
+        shell: pwsh
+        run: |
+          $versao = (Select-String -Path baixador.py -Pattern '^VERSAO = "(.+)"').Matches[0].Groups[1].Value
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          & $iscc "/DVersao=$versao.${{ github.run_number }}" instalador.iss
+          if (-not (Test-Path "saida\Instalar Baixador.exe")) { throw "instalador não foi gerado" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Instalar-Baixador
+          path: saida/Instalar Baixador.exe
+
+      - name: Publicar em "Releases"
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Baixador (versão ${{ github.run_number }})
+          files: saida/Instalar Baixador.exe

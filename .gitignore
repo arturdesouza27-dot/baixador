@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+build/
+dist/
+saida/
+ffmpeg/
+deno/
+realesrgan/
+*.zip
+*.spec
+tela-*.png

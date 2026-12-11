@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="escuro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visualizador</title>
+<style>
+  @font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 200 900; font-display: block;
+               src: url("fontes/SourceSerif4Variable-Roman.ttf.woff") format("woff"); }
+  @font-face { font-family: "Source Serif 4"; font-style: italic; font-weight: 200 900; font-display: block;
+               src: url("fontes/SourceSerif4Variable-Italic.ttf.woff") format("woff"); }
+  :root { --fundo: #0f0f0f; --palco: #080808; --texto: #f0efeb; --suave: #a19f99; --linha: #2c2c2a; --linha2: #4a4945;
+          --forte: #f0efeb; --inv: #0f0f0f; --folha: 0 1px 6px rgba(0,0,0,.6); color-scheme: dark; }
+  [data-tema="claro"] { --fundo: #fbfaf7; --palco: #ecebe6; --texto: #151515; --suave: #57554f; --linha: #dddbd4;
+          --linha2: #b2b0a8; --forte: #151515; --inv: #fbfaf7; --folha: 0 1px 5px rgba(0,0,0,.18); color-scheme: light; }
+  [data-tema="contraste"] { --fundo: #000; --palco: #000; --texto: #fff; --suave: #fff; --linha: #fff; --linha2: #fff;
+          --forte: #fff; --inv: #000; --folha: 0 0 0 1px #fff; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--fundo); color: var(--texto); font-family: "Source Serif 4", Georgia, serif;
+         display: flex; flex-direction: column; -webkit-font-smoothing: antialiased; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--forte); outline-offset: 2px; }
+  header { display: flex; align-items: center; gap: .9rem; padding: .55rem 1rem; border-bottom: 1px solid var(--linha); flex: none; }
+  .nome { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .meta { color: var(--suave); font-style: italic; font-size: .88rem; white-space: nowrap; }
+  .espaco { flex: 1; }
+  .grupo { display: flex; align-items: center; gap: .25rem; }
+  button { font: inherit; font-size: .92rem; color: var(--texto); background: none; border: 1px solid transparent;
+           border-radius: 2px; padding: .25rem .6rem; cursor: pointer; white-space: nowrap; }
+  button:hover:not(:disabled) { border-color: var(--linha2); }
+  button:disabled { opacity: .35; cursor: default; }
+  .zoom { min-width: 3.4rem; text-align: center; color: var(--suave); font-size: .88rem; font-variant-numeric: tabular-nums; }
+  main { flex: 1; overflow: auto; background: var(--palco); position: relative; outline: none; }
+  main:focus-visible { outline: none; }
+  main.arrastavel { cursor: grab; }
+  main.arrastando { cursor: grabbing; user-select: none; }
+  .centro { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 1.2rem; }
+  .centro img { display: block; box-shadow: var(--folha); }
+  .xadrez { background: repeating-conic-gradient(#ffffff10 0 25%, transparent 0 50%) 0 0 / 16px 16px; }
+  .paginas { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 1.2rem; }
+  .pag { background: #fff; box-shadow: var(--folha); position: relative; }
+  .pag img { width: 100%; height: 100%; display: block; }
+  .pag .n { position: absolute; right: -2.6rem; bottom: 0; color: var(--suave); font-size: .8rem; font-style: italic; }
+  pre { margin: 0; padding: 1.5rem 2rem; white-space: pre-wrap; word-break: break-word; font: .92rem/1.55 Consolas, "Cascadia Mono", monospace; }
+  .aviso { color: var(--suave); font-style: italic; text-align: center; padding: 3rem 1rem; }
+  .carregando { color: var(--suave); font-style: italic; }
+</style>
+</head>
+<body>
+<header>
+  <button id="ant" aria-label="Arquivo anterior da pasta (←)" title="Anterior (←)">‹</button>
+  <button id="prox" aria-label="Próximo arquivo da pasta (→)" title="Próximo (→)">›</button>
+  <span class="nome" id="nome">Carregando…</span>
+  <span class="meta" id="meta"></span>
+  <span class="espaco"></span>
+  <div class="grupo" role="group" aria-label="Zoom">
+    <button id="menos" aria-label="Diminuir o zoom" title="Diminuir (−)">−</button>
+    <span class="zoom" id="zoomTxt" aria-live="polite"></span>
+    <button id="mais" aria-label="Aumentar o zoom" title="Aumentar (+)">+</button>
+    <button id="ajustar" title="Caber na janela (0)">Ajustar</button>
+    <button id="real" title="Tamanho real (1)">100%</button>
+  </div>
+  <button id="pasta" title="Mostrar o arquivo no Explorador">Mostrar na pasta</button>
+  <button id="abrirCom" title="Escolher outro programa">Abrir com…</button>
+</header>
+<main id="palco" tabindex="0" aria-label="Arquivo"></main>
+
+<script>
+const $ = s => document.querySelector(s);
+const api = () => window.pywebview.api;
+let atual = null, zoom = null;  // zoom null = ajustar à janela
+const tamanho = b => b >= 1048576 ? (b / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+
+async function abrir(passo = 0) {
+  $("#nome").textContent = "Carregando…"; $("#meta").textContent = "";
+  $("#palco").innerHTML = `<div class="aviso carregando">Abrindo…</div>`;
+  atual = await api().abrir(passo);
+  document.documentElement.dataset.tema = atual.tema || "escuro";
+  zoom = null;
+  $("#nome").textContent = atual.nome; $("#nome").title = atual.caminho;
+  const partes = [atual.ext, tamanho(atual.tamanho)];
+  if (atual.largura) partes.push(`${atual.largura} × ${atual.altura} px`);
+  if (atual.paginas) partes.push(`${atual.paginas} página${atual.paginas > 1 ? "s" : ""}`);
+  if (atual.posicao) partes.push(atual.posicao);
+  $("#meta").textContent = partes.join(" · ");
+  $("#ant").disabled = $("#prox").disabled = !atual.posicao;
+  const comZoom = atual.tipo === "imagem" || atual.tipo === "paginas";
+  document.querySelectorAll(".grupo button").forEach(b => b.disabled = !comZoom);
+  desenhar();
+  $("#palco").scrollTop = 0; $("#palco").focus();
+}
+
+function desenhar() {
+  const p = $("#palco");
+  if (atual.tipo === "erro") { p.innerHTML = ""; const d = document.createElement("div"); d.className = "aviso"; d.textContent = atual.erro; p.appendChild(d); return; }
+  if (atual.tipo === "texto") {
+    p.innerHTML = ""; const pre = document.createElement("pre"); pre.textContent = atual.texto + (atual.cortado ? "\n\n[… arquivo grande: mostrando só o começo]" : ""); p.appendChild(pre);
+    $("#zoomTxt").textContent = ""; return;
+  }
+  if (atual.tipo === "imagem") {
+    p.innerHTML = `<div class="centro"><img alt="" class="${/PNG|GIF|WEBP|SVG|ICO|PSD|TIFF?/.test(atual.ext) ? "xadrez" : ""}"></div>`;
+    const img = p.querySelector("img"); img.alt = atual.nome;
+    img.onload = () => ajustarImagem();
+    img.src = atual.src;
+    return;
+  }
+  if (atual.tipo === "paginas") montarPaginas();
+}
+
+/* ---------- imagem ---------- */
+function ajustarImagem() {
+  const img = $("#palco img"); if (!img) return;
+  const nw = img.naturalWidth || atual.largura || 800, nh = img.naturalHeight || atual.altura || 600;
+  const p = $("#palco"), livreW = p.clientWidth - 40, livreH = p.clientHeight - 40;
+  const caber = Math.min(1, livreW / nw, livreH / nh) || 1;
+  const svgCaber = atual.ext === "SVG" ? Math.min(livreW / nw, livreH / nh) : caber;  // SVG pode crescer sem perder nitidez
+  const z = zoom ?? svgCaber;
+  img.style.width = Math.max(1, nw * z) + "px"; img.style.height = Math.max(1, nh * z) + "px";
+  $("#zoomTxt").textContent = Math.round(z * 100) + "%";
+  p.classList.toggle("arrastavel", nw * z > livreW + 40 || nh * z > livreH + 40);
+  atual._z = z;
+}
+
+/* ---------- páginas (PDF, AI, e-book, Office) ---------- */
+let observador = null;
+function larguraPaginas() {
+  const livre = $("#palco").clientWidth - 110;
+  const maior = Math.max(...atual.tamanhos.map(t => t[0]));
+  const caber = Math.min(livre / maior, 2.2);
+  return zoom ?? caber;   // pontos -> pixels de tela
+}
+function montarPaginas() {
+  const p = $("#palco"), z = larguraPaginas();
+  atual._z = z;
+  $("#zoomTxt").textContent = Math.round(z * 72 / 96 * 100) + "%";
+  if (observador) observador.disconnect();
+  p.innerHTML = `<div class="paginas">${atual.tamanhos.map((t, i) =>
+    `<div class="pag" data-i="${i}" style="width:${Math.round(t[0] * z)}px;height:${Math.round(t[1] * z)}px" aria-label="Página ${i + 1}"><span class="n">${i + 1}</span></div>`).join("")}</div>`;
+  observador = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) carregarPagina(e.target); }), { root: p, rootMargin: "800px 0px" });
+  p.querySelectorAll(".pag").forEach(el => observador.observe(el));
+}
+async function carregarPagina(el) {
+  const z = atual._z, chave = String(z);
+  if (el.dataset.z === chave) return;
+  el.dataset.z = chave;
+  const i = +el.dataset.i, larg = atual.tamanhos[i][0] * z * (window.devicePixelRatio || 1);
+  const url = await api().pagina(i, Math.min(larg, 4000));
+  if (el.dataset.z !== chave || !url) return;
+  let img = el.querySelector("img");
+  if (!img) { img = new Image(); img.alt = ""; el.prepend(img); }
+  img.src = url;
+}
+
+/* ---------- zoom ---------- */
+function mudarZoom(novo) {
+  if (!atual || !(atual.tipo === "imagem" || atual.tipo === "paginas")) return;
+  const p = $("#palco"), relY = (p.scrollTop + p.clientHeight / 2) / Math.max(1, p.scrollHeight), relX = (p.scrollLeft + p.clientWidth / 2) / Math.max(1, p.scrollWidth);
+  zoom = novo == null ? null : Math.max(0.05, Math.min(16, novo));
+  if (atual.tipo === "imagem") ajustarImagem(); else montarPaginas();
+  p.scrollTop = relY * p.scrollHeight - p.clientHeight / 2; p.scrollLeft = relX * p.scrollWidth - p.clientWidth / 2;
+}
+const fator = 1.25;
+$("#mais").onclick = () => mudarZoom((atual._z || 1) * fator);
+$("#menos").onclick = () => mudarZoom((atual._z || 1) / fator);
+$("#ajustar").onclick = () => mudarZoom(null);
+$("#real").onclick = () => mudarZoom(atual.tipo === "paginas" ? 96 / 72 : 1);
+$("#ant").onclick = () => abrir(-1);
+$("#prox").onclick = () => abrir(1);
+$("#pasta").onclick = () => api().mostrar_na_pasta();
+$("#abrirCom").onclick = () => api().abrir_com();
+window.addEventListener("resize", () => { if (atual && zoom == null) { if (atual.tipo === "imagem") ajustarImagem(); else if (atual.tipo === "paginas") montarPaginas(); } });
+$("#palco").addEventListener("wheel", e => { if (e.ctrlKey) { e.preventDefault(); mudarZoom((atual._z || 1) * (e.deltaY < 0 ? 1.12 : 1 / 1.12)); } }, { passive: false });
+
+// arrastar para mover a imagem ampliada
+let arraste = null;
+$("#palco").addEventListener("mousedown", e => {
+  const p = $("#palco"); if (!p.classList.contains("arrastavel") || e.button !== 0) return;
+  arraste = { x: e.clientX, y: e.clientY, l: p.scrollLeft, t: p.scrollTop }; p.classList.add("arrastando"); e.preventDefault();
+});
+window.addEventListener("mousemove", e => { if (!arraste) return; const p = $("#palco"); p.scrollLeft = arraste.l - (e.clientX - arraste.x); p.scrollTop = arraste.t - (e.clientY - arraste.y); });
+window.addEventListener("mouseup", () => { arraste = null; $("#palco").classList.remove("arrastando"); });
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") api().fechar();
+  else if (e.key === "ArrowRight" && !e.ctrlKey && atual && atual.posicao && atual.tipo !== "texto") { e.preventDefault(); abrir(1); }
+  else if (e.key === "ArrowLeft" && !e.ctrlKey && atual && atual.posicao && atual.tipo !== "texto") { e.preventDefault(); abrir(-1); }
+  else if (e.key === "+" || e.key === "=") mudarZoom((atual._z || 1) * fator);
+  else if (e.key === "-") mudarZoom((atual._z || 1) / fator);
+  else if (e.key === "0") mudarZoom(null);
+  else if (e.key === "1") $("#real").click();
+});
+
+if (window.pywebview && window.pywebview.api && window.pywebview.api.abrir) abrir();
+else window.addEventListener("pywebviewready", () => abrir());
+</script>
+</body>
+</html>
