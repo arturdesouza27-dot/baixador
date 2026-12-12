@@ -659,6 +659,14 @@
   .item-dobra .item[aria-selected="true"] { background: none; box-shadow: none; }
   .item-dobra:has(.item[aria-selected="true"]) .seta:hover { background: var(--fundo); }
   #nomeMenu { text-transform: capitalize; }
+  /* engrenagem no canto direito da janela; Vídeos e músicas com setinha */
+  #btnConfig { position: fixed; top: .9rem; right: 1.1rem; z-index: 40; background: var(--fundo); border-color: var(--linha2); }
+  #btnConfig[aria-pressed="true"] { background: var(--fundo2); }
+  main { padding-right: 4.2rem; }
+  .sub-item[role="tab"] small { display: block; font-size: .76rem; color: var(--fraco); font-style: italic; font-weight: 400;
+                                white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub-item[role="tab"] { padding: .32rem .55rem; }
+  .sub-item[aria-selected="true"] { color: var(--texto); font-weight: 600; background: var(--fundo2); box-shadow: inset 0 0 0 1px var(--linha2); }
 </style>
 </head>
 <body>
@@ -667,13 +675,17 @@
   <aside>
     <div class="topo-aside">
       <div class="marca" aria-hidden="true">Baixador</div>
-      <button class="engrenagem" id="btnConfig" aria-label="Configurações" title="Configurações: salvar em, histórico, tema, atualizar…" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M10.3 2.8h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9-2.6-.5v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8z"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
     </div>
     <nav class="nav" role="tablist" aria-orientation="vertical" aria-label="Seções">
       <div class="grupo-nav" aria-hidden="true">Baixar da internet</div>
-      <button class="item" role="tab" id="aba-links" aria-controls="p-links" aria-selected="true"><b>Vídeos e músicas</b><small id="r-links">vazio</small></button>
-      <button class="item" role="tab" id="aba-trecho" aria-controls="p-trecho" aria-selected="false" tabindex="-1"><b>Cortar um trecho</b><small id="r-trecho">vídeo inteiro</small></button>
-      <button class="item" role="tab" id="aba-formato" aria-controls="p-pdf" aria-selected="false" tabindex="-1"><b>Vídeo para redes</b><small id="r-formato">9:16, 16:9… com prévia</small></button>
+      <div class="item-dobra">
+        <button class="item" role="tab" id="aba-links" aria-controls="p-links" aria-selected="true"><b>Vídeos e músicas</b><small id="r-links">vazio</small></button>
+        <button class="seta" data-dobra="links" aria-expanded="false" aria-controls="sub-links" aria-label="Mostrar: cortar um trecho e vídeo para redes" title="Cortar um trecho · Vídeo para redes"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="sub-nav" id="sub-links" hidden>
+        <button class="sub-item" role="tab" id="aba-trecho" aria-controls="p-trecho" aria-selected="false" tabindex="-1">Cortar um trecho<small id="r-trecho">vídeo inteiro</small></button>
+        <button class="sub-item" role="tab" id="aba-formato" aria-controls="p-pdf" aria-selected="false" tabindex="-1">Vídeo para redes<small id="r-formato">9:16, 16:9… com prévia</small></button>
+      </div>
       <div class="grupo-nav" aria-hidden="true">Arquivos</div>
       <button class="item" role="tab" id="aba-conv" aria-controls="p-conv" aria-selected="false" tabindex="-1"><b>Converter arquivos</b><small id="r-conv">qualquer arquivo</small></button>
       <div class="item-dobra">
@@ -693,9 +705,13 @@
       </div>
       <div class="sub-nav" id="sub-design" hidden></div>
     </nav>
+    <div class="ajustes" role="group" aria-label="Atualizar">
+      <button class="txt largo" id="btnAtualizar" title="Procurar e instalar a versão mais nova">Atualizar <span class="estado" id="nomeVersao">beta</span></button>
+    </div>
   </aside>
 
   <main>
+    <button class="engrenagem" id="btnConfig" aria-label="Configurações" title="Configurações: salvar em, histórico, tema, atualizar…" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M10.3 2.8h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9-2.6-.5v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8z"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
     <div class="cfg-topo" id="cfgTopo" hidden>
       <h2>Configurações</h2>
       <div class="cfg-abas" role="tablist" aria-label="Configurações">
@@ -715,8 +731,6 @@
           <button class="btn" id="btnMenu"><span id="nomeMenu">desligado</span></button></div>
         <div class="cartao cfg-linha"><div><b>Spotify</b><small>Para baixar playlists inteiras do Spotify.</small></div>
           <button class="btn" id="btnSpotify">Configurar</button></div>
-        <div class="cartao cfg-linha"><div><b>Atualizar o app</b><small id="nomeVersao">beta</small></div>
-          <button class="btn" id="btnAtualizar">Procurar atualização</button></div>
         <div class="cartao cfg-linha"><div><b>Ajuda</b><small>Como usar cada parte e os atalhos (F1).</small></div>
           <button class="btn" id="btnAjuda" aria-keyshortcuts="F1">Abrir a ajuda</button></div>
       </div>
@@ -1747,6 +1761,7 @@ function irAba(nome, focar = true) {
   $("#btnConfig").setAttribute("aria-pressed", CFG.includes(nome));
   if (CFG.includes(nome)) estado.cfgUltima = nome;
   marcarSubNav();
+  if (nome === "trecho" || nome === "formato") abrirDobra("links", true);
   if (focar) $("#aba-" + nome).focus();
 }
 function abaAtual() { return ABAS.find(a => $("#aba-" + a).getAttribute("aria-selected") === "true") || "links"; }
@@ -1789,7 +1804,7 @@ function montarSubNav() {
   }
   $("#sub-design").innerHTML = [["grafico", "Design gráfico", "fontes, texturas, mockups, cores"], ["ambientes", "Ambientes e SketchUp", "pisos, materiais, céus, render…"]]
     .map(([v, n, d]) => `<button class="sub-item" data-sub="design" data-id="${v}" title="${esc(d)}">${esc(n)}</button>`).join("");
-  document.querySelectorAll(".sub-item").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".sub-item[data-sub]").forEach(b => b.onclick = () => {
     const k = b.dataset.sub, id = b.dataset.id;
     if (k === "design") { irAba("design", false); irDz((dz.ultima || {})[id] || (id === "grafico" ? "fontes" : "texturas")); }
     else if (id === "f_formato_video") irAba("formato", false);
@@ -1800,7 +1815,7 @@ function montarSubNav() {
 }
 function marcarSubNav() {
   const aba = abaAtual();
-  document.querySelectorAll(".sub-item").forEach(b => {
+  document.querySelectorAll(".sub-item[data-sub]").forEach(b => {
     let on = false;
     if (b.dataset.sub === "design") { try { const d = $("#dzb-" + (dz.aba || "fontes")); on = aba === "design" && !!d && d.dataset.div === b.dataset.id; } catch (e) { on = false; } }
     else on = window.pdf && aba === b.dataset.sub && !pdf.menu && pdf.atual && pdf.atual.id === b.dataset.id;

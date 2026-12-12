@@ -8,15 +8,16 @@ nenhum programa pesado. Tudo num app só, com as seções numa barra lateral.
 
 A barra lateral tem três grupos:
 
-- **Baixar da internet:** **Vídeos e músicas**, **Cortar um trecho** e **Vídeo para redes**
-  (9:16, 16:9, 1:1, 4:5).
+- **Baixar da internet:** **Vídeos e músicas**. A setinha ao lado abre **Cortar um trecho** e
+  **Vídeo para redes** (9:16, 16:9, 1:1, 4:5).
 - **Arquivos:** **Converter arquivos**, **PDF** e **Mais ferramentas**. A **setinha** ao lado de
   PDF e de Mais ferramentas abre a lista de todas as ferramentas, para ir direto na que quer.
 - **Design:** a setinha mostra **Design gráfico** e **Ambientes e SketchUp**.
 
-A **engrenagem** no alto da barra (ou Ctrl + vírgula) abre as **Configurações**: **Salvar em**
-(a pasta dos downloads), **Histórico** e **Geral** (tema, tamanho do texto, Spotify, botão direito
-do Windows, atualizar e ajuda). Uma bolinha vermelha na engrenagem avisa que tem versão nova.
+A **engrenagem**, no canto de cima à direita (ou Ctrl + vírgula), abre as **Configurações**:
+**Salvar em** (a pasta dos downloads), **Histórico** e **Geral** (tema, tamanho do texto, Spotify,
+botão direito do Windows e ajuda). **Atualizar** fica embaixo da barra lateral; uma bolinha
+vermelha avisa que tem versão nova.
 
 A caixa de links e o **formato** (Vídeo/Música e qualidade) aparecem tanto em **Vídeos e músicas**
 quanto em **Cortar um trecho**.
