@@ -199,8 +199,13 @@ O Design tem duas áreas, escolhidas no topo: **Design gráfico** e **Ambientes 
   tinta fosca, acetinada, grafiato, textura de massa, cimento queimado, linho, veludo, couro,
   azulejo 20×20, azulejo metrô, tijolinho pintado ou ripado. A prévia mostra a imagem repetida
   3×3 para você ver que não tem emenda. Salva em Downloads\Texturas\SketchUp com o tamanho real
-  no nome (ex.: "Terracota - Tijolinho pintado (92 cm).jpg"). No SketchUp: Materiais › Criar
-  material › Usar imagem de textura › escolha o arquivo › largura = o tamanho do nome.
+  no nome (ex.: "Terracota - Tijolinho pintado (92 cm).jpg").
+- **Material .skm:** cada cor/acabamento e cada textura realista baixada também sai como **.skm**,
+  o arquivo de **material do SketchUp** (dentro dele vão a imagem, o nome e o tamanho real).
+  Arraste o .skm para dentro do SketchUp e pinte; ou, na bandeja Materiais, use "Abrir ou criar
+  uma coleção" e escolha a pasta Downloads\Texturas\SketchUp para ver todos de uma vez. A imagem
+  .jpg fica junto para Lumion, V-Ray, Enscape e outros. (Texturas do ambientCG que não informam o
+  tamanho real vêm com 100 cm; dá para ajustar no SketchUp.)
 
 ## Botão direito do Explorador (sem abrir o app)
 

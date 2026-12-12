@@ -599,6 +599,24 @@ def _gravar(url, destino, progresso=None):
     return destino
 
 
+def tamanho_real_cm(site, ident):
+    """Quanto a textura cobre no mundo real (cm), quando o site informa."""
+    try:
+        if site == "polyhaven":
+            d = json.loads(_baixar(f"https://api.polyhaven.com/info/{urllib.parse.quote(ident)}", 20))
+            dim = d.get("dimensions") or []
+            if dim and dim[0]:
+                return round(dim[0] / 10)               # vem em milímetros
+        elif site == "ambientcg":
+            d = json.loads(_baixar("https://ambientcg.com/api/v2/full_json?id=" + urllib.parse.quote(ident), 20))
+            a = (d.get("foundAssets") or [{}])[0]
+            if a.get("dimensionX"):
+                return round(float(a["dimensionX"]))   # em cm
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
 MAPAS_PH = [("Diffuse", "cor"), ("nor_gl", "normal"), ("Rough", "rugosidade"), ("AO", "oclusao"), ("Displacement", "altura")]
 
 

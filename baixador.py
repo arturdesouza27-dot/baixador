@@ -1710,7 +1710,15 @@ class Api:
                 self._emitir("textura", id=ident, mb=round(feito[0] / 1048576, 1))
         try:
             arqs = design.baixar_textura(site, ident, resolucao, pasta, bool(tudo), prog)
-            return {"ok": True, "pasta": pasta, "arquivos": arqs, "n": len(arqs),
+            skm, cm = None, None
+            try:                                       # material pronto para o SketchUp
+                import grafico
+                cor = next((a for a in arqs if re.search(r"(_cor_|_color)", os.path.basename(a), re.I)), arqs[0])
+                cm = design.tamanho_real_cm(site, ident) or 100
+                skm = grafico.salvar_skm(cor, os.path.join(pasta, f"{nome_p} ({resolucao}).skm"), nome or ident, cm)
+            except Exception as e:  # noqa: BLE001
+                diagnostico.passo(f"não fiz o .skm de {ident}: {e}")
+            return {"ok": True, "pasta": pasta, "arquivos": arqs, "n": len(arqs), "skm": skm, "cm": cm,
                     "mb": round(feito[0] / 1048576, 1)}
         except design.ErroDesign as e:
             return {"erro": str(e)}
@@ -1774,9 +1782,11 @@ class Api:
         import grafico
         try:
             im, cm = grafico.cor_skp(cor, acabamento, int(lado), int(semente))
-            nome = f"{nome_cor or cor} - {grafico.ACABAMENTOS_SKP[acabamento]['nome']} ({cm} cm)"
+            acab = grafico.ACABAMENTOS_SKP[acabamento]['nome']
+            nome = f"{nome_cor or cor} - {acab} ({cm} cm)"
             c = grafico.salvar(im, self._pasta_saida("Texturas", "SketchUp"), nome, "jpg")
-            return {"ok": True, "caminho": c, "cm": cm}
+            skm = grafico.salvar_skm(c, os.path.splitext(c)[0] + ".skm", f"{nome_cor or cor} - {acab}", cm)
+            return {"ok": True, "caminho": c, "skm": skm, "cm": cm}
         except grafico.ErroGrafico as e:
             return {"erro": str(e)}
         except Exception as e:  # noqa: BLE001

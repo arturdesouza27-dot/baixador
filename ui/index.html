@@ -982,7 +982,7 @@
       <!-- ---------- Texturas ---------- -->
       <div role="tabpanel" id="dz-texturas" aria-labelledby="dzb-texturas" hidden>
         <h2>Texturas</h2>
-        <p class="sub">Texturas realistas grátis (madeira, pedra, piso, tecido…) em até 8K, do Poly Haven e do ambientCG, para SketchUp, Lumion, V-Ray, Enscape e Blender. São de domínio público (CC0): pode usar até em trabalho comercial, sem dar crédito. Ligue “Todos os mapas” para relevo e brilho realistas no render.</p>
+        <p class="sub">Texturas realistas grátis (madeira, pedra, piso, tecido…) em até 8K, do Poly Haven e do ambientCG, para SketchUp, Lumion, V-Ray, Enscape e Blender. São de domínio público (CC0): pode usar até em trabalho comercial, sem dar crédito. Ligue “Todos os mapas” para relevo e brilho realistas no render. Cada textura também vem como material <b>.skm</b>: é só arrastar para dentro do SketchUp.</p>
         <div class="cartao fontes-filtros">
         <div class="fontes-topo">
           <div class="segmentos" role="radiogroup" aria-label="Site" id="texSite">
@@ -1135,10 +1135,10 @@
             <div class="acoes"><button class="btn" id="skOutra">Outra variação</button><button class="btn btn-principal" id="skSalvar">Salvar</button></div>
             <p class="dica" id="skStatus" role="status" aria-live="polite"></p>
             <details class="dica-skp"><summary>Como usar no SketchUp</summary>
-              <ol><li>Abra <b>Janela › Bandeja padrão › Materiais</b> e clique em <b>Criar material</b> (o ícone com “+”).</li>
-              <li>Marque <b>Usar imagem de textura</b> e escolha o arquivo salvo.</li>
-              <li>Em largura, coloque o tamanho real que aparece no nome do arquivo (ex.: 100 cm).</li>
-              <li>Pinte com o balde. Para mudar o tom depois, use a roda de cores do próprio material.</li></ol>
+              <p>O app salva um <b>.skm</b>, que é o arquivo de <b>material do SketchUp</b>: dentro dele vão a imagem, o nome e o tamanho real. Junto vai a imagem .jpg, para Lumion, V-Ray, Enscape ou outro programa.</p>
+              <ol><li><b>Jeito rápido:</b> arraste o arquivo <b>.skm</b> para dentro da janela do SketchUp e clique na face que quer pintar.</li>
+              <li><b>Ou:</b> em <b>Janela › Bandeja padrão › Materiais</b>, abra o menu da bandeja (setinha ou ícone de detalhes) › <b>Abrir ou criar uma coleção</b> e escolha a pasta <i>Downloads\Texturas\SketchUp</i>: todos os materiais aparecem na bandeja.</li>
+              <li>Para mudar o tom depois, use a roda de cores do próprio material.</li></ol>
             </details>
           </div>
         </div>
@@ -3405,8 +3405,8 @@ async function baixarTextura(it, li, btn) {
   const r = await api().design_baixar_textura(it.site, it.id, it.nome, res, tudo);
   tx.baixando.delete(it.id); btn.disabled = false;
   if (!r || r.erro) { btn.textContent = "Baixar"; st.textContent = (r && r.erro) || "Não deu certo."; return; }
-  btn.textContent = "Abrir na pasta"; btn.dataset.pasta = r.arquivos[0];
-  st.textContent = `✓ ${r.n > 1 ? r.n + " arquivos" : "Baixada"} · ${res} · ${r.mb} MB`;
+  btn.textContent = "Abrir na pasta"; btn.dataset.pasta = r.skm || r.arquivos[0];
+  st.textContent = `✓ ${r.n > 1 ? r.n + " arquivos" : "Baixada"} · ${res} · ${r.mb} MB` + (r.skm ? ` · com material .skm do SketchUp (${r.cm} cm)` : "");
   log(`Textura “${it.nome}” (${res}) salva em ${r.pasta}`, "ok");
 }
 
@@ -3571,8 +3571,8 @@ $("#skSalvar").onclick = async () => {
   const b = $("#skSalvar"); b.disabled = true; $("#skStatus").textContent = "Salvando…";
   const r = await api().skp_salvar(gr.sk.cor, gr.sk.nome, gr.sk.acab, +$("#skLado").value, gr.sk.semente); b.disabled = false;
   if (r.erro) { $("#skStatus").textContent = r.erro; return; }
-  $("#skStatus").innerHTML = `✓ Salvo: ${esc(r.caminho)} <button class="btn-link" data-mostrar>Abrir na pasta</button><br>No SketchUp, use largura de ${r.cm} cm.`;
-  $("#skStatus [data-mostrar]").onclick = () => api().mostrar_arquivo(r.caminho);
+  $("#skStatus").innerHTML = `✓ Salvo o material <b>.skm</b> (e a imagem .jpg): ${esc(r.skm || r.caminho)} <button class="btn-link" data-mostrar>Abrir na pasta</button><br>Arraste o .skm para dentro do SketchUp: ele já vem com a cor, a textura e o tamanho real (${r.cm} cm).`;
+  $("#skStatus [data-mostrar]").onclick = () => api().mostrar_arquivo(r.skm || r.caminho);
   log("Material salvo: " + r.caminho, "ok");
 };
 function texEvento(e) { const st = tx.baixando.get(e.id); if (st) st.textContent = `${e.mb} MB…`; }

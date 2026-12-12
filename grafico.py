@@ -691,3 +691,93 @@ def galeria(site, tipo="mockup", categoria="", busca="", pagina=1):
         itens.append({"id": p.get("id"), "nome": titulo, "miniatura": mini, "pagina": p.get("link", "")})
     return {"total": total, "itens": itens}
 
+
+
+# ======================================================================= material do SketchUp (.skm)
+def _xml(t):
+    return (str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            .replace('"', "&quot;").replace("'", "&apos;"))
+
+
+def salvar_skm(imagem, destino, nome, largura_cm, altura_cm=None):
+    """Grava um material do SketchUp (.skm): um .zip com document.xml (cor, textura e tamanho real
+    em polegadas), documentProperties.xml, references.xml, miniatura e a imagem em ref/.
+    'imagem' pode ser uma imagem PIL ou o caminho de um arquivo. Devolve o caminho do .skm."""
+    import zipfile
+    from datetime import datetime, timezone
+    from PIL import Image
+    if isinstance(imagem, str):
+        with open(imagem, "rb") as f:
+            dados = f.read()
+        ext = os.path.splitext(imagem)[1].lower().lstrip(".") or "jpg"
+        img = Image.open(io.BytesIO(dados))
+        img.load()
+    else:
+        img = imagem
+        b = io.BytesIO()
+        img.convert("RGB").save(b, "JPEG", quality=93)
+        dados, ext = b.getvalue(), "jpg"
+    if ext == "jpeg":
+        ext = "jpg"
+    r, g, bl = img.convert("RGB").resize((1, 1), Image.LANCZOS).getpixel((0, 0))
+    media = (bl << 16) | (g << 8) | r                 # o SketchUp guarda a cor média como BGR
+    slug = re.sub(r"[^a-z0-9]+", "_", nome.lower()).strip("_") or "material"
+    arq = f"{slug}.{ext}"
+    interno = f"{slug}_1.{ext}"
+    xs = max(0.5, float(largura_cm) / 2.54)          # polegadas
+    ys = max(0.5, float(altura_cm or largura_cm) / 2.54)
+    agora = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    doc = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="no" ?>\n'
+        '<materialDocument xmlns="http://sketchup.google.com/schemas/sketchup/1.0/material"'
+        ' xmlns:mat="http://sketchup.google.com/schemas/sketchup/1.0/material"'
+        ' xmlns:r="http://sketchup.google.com/schemas/1.0/references"'
+        ' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"'
+        ' xsi:schemaLocation="http://sketchup.google.com/schemas/sketchup/1.0/material'
+        ' http://sketchup.google.com/schemas/sketchup/1.0/material.xsd">\n'
+        f'  <mat:material name="{_xml(nome)}" type="1" workflow="0" colorRed="{r}" colorGreen="{g}"'
+        f' colorBlue="{bl}" colorizeType="0" trans="0" useTrans="0" hasTexture="1">\n'
+        f'    <mat:texture textureFilename="{_xml(arq)}" xScale="{xs:.6f}" yScale="{ys:.6f}" avgColor="{media}">\n'
+        '      <mat:images>\n'
+        f'        <mat:image id="1" path="{_xml(interno)}" file_name="{_xml(arq)}" />\n'
+        '      </mat:images>\n'
+        '    </mat:texture>\n'
+        '  </mat:material>\n'
+        '</materialDocument>\n')
+    props = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="no" ?>\n'
+        '<documentProperties xmlns="http://sketchup.google.com/schemas/1.0/documentproperties"'
+        ' xmlns:dp="http://sketchup.google.com/schemas/1.0/documentproperties"'
+        ' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"'
+        ' xsi:schemaLocation="http://sketchup.google.com/schemas/1.0/documentproperties'
+        ' http://sketchup.google.com/schemas/1.0/documentproperties.xsd">\n'
+        f'  <dp:title>{_xml(nome)}</dp:title>\n'
+        '  <dp:description></dp:description>\n  <dp:creator></dp:creator>\n  <dp:keywords></dp:keywords>\n'
+        '  <dp:lastModifiedBy></dp:lastModifiedBy>\n  <dp:revision>0</dp:revision>\n'
+        f'  <dp:created>{agora}</dp:created>\n  <dp:modified>{agora}</dp:modified>\n'
+        '  <dp:thumbnail>doc_thumbnail.png</dp:thumbnail>\n'
+        '  <dp:generator dp:name="Material" dp:version="1" />\n'
+        '</documentProperties>\n')
+    refs = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="no" ?>\n'
+        '<references xmlns="http://sketchup.google.com/schemas/1.0/references"'
+        ' xmlns:r="http://sketchup.google.com/schemas/1.0/references"'
+        ' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"'
+        ' xsi:schemaLocation="http://sketchup.google.com/schemas/1.0/references'
+        ' http://sketchup.google.com/schemas/1.0/references.xsd" />\n')
+    mini = img.convert("RGB").copy()
+    mini.thumbnail((128, 128), Image.LANCZOS)
+    tela = Image.new("RGBA", (128, 128), (0, 0, 0, 0))
+    tela.paste(mini.convert("RGBA"), ((128 - mini.width) // 2, (128 - mini.height) // 2))
+    bm = io.BytesIO()
+    tela.save(bm, "PNG")
+    os.makedirs(os.path.dirname(destino) or ".", exist_ok=True)
+    tmp = destino + ".part"
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("document.xml", doc)
+        z.writestr("documentProperties.xml", props)
+        z.writestr("references.xml", refs)
+        z.writestr("doc_thumbnail.png", bm.getvalue())
+        z.writestr(f"ref/{interno}", dados, compress_type=zipfile.ZIP_STORED)
+    os.replace(tmp, destino)
+    return destino
