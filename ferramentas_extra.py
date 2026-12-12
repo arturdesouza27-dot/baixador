@@ -750,6 +750,71 @@ def gif(arquivos, op, destino, progresso, cancelado=_nada):
     return criados
 
 
+def numero_whatsapp(txt):
+    """Só os dígitos, com o código do país (Brasil = 55 se vier só DDD + número)."""
+    d = re.sub(r"\D", "", txt or "")
+    if len(d) in (10, 11):
+        d = "55" + d
+    return d if 11 <= len(d) <= 15 else ""
+
+
+def enviar_figurinha_para_mim(caminho, numero):
+    """Abre a conversa com o próprio número no WhatsApp do PC, cola a figurinha e envia
+    (como se a pessoa apertasse Ctrl+V e Enter). Só aperta as teclas se a janela da frente for
+    o WhatsApp. Devolve "enviado", "colado" (abriu e colou, falta o Enter) ou "copiado"."""
+    import ctypes
+    import subprocess
+    import time
+    if os.name != "nt" or not numero:
+        return "copiado"
+    env = dict(os.environ, BX_ARQ=os.path.abspath(caminho))
+    subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                    "Set-Clipboard -LiteralPath $env:BX_ARQ"],
+                   env=env, timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), check=False)
+    u32 = ctypes.windll.user32
+
+    def titulo_frente():
+        h = u32.GetForegroundWindow()
+        buf = ctypes.create_unicode_buffer(256)
+        u32.GetWindowTextW(h, buf, 256)
+        return buf.value or ""
+
+    def no_whatsapp():
+        if "whatsapp" in titulo_frente().lower():
+            return True
+        h = u32.FindWindowW(None, "WhatsApp")
+        if h:
+            u32.ShowWindow(h, 9)                      # restaura se estiver minimizado
+            u32.SetForegroundWindow(h)
+            time.sleep(0.4)
+        return "whatsapp" in titulo_frente().lower()
+
+    def teclas(*cods):
+        for c in cods:
+            u32.keybd_event(c, 0, 0, 0)
+        for c in reversed(cods):
+            u32.keybd_event(c, 0, 2, 0)
+
+    try:
+        os.startfile(f"whatsapp://send?phone={numero}")  # noqa: S606
+    except OSError:
+        return "copiado"                                  # sem o app do WhatsApp para Windows
+    fim = time.time() + 15
+    while time.time() < fim and not no_whatsapp():
+        time.sleep(0.5)
+    if not no_whatsapp():
+        return "copiado"
+    time.sleep(2.5)                                       # a conversa termina de abrir
+    if not no_whatsapp():
+        return "copiado"
+    teclas(0x11, 0x56)                                    # Ctrl+V
+    time.sleep(2.0)                                       # aparece a figurinha pronta para enviar
+    if not no_whatsapp():
+        return "colado"
+    teclas(0x0D)                                          # Enter
+    return "enviado"
+
+
 def copiar_arquivo_e_abrir_whatsapp(caminho):
     """Põe o ARQUIVO na área de transferência (como Ctrl+C no Explorer) e abre o WhatsApp.
     Devolve "app", "web" ou "" (só copiou)."""

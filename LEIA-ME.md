@@ -9,6 +9,9 @@ nenhum programa pesado. Tudo num app só, com as seções numa barra lateral.
 A caixa de links e o **formato** (Vídeo/Música e qualidade) aparecem tanto em **Links** quanto
 em **Trecho**. A pasta fica na seção **Salvar em**.
 
+O visual é em **blocos**: em tela larga, o conteúdo fica à esquerda e o cartão **Como baixar**
+(ou as opções da ferramenta, com o botão principal) fica fixo à direita, usando a tela toda.
+
 
 - **YouTube / YouTube Music:** vídeo ou playlist inteira.
   - **Vídeo:** MP4 (melhor, 4K, 1440p, 1080p, 720p, 480p, 360p), WEBM, MKV e **GIF animado**
@@ -25,7 +28,8 @@ em **Trecho**. A pasta fica na seção **Salvar em**.
   recorte em vermelho e o vídeo baixado já sai nesse formato (e no trecho escolhido, e em GIF se
   quiser). **Ajustar…** abre a aba Formato, que baixa o vídeo da lista sozinha (só o trecho, se
   houver) para mostrar a prévia completa: o que seguir, onde cortar e zoom valem também para os
-  próximos downloads.
+  próximos downloads. Na aba Formato, **colar um link já começa a baixar sozinho** e a prévia
+  aparece na hora, antes de terminar o download.
 - **Spotify:** cole o link de uma playlist ou de um álbum e ele **vira a lista de músicas na
   hora** (com uma linha `# Nome da playlist` em cima, que vira o nome da pasta). O app e baixa cada música do **YouTube Music** (áudio oficial), com nome, artista e álbum
   gravados no arquivo. Músicas que já estão na pasta são puladas.
@@ -98,10 +102,14 @@ Mantendo a qualidade:
 Ferramentas do dia a dia, todas feitas no seu computador (o original nunca é alterado):
 
 Novas: **Vídeo para GIF** e **Figurinha do WhatsApp** (imagem, GIF ou vídeo vira figurinha
-512×512, animada até 10 s e no tamanho que o WhatsApp aceita). O botão **Figurinha no WhatsApp**
-copia a figurinha e abre o WhatsApp: entre na conversa, aperte Ctrl+V e envie; depois clique nela
-e em "Adicionar às favoritas" para guardar. (O WhatsApp não deixa outro programa pôr figurinhas
-direto no seu pacote.)
+512×512, animada até 10 s e no tamanho que o WhatsApp aceita).
+
+**Figurinha direto no seu WhatsApp:** no botão **WhatsApp** (canto de baixo da barra lateral)
+salve o seu número com DDD (fica só neste computador). Aí o botão **Figurinha no WhatsApp** abre
+a sua conversa **"Você"** no app WhatsApp para Windows e **envia a figurinha sozinho** (não mexa
+no teclado por uns 5 segundos). Para guardar no seu pacote, clique na figurinha que chegou e em
+"Adicionar às favoritas" (isso o WhatsApp não deixa outro programa fazer). Sem número salvo, a
+figurinha é copiada e o WhatsApp abre: é só colar (Ctrl+V) na conversa.
 
 Ao entrar em **PDF** ou **Ferramentas** aparece um menu com cartões; clique de novo no nome da aba
 (ou em "← Todas as ferramentas") para voltar a ele. O botão principal fica sempre visível no pé da tela.

@@ -141,9 +141,46 @@ class _ServidorPrevia:
             def log_message(self, *a):
                 pass
 
+            def _remoto(self, url, cab):
+                """Repassa um vídeo da internet (com os cabeçalhos que o site pede e o "Range")."""
+                import urllib.error
+                import urllib.request
+                pedido = dict(cab or {})
+                faixa = re.match(r"bytes=(\d+)-(\d*)", self.headers.get("Range") or "bytes=0-")
+                ini = int(faixa.group(1)) if faixa else 0
+                fim = int(faixa.group(2)) if faixa and faixa.group(2) else ini + (8 << 20) - 1
+                # pedaços de até 8 MB: o YouTube recusa pedidos "até o fim" de arquivos grandes
+                pedido["Range"] = f"bytes={ini}-{min(fim, ini + (8 << 20) - 1)}"
+                try:
+                    r = urllib.request.urlopen(urllib.request.Request(url, headers=pedido), timeout=20)  # noqa: S310
+                except urllib.error.HTTPError as e:
+                    self.send_error(e.code)
+                    return
+                except Exception:  # noqa: BLE001
+                    self.send_error(502)
+                    return
+                with r:
+                    self.send_response(r.status)
+                    for k in ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges"):
+                        if r.headers.get(k):
+                            self.send_header(k, r.headers[k])
+                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.end_headers()
+                    try:
+                        while True:
+                            bloco = r.read(1 << 16)
+                            if not bloco:
+                                break
+                            self.wfile.write(bloco)
+                    except (BrokenPipeError, ConnectionError, OSError):
+                        pass
+
             def do_GET(self):  # noqa: N802
                 cod = self.path.split("/")[2] if self.path.count("/") >= 2 else ""
                 caminho = dono.arquivos.get(cod)
+                if isinstance(caminho, tuple):
+                    self._remoto(*caminho)
+                    return
                 if not caminho or not os.path.isfile(caminho):
                     self.send_error(404)
                     return
@@ -191,6 +228,14 @@ class _ServidorPrevia:
         srv.daemon_threads = True
         self.porta = srv.server_address[1]
         threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    def url_remota(self, url, cabecalhos):
+        with self._trava:
+            if self.porta is None:
+                self._iniciar()
+            cod = uuid.uuid4().hex
+            self.arquivos[cod] = (url, dict(cabecalhos or {}))
+        return f"http://127.0.0.1:{self.porta}/v/{cod}/video.mp4"
 
     def url(self, caminho):
         with self._trava:
@@ -1172,6 +1217,42 @@ class Api:
         return True
 
     # ------------------------------------------------------------ prévia do "Formato do vídeo"
+    def previa_link(self, url):
+        """Prévia na hora de um link (antes de baixar): o vídeo toca direto do site, passando pelo
+        servidor local. Devolve {url, titulo, duracao, w, h, miniatura} ou {erro, miniatura}."""
+        url = (url or "").strip()
+        if not re.match(r"https?://", url, re.I):
+            return {"erro": "Isso não é um link de vídeo."}
+        opts = {"quiet": True, "no_warnings": True, "skip_download": True, "noplaylist": True,
+                "logger": _LoggerMudo(),
+                # um arquivo só com imagem e som (H.264 primeiro, que o navegador toca)
+                # (o YouTube quase não tem mais esse arquivo: aí vai só a imagem, sem som)
+                "format": ("b[height<=720][vcodec^=avc1][acodec!=none][protocol^=http]/"
+                           "bv*[height<=720][vcodec^=avc1][protocol^=http]/b[height<=720][ext=mp4][protocol^=http]/"
+                           "bv*[height<=720][ext=mp4][protocol^=http]/b[protocol^=http]/bv*[protocol^=http]/b"),
+                "js_runtimes": {"deno": {"path": self._deno} if self._deno else {}, "node": {}}}
+        try:
+            with yt_dlp.YoutubeDL(opts) as y:
+                i = y.extract_info(url, download=False)
+        except Exception as e:  # noqa: BLE001
+            return {"erro": limpar_erro(e)[:200]}
+        if not i:
+            return {"erro": "Não consegui ler este link."}
+        if i.get("_type") in ("playlist", "multi_video"):
+            ents = [e for e in (i.get("entries") or []) if e]
+            if not ents:
+                return {"erro": "Esse link é uma playlist."}
+            i = ents[0]
+        mini = i.get("thumbnail") or ((i.get("thumbnails") or [{}])[-1] or {}).get("url") or ""
+        base = {"titulo": i.get("title") or "", "duracao": i.get("duration"), "miniatura": mini}
+        direto = i.get("url")
+        if not direto and i.get("requested_formats"):
+            direto = i["requested_formats"][0].get("url")
+        if not direto or (i.get("protocol") or "").startswith(("m3u8", "http_dash")):
+            return {**base, "erro": "Este site não deixa tocar antes de baixar."}
+        return {**base, "url": self._servidor.url_remota(direto, i.get("http_headers")),
+                "w": i.get("width"), "h": i.get("height"), "som": (i.get("acodec") or "none") != "none"}
+
     def previa_video(self, caminho, leve=False):
         """URL para tocar o vídeo na prévia. leve=True: faz uma cópia pequena em MP4 (para formatos
         que o navegador não toca, como MKV/AVI/WMV ou HEVC)."""
@@ -1382,8 +1463,21 @@ class Api:
         threading.Thread(target=rodar, daemon=True).start()
         return {"ok": True}
 
+    def whatsapp_numero(self, novo=None):
+        """Número do próprio WhatsApp (fica só no config deste PC). novo="" apaga."""
+        import ferramentas_extra
+        if novo is not None:
+            n = ferramentas_extra.numero_whatsapp(novo)
+            if novo and not n:
+                return {"erro": "Número inválido. Use DDD + número, ex.: 11 91234-5678."}
+            self._cfg["whatsapp"] = n
+            salvar_config(self._cfg)
+        n = self._cfg.get("whatsapp") or ""
+        return {"numero": n, "mostrar": (f"+{n[:2]} {n[2:4]} …{n[-4:]}" if n else "")}
+
     def figurinha_whatsapp(self, caminho, encaixe="inteiro"):
-        """Cria a figurinha (se ainda não for uma), copia o arquivo e abre o WhatsApp."""
+        """Cria a figurinha (se ainda não for uma) e manda para a própria conversa no WhatsApp do PC.
+        Sem número salvo (ou sem o app): copia o arquivo e abre o WhatsApp."""
         import ferramentas_extra
         if not caminho or not os.path.isfile(caminho):
             return {"erro": "Arquivo não encontrado."}
@@ -1391,9 +1485,14 @@ class Api:
             fig = caminho
             if not caminho.lower().endswith("(figurinha).webp"):
                 fig = ferramentas_extra.figurinha_um(caminho, "", lambda *a: None, encaixe=encaixe)
+            numero = self._cfg.get("whatsapp") or ""
+            envio = ferramentas_extra.enviar_figurinha_para_mim(fig, numero) if numero else "copiado"
+            if envio != "copiado":
+                return {"ok": True, "arquivo": fig, "nome": os.path.basename(fig), "envio": envio,
+                        "tamanho": os.path.getsize(fig)}
             aberto = ferramentas_extra.copiar_arquivo_e_abrir_whatsapp(fig)
             return {"ok": True, "arquivo": fig, "nome": os.path.basename(fig), "aberto": aberto,
-                    "tamanho": os.path.getsize(fig)}
+                    "envio": "copiado", "tamanho": os.path.getsize(fig)}
         except Exception as e:  # noqa: BLE001
             return {"erro": f"Não consegui criar a figurinha: {str(e)[:150]}"}
 

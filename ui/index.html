@@ -456,6 +456,90 @@
     aside { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--linha); }
     main { padding: 1.6rem 1.3rem 2.5rem; }
   }
+
+  /* ================================================ visual em blocos (cartões) e duas colunas */
+  :root { --raio: 12px; --raio-p: 8px; --gap: 1.1rem; }
+  main { max-width: 118rem; padding: 1.9rem 2.4rem 2.6rem; }
+  .sub { margin-bottom: 1.2rem; }
+  .btn, .mini, textarea, input[type=text], input[type=search], input[type=number], input[type=password], select,
+  .radios span, .cartao-ferr, .kbd, .lista select, .segmentos { border-radius: var(--raio-p); }
+  .btn-principal { border-radius: 10px; }
+  .segmentos { overflow: hidden; }
+  .segmentos button { border-radius: 0; }
+  /* cartões */
+  .cartao, .bloco { background: var(--fundo2); border: 1px solid var(--linha); border-radius: var(--raio);
+                    padding: 1.15rem 1.3rem; margin: 0 0 var(--gap); }
+  .bloco:first-of-type { padding-top: 1.15rem; border-top: 1px solid var(--linha); }
+  .cartao .cartao, .bloco .bloco { background: transparent; border: 0; padding: 0; margin: 0; }
+  [data-tema="claro"] .cartao, [data-tema="claro"] .bloco { background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  /* barra lateral: itens como abas arredondadas */
+  .item { border-left: 0; margin: 1px .6rem; width: calc(100% - 1.2rem); border-radius: 10px; padding: .45rem .8rem; }
+  .item[aria-selected="true"] { background: var(--fundo2); box-shadow: inset 0 0 0 1px var(--linha2); }
+  .grupo-nav { padding-left: 1.4rem; }
+  /* ---- Baixar (Links e Trecho): conteúdo à esquerda, opções e botão à direita */
+  .so-largo { display: none; }
+  .lado-baixar { margin-top: 0; }
+  main.dupla .lado-baixar { background: var(--fundo2); border: 1px solid var(--linha); border-radius: var(--raio);
+                            padding: 1.15rem 1.3rem; margin-top: var(--gap); }
+  [data-tema="claro"] main.dupla .lado-baixar { background: #fff; }
+  .estado-caixa { margin-top: var(--gap); border-top: 1px solid var(--linha); padding-top: 1.1rem; }
+  .opcoes-baixar { margin-top: 0; padding-top: 0; border-top: 0; }
+  #caixaLinks .dica { margin-top: .6rem; }
+  .previa-links { margin-top: 0; }
+  @media (min-width: 1180px) {
+    main.dupla { display: grid; grid-template-rows: auto 1fr; grid-template-columns: minmax(0, 1fr) minmax(21rem, 27rem); column-gap: 1.4rem; align-items: start; }
+    main.dupla > .painel { grid-column: 1; grid-row: 1; min-width: 0; }
+    main.dupla #areaBaixar { display: contents; }
+    main.dupla .lado-baixar { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 1.2rem; margin-top: 4.6rem; }
+    main.dupla .estado-caixa { grid-column: 1; grid-row: 2; margin-top: 0; }
+    main.dupla .so-largo { display: block; }
+    main.dupla .opcoes-baixar .linha { flex-wrap: wrap; }
+    main.dupla .opcoes-baixar .linha .cresce { max-width: none; flex-basis: 100%; }
+    main.dupla .opcoes-baixar .segmentos { width: 100%; display: flex; }
+    main.dupla .opcoes-baixar .segmentos button { flex: 1; }
+    main.dupla .opcoes.largo { flex-direction: column; gap: .7rem; }
+    main.dupla .lado-baixar .acoes { flex-direction: column; align-items: stretch; gap: .55rem; margin-top: 1.2rem; }
+    main.dupla .lado-baixar .acoes .btn-principal { width: 100%; }
+    .trecho-topo { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+  }
+  /* ---- Ferramentas, PDF e Formato: arquivos e prévia à esquerda, opções e botão à direita */
+  .ferr-grade { display: flex; flex-direction: column; }
+  .ferr-esq, .ferr-dir { display: contents; }
+  #pdfBlocoArq { order: 1; } #pfBloco, #pvBloco { order: 2; } #pdfCartaoOp { order: 3; } #pdfReorg { order: 4; }
+  .ferr-dir .barra-acao { order: 5; } #pdfResultados { order: 6; }
+  @media (min-width: 1180px) {
+    .ferr-grade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(22rem, 30rem); column-gap: 1.4rem; align-items: start; }
+    .ferr-esq { display: block; min-width: 0; }
+    .ferr-dir { display: block; position: sticky; top: 1.2rem; max-height: calc(100vh - 2.4rem); overflow-y: auto;
+                background: var(--fundo2); border: 1px solid var(--linha); border-radius: var(--raio); padding: 1.15rem 1.3rem; }
+    [data-tema="claro"] .ferr-dir { background: #fff; }
+    .ferr-dir .bloco { background: transparent; border: 0; padding: 0 0 1rem; margin: 0 0 1rem; border-bottom: 1px solid var(--linha); border-radius: 0; box-shadow: none; }
+    .ferr-dir .campos-op { grid-template-columns: 1fr; }
+    .ferr-dir .barra-acao { position: static; border-top: 0; padding: 0; background: transparent; }
+    .ferr-dir .barra-acao .acoes { flex-direction: column; align-items: stretch; gap: .7rem; }
+    .ferr-dir .barra-acao .acoes .cresce { display: none; }
+    .ferr-dir .barra-acao .btn-principal { width: 100%; }
+    .ferr-dir .radios { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
+    #pdfPainel:has(#pdfBlocoArq[hidden]) .ferr-esq:not(:has(.bloco:not([hidden]))) { display: none; }
+  }
+  /* cartões do menu de ferramentas */
+  .cartoes { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .8rem; }
+  .cartao-ferr { background: var(--fundo2); border-color: var(--linha); border-radius: var(--raio); }
+  /* listas em cartão */
+  .fila li, .lista li, .resultados li { border-bottom-color: var(--linha); }
+  /* ---- Fontes em grade de cartões */
+  .fontes-filtros .fontes-ctrl:last-child { margin-bottom: 0; }
+  .fontes-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(25rem, 1fr)); gap: .9rem; margin-top: .9rem; }
+  .fontes-lista li, .fontes-lista li:first-child { background: var(--fundo2); border: 1px solid var(--linha); border-radius: var(--raio);
+                                                   padding: .9rem 1.1rem 1rem; display: flex; flex-direction: column; min-width: 0; }
+  [data-tema="claro"] .fontes-lista li { background: #fff; }
+  .fontes-lista .f-topo { align-items: center; }
+  .fontes-lista .f-topo b { flex: 1 1 auto; }
+  .fontes-lista .f-topo .meta { order: 9; flex-basis: 100%; }
+  .fontes-lista .f-amostra { margin-top: .5rem; }
+  .fontes-lista .f-img { margin-top: .6rem; border-radius: 6px; }
+  /* histórico */
+  #histLista { display: grid; grid-template-columns: repeat(auto-fill, minmax(30rem, 1fr)); gap: 0 1.6rem; }
 </style>
 </head>
 <body>
@@ -487,6 +571,7 @@
       <button class="txt" id="btnSpotify">Spotify</button>
       <button class="txt" id="btnAjuda" aria-keyshortcuts="F1">Ajuda</button>
       <button class="txt largo" id="btnMenu" hidden>Botão direito: <span class="estado" id="nomeMenu">desligado</span></button>
+      <button class="txt largo" id="btnZap">WhatsApp: <span class="estado" id="nomeZap">configurar</span></button>
       <button class="txt largo" id="btnAtualizar">Atualizar <span class="estado" id="nomeVersao"></span></button>
     </div>
   </aside>
@@ -496,7 +581,7 @@
     <section class="painel" id="p-links" role="tabpanel" aria-labelledby="aba-links">
       <h2>Links</h2>
       <p class="sub">YouTube, YouTube Music, Spotify ou o nome da música. Um por linha.</p>
-      <div id="caixaLinks">
+      <div id="caixaLinks" class="cartao">
       <div class="aviso-link" id="avisoLink" hidden role="status">
         <span>Você copiou um link:</span><span class="url" id="avisoLinkUrl"></span>
         <button class="btn" id="avisoLinkPor">Pôr na lista</button>
@@ -514,7 +599,7 @@
       <div class="chips" id="chips" aria-live="polite"></div>
       <div class="aviso-spotify" id="avisoSpotify" hidden></div>
       </div>
-      <div class="previa-links" id="previaLinks" hidden>
+      <div class="previa-links cartao" id="previaLinks" hidden>
         <div id="lugarTelaLinks"></div>
         <div class="info-previa" id="infoLinks">
           <p class="dica" id="resumoPrevia" style="margin:0"></p>
@@ -526,7 +611,7 @@
       <h2>Trecho</h2>
       <p class="sub">Cole o link e escolha a parte do vídeo. A prévia toca só o trecho escolhido, repetindo.</p>
       <div id="lugarLinksTrecho"></div>
-      <div class="trecho-topo">
+      <div class="trecho-topo cartao">
         <div class="tela-caixa" id="telaCaixa">
           <div class="tela-previa" id="telaPrevia"><div class="msg" id="msgPrevia">Cole o link do vídeo na caixa acima para ver a prévia aqui.</div></div>
           <div class="moldura-tela" id="telaMoldura" hidden aria-hidden="true"><span></span></div>
@@ -543,6 +628,7 @@
           <p class="dica" style="margin:0">Arraste as bolinhas da barra ou digite os tempos. Vale para todos os links da lista.</p>
         </div>
       </div>
+      <div class="cartao">
       <div class="faixa-bloco">
         <div class="faixa-num"><span>Início <strong id="txtIni">0:00</strong></span><span>Duração <strong id="txtDur">—</strong></span><span>Fim <strong id="txtFim">—</strong></span></div>
         <div class="faixa" id="faixa">
@@ -557,6 +643,7 @@
         <div class="campo"><label for="fim">Termina em</label><input type="text" id="fim" inputmode="numeric" placeholder="até o final" aria-describedby="dicaTempo"></div>
       </div>
       <p class="dica" id="dicaTempo">Pode digitar só os números: 130 = 1:30, 1713 = 17:13, 10522 = 1:05:22. Fim vazio = até o final.</p>
+      </div>
     </section>
 
     <section class="painel" id="p-pasta" role="tabpanel" aria-labelledby="aba-pasta" hidden>
@@ -586,6 +673,8 @@
     </section>
 
     <div id="areaBaixar">
+      <div class="lado-baixar" id="ladoBaixar">
+      <h3 class="so-largo">Como baixar</h3>
       <div class="opcoes-baixar">
         <div class="campo">
           <span class="rot" id="rotFormato">Formato</span>
@@ -625,7 +714,8 @@
         <button class="btn" id="btnProximo">Escolher um trecho →</button>
         <button class="btn" id="btnIrFormato">Ajustar o formato →</button>
       </div>
-      <div class="estado-caixa">
+      </div>
+      <div class="estado-caixa cartao">
         <div class="status" id="statusTxt" role="status" aria-live="polite">Pronto. Cole um link e aperte Baixar.</div>
         <div class="detalhe" id="detalheTxt"></div>
         <div class="barra" id="barra" role="progressbar" aria-label="Progresso geral" aria-valuemin="0" aria-valuemax="100"><div></div></div>
@@ -651,6 +741,8 @@
         <h2 id="pdfTitulo"></h2>
         <p class="sub" id="pdfDesc"></p>
 
+        <div class="ferr-grade">
+        <div class="ferr-esq">
         <div class="bloco" id="pdfBlocoArq">
           <h3 id="pdfRotArq">Arquivos</h3>
           <div class="linha">
@@ -670,11 +762,6 @@
             <button class="btn" id="pdfLinksDaLista" hidden style="margin-top:.6rem"></button>
             <p class="dica" id="pdfLinkMsg" role="status" aria-live="polite" style="margin-bottom:0"></p>
           </div>
-        </div>
-
-        <div class="bloco" id="pdfCartaoOp">
-          <h3>Opções</h3>
-          <div class="campos-op" id="pdfOpcoes"></div>
         </div>
 
         <div class="bloco" id="pfBloco" hidden>
@@ -751,6 +838,13 @@
           <ol class="grade-pags" id="reorgGrade" aria-label="Páginas do novo PDF"></ol>
         </div>
 
+        </div>
+        <div class="ferr-dir">
+        <div class="bloco" id="pdfCartaoOp">
+          <h3>Opções</h3>
+          <div class="campos-op" id="pdfOpcoes"></div>
+        </div>
+
         <div class="barra-acao">
           <div class="acoes">
             <button class="btn-principal" id="pdfExecutar" aria-keyshortcuts="Control+Enter"><span id="pdfExecTxt">Executar</span><kbd>Ctrl + Enter</kbd></button>
@@ -767,6 +861,8 @@
           <div class="barra" id="pdfBarra" role="progressbar" aria-label="Progresso" aria-valuemin="0" aria-valuemax="100"><div></div></div>
         </div>
         <ul class="resultados" id="pdfResultados" aria-label="Arquivos criados"></ul>
+        </div>
+        </div>
       </div>
     </section>
 
@@ -782,6 +878,7 @@
       <div role="tabpanel" id="dz-fontes" aria-labelledby="dzb-fontes">
         <h2>Fontes</h2>
         <p class="sub">Fontes grátis do Google Fonts, DaFont, Fontshare e Font Squirrel, e as que já estão no seu PC. Instale com um clique ou arraste arquivos .ttf/.otf para cá.</p>
+        <div class="cartao fontes-filtros">
         <div class="fontes-topo">
           <div class="segmentos" role="radiogroup" aria-label="Onde procurar" id="fonteOrigem">
             <button type="button" role="radio" aria-checked="true" data-v="google">Google Fonts</button>
@@ -815,6 +912,7 @@
         <div class="fontes-ctrl" id="fonteSiteOp" hidden>
           <label class="interruptor"><input type="checkbox" id="fonteComercial" role="switch"><span class="trilho" aria-hidden="true"></span>Só as liberadas para trabalho comercial</label>
           <span class="dica" id="fonteSiteSobre"></span>
+        </div>
         </div>
         <p class="dica" id="fonteInfo" role="status" aria-live="polite">Carregando…</p>
         <ul class="fontes-lista" id="fonteLista" aria-label="Fontes"></ul>
@@ -1010,6 +1108,23 @@
   </form>
 </dialog>
 
+<dialog id="dlgZap" aria-labelledby="dzapT">
+  <form method="dialog" class="dlg-corpo">
+    <h2 id="dzapT">Figurinhas direto no seu WhatsApp</h2>
+    <p>Com o seu número, o app abre a sua conversa <b>“Você”</b> (mensagem para mim) no WhatsApp do PC e <b>envia a figurinha sozinho</b>.
+       Para guardar no seu pacote, clique na figurinha que chegou e em <b>“Adicionar às favoritas”</b> (isso o WhatsApp não deixa outro programa fazer).</p>
+    <div class="campo"><label for="zapNum">Seu número do WhatsApp, com DDD</label>
+      <input type="text" id="zapNum" inputmode="tel" autocomplete="off" placeholder="ex.: 11 91234-5678"></div>
+    <p class="dica">Fica guardado só neste computador. Precisa do app WhatsApp para Windows conectado. Enquanto ele envia (uns 5 segundos), não mexa no teclado.</p>
+    <p class="dica" id="zapErro" role="alert"></p>
+    <div class="dlg-botoes">
+      <button type="button" class="btn" id="zapApagar" hidden>Apagar número</button>
+      <button type="button" class="btn" id="zapSoCopiar">Agora não (só copiar)</button>
+      <button type="button" class="btn-principal" id="zapSalvar">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="dlgMenu" aria-labelledby="dmT">
   <form method="dialog" class="dlg-corpo">
     <h2 id="dmT">Botão direito do Explorador</h2>
@@ -1139,6 +1254,7 @@ function irAba(nome, focar = true) {
     if ($("#telaCaixa").parentElement !== $(".trecho-topo")) { $(".trecho-topo").prepend($("#telaCaixa")); $(".trecho-topo .info-previa").prepend($("#tituloPrevia")); }
   }
   $("#btnProximo").hidden = nome !== "links";
+  document.querySelector("main").classList.toggle("dupla", BAIXAR.includes(nome));
   if (nome === "links" || nome === "trecho") { prepararPrevia(); resumoPrevia(); }
   if (focar) $("#aba-" + nome).focus();
 }
@@ -1841,14 +1957,16 @@ const GRUPOS_FERR = {
         ["Transformar", ["comprimir", "imagens_pdf", "pdf_texto"]],
         ["Escrever no PDF", ["numerar", "marca"]],
         ["Senha", ["proteger", "desproteger"]]],
-  ferr: [["Vídeo e música", ["f_formato_video", "f_cortar"]],
+  ferr: [["Vídeo e música", ["f_formato_video", "f_cortar", "f_gif"]],
+         ["WhatsApp", ["f_figurinha"]],
          ["Imagem", ["f_aumentar", "f_imagens_menores"]],
          ["Qualquer arquivo", ["f_comprimir", "f_qrcode"]]],
 };
 const CURTA = { f_comprimir: "Deixa vídeos, músicas, fotos, PDFs e Office mais leves, no mesmo formato.",
   f_cortar: "Corta um pedaço de um vídeo ou música do PC.", f_imagens_menores: "Reduz o tamanho (em pixels e em MB) de várias fotos.",
   f_aumentar: "Aumenta 2x ou 4x e deixa a imagem mais nítida (IA).", f_formato_video: "Vira 9:16, 16:9, 1:1 ou 4:5 seguindo o principal.",
-  f_qrcode: "Cria um QR Code de link, texto ou Wi-Fi." };
+  f_qrcode: "Cria um QR Code de link, texto ou Wi-Fi.", f_gif: "Transforma um vídeo em GIF animado, com cores boas.",
+  f_figurinha: "Imagem, GIF ou vídeo vira figurinha e vai direto para o seu WhatsApp." };
 function montarAbasPdf() {
   const grupos = GRUPOS_FERR[pdf.kit] || [["", LISTA.map(f => f.id)]];
   const usados = new Set(grupos.flatMap(g => g[1]));
@@ -2021,12 +2139,35 @@ function listaResultados(ul, arquivos) {
   ul.querySelectorAll("[data-pasta]").forEach(b => b.onclick = () => api().abrir_pasta(arquivos[0].pasta));
   ul.querySelectorAll("[data-fig]").forEach(b => b.onclick = () => mandarFigurinha(arquivos[+b.dataset.fig].caminho, b, t => pdfStatus(t)));
 }
-/* Cria a figurinha (se precisar), põe o arquivo no Ctrl+C e abre o WhatsApp */
+/* Número do próprio WhatsApp (para mandar a figurinha sozinho para a conversa "Você") */
+function pedirNumeroZap() {
+  return new Promise(async fim => {
+    const d = $("#dlgZap"), z = await api().whatsapp_numero();
+    $("#zapNum").value = z.numero ? "+" + z.numero : ""; $("#zapErro").textContent = ""; $("#zapApagar").hidden = !z.numero;
+    let feito = false; const sair = v => { if (!feito) { feito = true; d.close(); fim(v); } };
+    $("#zapSalvar").onclick = async () => {
+      const r = await api().whatsapp_numero($("#zapNum").value);
+      if (r.erro) { $("#zapErro").textContent = r.erro; $("#zapNum").focus(); return; }
+      mostrarZap(r); sair(!!r.numero);
+    };
+    $("#zapApagar").onclick = async () => { mostrarZap(await api().whatsapp_numero("")); sair(false); };
+    $("#zapSoCopiar").onclick = () => sair(false);
+    d.addEventListener("close", () => sair(false), { once: true });
+    d.showModal(); $("#zapNum").focus();
+  });
+}
+function mostrarZap(z) { $("#nomeZap").textContent = z && z.numero ? z.mostrar : "configurar"; }
+$("#btnZap").onclick = () => pedirNumeroZap();
+/* Cria a figurinha (se precisar) e manda para a conversa "Você" no WhatsApp do PC (ou só copia) */
 async function mandarFigurinha(caminho, botao, avisar) {
-  const txt = botao.textContent; botao.disabled = true; botao.textContent = "Criando…";
+  const z = await api().whatsapp_numero();
+  if (!z.numero && !estado.zapPerguntado) { estado.zapPerguntado = true; await pedirNumeroZap(); }
+  const txt = botao.textContent; botao.disabled = true; botao.textContent = "Enviando…";
   const r = await api().figurinha_whatsapp(caminho);
   botao.disabled = false; botao.textContent = txt;
   if (r.erro) { avisar("! " + r.erro); return; }
+  if (r.envio === "enviado") { avisar(`✓ Figurinha enviada para a sua conversa “Você” no WhatsApp. Para guardar: clique nela e em “Adicionar às favoritas”.`); return; }
+  if (r.envio === "colado") { avisar(`✓ A figurinha está pronta na sua conversa do WhatsApp: aperte Enter lá para enviar.`); return; }
   const onde = r.aberto === "app" ? "Abri o WhatsApp" : r.aberto === "web" ? "Abri o WhatsApp Web" : "Abra o WhatsApp";
   avisar(`✓ Figurinha pronta (${tamanho(r.tamanho)}) e copiada. ${onde}: entre na conversa, aperte Ctrl+V e envie. Para guardar, clique na figurinha enviada e em “Adicionar às favoritas”.`);
 }
@@ -2216,6 +2357,7 @@ async function iniciarApp() {
   aplicarTema(ini.cfg.tema in { escuro: 1, claro: 1, contraste: 1 } ? ini.cfg.tema : "escuro");
   aplicarZoom(ini.cfg.zoom || 100);
   estado.tela = ["9:16", "16:9", "1:1", "4:5"].includes(ini.cfg.tela) ? ini.cfg.tela : ""; $("#tela").value = estado.tela;
+  api().whatsapp_numero().then(mostrarZap);
   if (estado.tela) memoOp.f_formato_video = { formato: estado.tela };
   preencherFormatos(ini.cfg.tipo in FORMATOS ? ini.cfg.tipo : "Vídeo", ini.cfg.formato);
   $("#pasta").value = ini.cfg.pasta;
@@ -2364,6 +2506,7 @@ function pfOpcoes() {
 const pfVisivel = () => pdf.atual && pdf.atual.id === "f_formato_video" && !pdf.menu && !$("#p-pdf").hidden && !$("#pfBloco").hidden;
 async function atualizarPreviaFormato() {
   const ativo = pdf.atual && pdf.atual.id === "f_formato_video";
+  if (ativo && !pdf.arquivos.length && pf.link) { $("#pfBloco").hidden = false; return; }   // tocando direto do link
   if (!ativo || !pdf.arquivos.length) { $("#pfBloco").hidden = true; $("#pfVideo").pause(); return; }
   $("#pfBloco").hidden = false;
   const sel = $("#pfArq"), antes = sel.value || pf.caminho;
@@ -2374,7 +2517,24 @@ async function atualizarPreviaFormato() {
   pfTrajetoria(); pfLaco();
 }
 $("#pfArq").addEventListener("change", async () => { await pfCarregar($("#pfArq").value); pfTrajetoria(); pfLaco(); });
+/* Prévia na hora: o link toca direto do site (pelo servidor local) enquanto o vídeo baixa */
+async function pfPrevLink(url) {
+  if (!(pdf.atual && pdf.atual.id === "f_formato_video") || pdf.arquivos.length) return;
+  pf.link = url; pf.caminho = "link:" + url; pf.traj = null; pf.trajChave = ""; pf.leve = true; pf.tam = null;
+  $("#pfBloco").hidden = false; $("#pfLinhaArq").hidden = true;
+  pfMsg("Abrindo a prévia do link…");
+  const r = await api().previa_link(url);
+  if (pf.link !== url) return;
+  if (r.erro || !r.url) { pfMsg((r.erro ? r.erro + " " : "") + "A prévia aparece quando o vídeo terminar de baixar."); return; }
+  if (r.w && r.h) pf.tam = [r.w, r.h];
+  const v = $("#pfVideo"); v.src = r.url; v.load();
+  const c = corteAtual(), t = c ? lerT(c.inicio) : null;
+  if (t) v.addEventListener("loadeddata", () => { v.currentTime = t; }, { once: true });
+  pfMsg((r.som === false ? "Prévia sem som, direto" : "Prévia direto") + " do site enquanto o vídeo baixa. Já dá para mudar o formato, o zoom e o lugar do corte; a câmera que segue entra quando terminar de baixar.");
+  pfLaco();
+}
 async function pfCarregar(caminho) {
+  pf.link = null;
   pf.caminho = caminho; pf.traj = null; pf.trajChave = ""; pf.leve = false;
   const v = $("#pfVideo"); v.pause(); $("#pfPlay").textContent = "▶ Tocar";
   pfMsg("Carregando o vídeo…");
@@ -2384,6 +2544,7 @@ async function pfCarregar(caminho) {
   pf.tam = [r.w, r.h]; v.src = r.url; v.load();
 }
 $("#pfVideo").addEventListener("error", async () => {
+  if (pf.link) { pfMsg("Este site não deixou tocar antes de baixar. A prévia aparece assim que o download terminar."); return; }
   if (pf.leve || !pf.caminho) return;
   pf.leve = true; const caminho = pf.caminho;
   pfMsg("Este formato não toca direto aqui. Preparando uma cópia leve só para a prévia…");
@@ -2399,7 +2560,7 @@ $("#pfVideo").addEventListener("loadeddata", () => {
 async function pfTrajetoria() {
   const { formato, modo, seguir, zoom } = pfOpcoes();
   pfDicaModo();
-  if (modo !== "seguir" || !pf.caminho) return;
+  if (modo !== "seguir" || !pf.caminho || pf.link) return;
   const aj = pfAj();
   if (seguir === "escolher" && !aj.caixa) { pf.traj = null; pf.trajChave = ""; return; }
   const ajustes = { seguir_o: seguir, zoom, caixa: seguir === "escolher" ? aj.caixa : null, t: aj.t };
@@ -2905,6 +3066,7 @@ function linksDaLista() {
 async function lkProximo() {
   if (lk.ocupado || !lk.fila.length) return;
   const url = lk.fila.shift();
+  lk.atual = url; pfPrevLink(url);
   lk.ocupado = true; $("#pdfLinkBaixar").disabled = true; $("#pdfLinksDaLista").hidden = true;
   const corte = corteAtual();
   lk.feitos.add(url + "|" + JSON.stringify(corte));
@@ -2917,8 +3079,17 @@ function lkBaixar(urls) {
   lk.fila.push(...urls); lkProximo();
 }
 $("#pdfLinkBaixar").onclick = () => { const u = $("#pdfLink").value.trim(); lkBaixar([u]); };
+let tLinkCampo = null;
+$("#pdfLink").addEventListener("input", () => {           // colou o link: já baixa e mostra a prévia
+  clearTimeout(tLinkCampo);
+  tLinkCampo = setTimeout(() => {
+    const u = $("#pdfLink").value.trim();
+    if (pdf.atual && pdf.atual.id === "f_formato_video" && /^https?:\/\/\S+\.\S+/i.test(u) && !lk.ocupado
+        && !lk.feitos.has(u + "|" + JSON.stringify(corteAtual()))) lkBaixar([u]);
+  }, 700);
+});
 $("#pdfLink").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("#pdfLinkBaixar").click(); } });
-$("#pdfLinkColar").onclick = async () => { const t = ((await api().area_transferencia()) || "").trim(); if (t) $("#pdfLink").value = t.split("\n")[0]; $("#pdfLink").focus(); };
+$("#pdfLinkColar").onclick = async () => { const t = ((await api().area_transferencia()) || "").trim(); if (t) { $("#pdfLink").value = t.split("\n")[0]; $("#pdfLink").dispatchEvent(new Event("input")); } $("#pdfLink").focus(); };
 $("#pdfLinksDaLista").onclick = () => lkBaixar(linksDaLista());
 function lkEvento(e) {
   const faltam = lk.fila.length ? ` (faltam ${lk.fila.length})` : "";
@@ -2927,6 +3098,8 @@ function lkEvento(e) {
     lk.ocupado = false; $("#pdfLinkBaixar").disabled = false;
     if (e.fase === "pronto") {
       $("#pdfLink").value = "";
+      const ajLink = pf.aj["link:" + lk.atual];          // o que a pessoa ajustou na prévia do link continua valendo
+      if (ajLink && e.arquivos[0]) pf.aj[e.arquivos[0].caminho] = { ...ajLink, caixa: null };
       if (pdf.atual && pdf.atual.id === "f_formato_video") pdfAdicionar(e.arquivos);
       else kitsSalvos.ferr.arquivos.push(...e.arquivos.map(a => ({ ...a, tipoArq: "video" })));
     }
