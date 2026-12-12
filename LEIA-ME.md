@@ -27,8 +27,8 @@ A barra lateral tem três grupos:
 - **Design:** a setinha mostra **Design gráfico**, **Ambientes e SketchUp** e **CAD (DWG/DXF)**.
 
 A **engrenagem**, no canto de cima à direita (ou Ctrl + vírgula), abre as **Configurações**:
-**Salvar em** (a pasta dos downloads), **Histórico** e **Geral** (tema, tamanho do texto, Spotify,
-botão direito do Windows e ajuda). **Atualizar** fica embaixo da barra lateral; uma bolinha
+**Geral** (**Salvar em**, a pasta dos downloads, tema, tamanho do texto, Spotify,
+botão direito do Windows e ajuda) e **Histórico**. **Atualizar** fica embaixo da barra lateral; uma bolinha
 vermelha avisa que tem versão nova.
 
 A caixa de links e o **formato** (Vídeo/Música e qualidade) aparecem tanto em **Vídeos e músicas**
@@ -303,18 +303,25 @@ O Design tem três áreas, escolhidas no topo: **Design gráfico**, **Ambientes 
 
 ### CAD (DWG/DXF)
 
-- **Blocos grátis:** 35 blocos em planta, com medidas reais: portas (70, 80, 90, dupla, de correr),
-  janelas, camas (solteiro, casal, queen, king), sofás, poltrona, mesas com cadeiras, vaso,
-  lavatório, box, banheira, fogão, geladeira, pia de cozinha, mesa de trabalho, carro, árvores,
-  vaso com planta, pessoas, escada e seta do norte. Escolha a unidade (cm, m ou mm), marque os que
-  quiser e salve um arquivo por bloco ou **todos numa biblioteca**. Ficam em Downloads\Blocos CAD.
-  Também tem atalhos para sites com milhares de blocos grátis.
-- **Imagem → DXF:** transforma um logo (**Formas cheias**) ou um desenho/planta escaneada
+- **Blocos grátis:** 71 blocos em planta: portas (de abrir, dupla, de correr, pivotante),
+  janelas, camas, berço, guarda-roupa, cômoda, sofás, poltrona, puff, rack, estante, tapete, mesas
+  com cadeiras, vaso (também acessível), bidê, mictório, bancada, box, banheira, fogão, cooktop,
+  geladeira, pia, ilha, máquina de lavar, tanque, mesas e cadeira de escritório, carro, moto,
+  bicicleta, piscina, churrasqueira, árvores, palmeira, pessoas, cadeira de rodas com giro de 150 cm,
+  escadas (reta e em L), rampa, pilares, elevador, ar-condicionado e seta do norte.
+- **Medidas do seu jeito:** marque os blocos e, em **Medidas dos marcados (cm)**, digite a largura,
+  a profundidade (ou o diâmetro, o número de degraus…) que quiser. A prévia muda na hora e o nome do
+  arquivo leva a medida (ex.: "Guarda-roupa 240×60 cm.dwg"). ↺ volta ao padrão. Escolha a unidade
+  do desenho (cm, m ou mm) e salve um arquivo por bloco ou **todos numa biblioteca**. Ficam em
+  Downloads\Blocos CAD. Também tem atalhos para sites com milhares de blocos grátis.
+- **Imagem → DWG/DXF:** transforma um logo (**Formas cheias**) ou um desenho/planta escaneada
   (**Desenho a traço**) em linhas de CAD, no tamanho real que você digitar. Mostra a prévia das
   linhas e salva ao lado da imagem.
-- **DXF ou DWG:** o app salva em **DXF**, que o AutoCAD, o SketchUp, o Revit, o LibreCAD e o
-  DraftSight abrem normalmente. Para sair direto em **DWG**, instale o **ODA File Converter**
-  (grátis, do site da Open Design Alliance): o app o encontra sozinho e libera a opção DWG.
+- **Tudo em DWG:** com o **conversor DWG** instalado, tudo sai em **DWG** (AutoCAD). Se ele faltar,
+  clique em **Instalar conversor DWG**: o app baixa o ODA File Converter (grátis, da Open Design
+  Alliance, 34 MB) e abre a instalação; o Windows pede permissão. Sem ele, sai em DXF.
+- **Converter DXF ↔ DWG:** jogue arquivos .dxf (ou .dwg) em **Converter arquivos** e escolha DWG
+  (ou DXF).
 
 ## Botão direito do Explorador (sem abrir o app)
 

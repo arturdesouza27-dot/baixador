@@ -877,6 +877,27 @@
   @keyframes sbIr { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
   .sb-painel .linha { gap: .4rem; flex-wrap: wrap; }
   .sb-painel .btn { padding: .2rem .65rem; font-size: .86rem; }
+
+  /* blocos CAD: medidas e conversor DWG */
+  .cb-tam { color: var(--fraco); font-style: italic; font-size: .78rem; }
+  .cb-dwg { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.2rem; margin: .8rem 0; }
+  .cb-dwg > div:first-child { flex: 1 1 20rem; min-width: 0; }
+  .cb-dwg b { display: block; } .cb-dwg small { display: block; color: var(--fraco); font-size: .86rem; margin-top: .15rem; }
+  .cb-dwg .barra { flex-basis: 100%; height: 6px; border-radius: 99px; background: var(--linha); overflow: hidden; }
+  .cb-dwg .barra span { display: block; height: 100%; width: 0; background: var(--texto); transition: width .2s; }
+  .cb-medidas { margin: 1rem 0; }
+  .cb-medidas ul { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .2rem; }
+  .cb-medidas li { display: flex; gap: 1rem; align-items: center; padding: .6rem 0; border-top: 1px solid var(--linha); }
+  .cb-mini { width: 5.5rem; height: 4.5rem; flex: none; }
+  .cb-med-dir { min-width: 0; flex: 1; }
+  .cb-campos { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: flex-end; margin-top: .35rem; }
+  .cb-campos label { font-size: .84rem; color: var(--suave); display: grid; gap: .2rem; }
+  .cb-campos input { width: 6.5rem; }
+
+  .cfg-pasta { display: grid; gap: .45rem; margin-bottom: .8rem; max-width: 70rem; }
+  .cfg-pasta small { color: var(--fraco); font-size: .86rem; }
+  .cfg-pasta .linha { flex-wrap: wrap; gap: .5rem; }
+  .cfg-pasta input { flex: 1 1 16rem; min-width: 0; }
 </style>
 </head>
 <body>
@@ -932,12 +953,20 @@
     <div class="cfg-topo" id="cfgTopo" hidden>
       <h2>Configurações</h2>
       <div class="cfg-abas" role="tablist" aria-label="Configurações">
-        <button class="cfg-aba" role="tab" id="aba-pasta" aria-controls="p-pasta" aria-selected="false" tabindex="-1">Salvar em <small id="r-pasta">Downloads</small></button>
+        <button class="cfg-aba" role="tab" id="aba-geral" aria-controls="p-geral" aria-selected="false" tabindex="-1">Geral <small>salvar em, tema, texto</small></button>
         <button class="cfg-aba" role="tab" id="aba-hist" aria-controls="p-hist" aria-selected="false" tabindex="-1">Histórico <small id="r-hist">o que você baixou</small></button>
-        <button class="cfg-aba" role="tab" id="aba-geral" aria-controls="p-geral" aria-selected="false" tabindex="-1">Geral <small>tema, texto, atualizar</small></button>
       </div>
     </div>
     <section class="painel" id="p-geral" role="tabpanel" aria-labelledby="aba-geral" hidden>
+      <div class="cartao cfg-pasta">
+        <b>Salvar em</b><small>A pasta onde os vídeos e as músicas baixados vão ficar. Playlists e álbuns do Spotify ganham uma subpasta com o nome da playlist.</small>
+        <label for="pasta" class="sr">Pasta</label>
+        <div class="linha">
+          <input type="text" id="pasta" class="cresce">
+          <button class="btn" id="btnPasta" aria-keyshortcuts="Control+O">Escolher</button>
+          <button class="btn" id="btnAbrir">Abrir pasta</button>
+        </div>
+      </div>
       <div class="cfg-lista">
         <div class="cartao cfg-linha"><div><b>Tema</b><small>Escuro, claro ou alto contraste.</small></div>
           <button class="btn" id="btnTema"><span id="nomeTema">Escuro</span></button></div>
@@ -1048,18 +1077,6 @@
       </div>
     </section>
 
-    <section class="painel" id="p-pasta" role="tabpanel" aria-labelledby="aba-pasta" hidden>
-      <p class="sub">A pasta onde os vídeos e as músicas baixados vão ficar.</p>
-      <div class="campo">
-        <label for="pasta">Pasta</label>
-        <div class="linha">
-          <input type="text" id="pasta" class="cresce">
-          <button class="btn" id="btnPasta" aria-keyshortcuts="Control+O">Escolher</button>
-          <button class="btn" id="btnAbrir">Abrir pasta</button>
-        </div>
-      </div>
-      <p class="dica">Playlists e álbuns do Spotify ganham uma subpasta com o nome da playlist.</p>
-    </section>
 
     <section class="painel" id="p-hist" role="tabpanel" aria-labelledby="aba-hist" hidden>
       <p class="sub">Tudo o que você já baixou. Abra, ache na pasta ou baixe de novo.</p>
@@ -1785,17 +1802,26 @@
       <!-- ---------- CAD: blocos ---------- -->
       <div role="tabpanel" id="dz-cadblocos" aria-labelledby="dzb-cadblocos" hidden>
         <h2>Blocos grátis para CAD</h2>
-        <p class="sub">Portas, janelas, camas, sofás, mesas, banheiro, cozinha, carro, árvores e pessoas em planta, com medidas reais. Sai como bloco em DXF, que o AutoCAD, o SketchUp, o Revit e o LibreCAD abrem.</p>
+        <p class="sub">Mais de 70 blocos em planta (portas, janelas, quarto, sala, banheiro, cozinha, escritório, área externa, pessoas, escadas…). Marque os que quiser e mude as medidas em centímetros. Sai em DWG (AutoCAD) ou DXF.</p>
         <div class="cartao fontes-filtros ic-filtros">
           <label>Unidade do desenho <select id="cbUni"><option value="cm">centímetros</option><option value="m">metros</option><option value="mm">milímetros</option></select></label>
-          <label>Arquivo <select id="cbFormato"><option value="dxf">DXF</option><option value="dwg">DWG</option></select></label>
+          <label>Arquivo <select id="cbFormato"><option value="dwg">DWG</option><option value="dxf">DXF</option></select></label>
           <label class="interruptor"><input type="checkbox" id="cbJuntos" role="switch" checked><span class="trilho" aria-hidden="true"></span>Todos num arquivo só (biblioteca)</label>
           <span class="cresce"></span>
           <button class="btn" id="cbTodos">Marcar todos</button>
           <button class="btn-principal" id="cbSalvar" style="flex:none">Salvar marcados</button>
         </div>
+        <div class="cartao cb-dwg" id="cbDwg" hidden>
+          <div><b>Conversor DWG (grátis)</b><small>Para salvar em DWG, o app usa o ODA File Converter, da Open Design Alliance. Ele é baixado (34 MB) e instalado; o Windows vai pedir permissão.</small></div>
+          <button class="btn-principal" id="cbDwgInstalar" style="flex:none">Instalar conversor DWG</button>
+          <div class="barra" id="cbDwgBarra" hidden><span></span></div>
+        </div>
         <p class="dica" id="cbInfo" role="status" aria-live="polite"></p>
         <ul class="resultados" id="cbResultados" aria-label="Arquivos criados"></ul>
+        <section class="cartao cb-medidas" id="cbMedidas" hidden aria-label="Medidas dos blocos marcados">
+          <h3 class="rotulo-bloco">Medidas dos marcados (cm)</h3>
+          <ul id="cbMedLista"></ul>
+        </section>
         <div id="cbLista"></div>
         <details class="cartao" style="margin-top:1rem"><summary>Mais blocos em sites grátis</summary>
           <p class="dica">Estes sites têm milhares de blocos prontos. Eles abrem numa janela do Baixador, e o que você baixar lá vai direto para Downloads\Baixados de sites.</p>
@@ -1818,7 +1844,7 @@
             <label style="margin-top:.6rem">Largura real <span class="linha" style="gap:.4rem"><input type="number" id="ciLarg" value="100" min="0.01" step="any" style="width:7rem"><select id="ciUni" style="width:auto"><option value="cm">cm</option><option value="m">m</option><option value="mm">mm</option></select></span></label>
             <label style="margin-top:.6rem">Detalhe <input type="range" id="ciDet" min="0" max="100" value="60"></label>
             <label class="interruptor" style="margin-top:.6rem"><input type="checkbox" id="ciInv" role="switch"><span class="trilho" aria-hidden="true"></span>Inverter (desenho claro em fundo escuro)</label>
-            <label style="margin-top:.6rem">Arquivo <select id="ciFormato"><option value="dxf">DXF</option><option value="dwg">DWG</option></select></label>
+            <label style="margin-top:.6rem">Arquivo <select id="ciFormato"><option value="dwg">DWG</option><option value="dxf">DXF</option></select></label>
             <div class="acoes" style="margin-top:1rem"><button class="btn-principal" id="ciConverter" disabled>Converter</button></div>
             <p class="dica" id="ciStatus" role="status" aria-live="polite"></p>
             <ul class="resultados" id="ciResultados" aria-label="Arquivo criado"></ul>
@@ -2153,9 +2179,9 @@ function aplicarZoom(z) {
 }
 
 /* =================================================================== seções (barra lateral) */
-const ABAS = ["inicio", "links", "trecho", "formato", "conv", "pdf", "ferr", "celular", "design", "pasta", "hist", "geral"];
+const ABAS = ["inicio", "links", "trecho", "formato", "conv", "pdf", "ferr", "celular", "design", "geral", "hist"];
 const NAV = ["inicio", "links", "trecho", "formato", "conv", "pdf", "ferr", "celular", "design"];   // barra lateral (Ctrl+1…9)
-const CFG = ["pasta", "hist", "geral"];                                       // dentro da engrenagem
+const CFG = ["geral", "hist"];                                       // dentro da engrenagem
 const PAINEL = { ferr: "pdf", formato: "pdf" };          // Ferramentas usa a mesma tela do PDF
 const BAIXAR = ["links", "trecho"];
 function irAba(nome, focar = true) {
@@ -2215,7 +2241,7 @@ $("#cfgTopo").addEventListener("keydown", e => {
 /* engrenagem: abre as configurações (clicar de novo volta para onde estava) */
 $("#btnConfig").onclick = () => {
   if (CFG.includes(abaAtual())) { irAba(estado.abaAntesCfg || "links"); return; }
-  estado.abaAntesCfg = abaAtual(); irAba(estado.cfgUltima || "pasta");
+  estado.abaAntesCfg = abaAtual(); irAba(estado.cfgUltima || "geral");
 };
 /* setinhas da barra lateral: mostram as ferramentas de cada parte */
 const dobras = (() => { try { return JSON.parse(localStorage.getItem("bx_dobras") || "{}"); } catch (e) { return {}; } })();
@@ -2291,7 +2317,7 @@ function resumoPrevia() {
 function resumos() {
   const n = $("#links").value.split("\n").filter(l => l.trim() && !l.trim().startsWith("#")).length;
   const pasta = ($("#pasta").value || "").replace(/[\\/]+$/, "");
-  $("#r-pasta").textContent = pasta ? pasta.split(/[\\/]/).pop() : "escolha a pasta";
+  if ($("#r-pasta")) $("#r-pasta").textContent = pasta ? pasta.split(/[\\/]/).pop() : "escolha a pasta";
   const fmtCurto = ($("#formato").value || "").replace(/\s*\(.*\)$/, "");
   $("#r-links").textContent = (n ? `${n} ${n === 1 ? "item" : "itens"}` : "vazio") + (fmtCurto ? " · " + fmtCurto : "");
   $("#r-formato").textContent = estado.tela && estado.tipo === "Vídeo" ? `${estado.tela} · ${NOME_MODO[opTela().modo] || ""}` : "original · com prévia";
@@ -2377,7 +2403,7 @@ async function baixar() {
                                   paralelos: +$("#paralelos").value,
                                   enquadrar: estado.tela && estado.tipo === "Vídeo" ? { ...opTela(), formato: estado.tela } : null });
   if (r && r.ok) { status(r.somado ? "Adicionado à fila." : "Começando…", "", r.somado ? undefined : null); $("#filaBloco").hidden = false; }
-  if (r && r.erro) { status("! " + r.erro); log(r.erro, "aviso"); if (/trecho|Tempo/.test(r.erro)) { irAba("trecho", false); $("#inicio").focus(); } else if (/Pasta/.test(r.erro)) { irAba("pasta", false); $("#pasta").focus(); } }
+  if (r && r.erro) { status("! " + r.erro); log(r.erro, "aviso"); if (/trecho|Tempo/.test(r.erro)) { irAba("trecho", false); $("#inicio").focus(); } else if (/Pasta/.test(r.erro)) { irAba("geral", false); $("#pasta").focus(); } }
 }
 async function escolherPasta() {
   const p = await api().escolher_pasta($("#pasta").value);
@@ -3307,6 +3333,7 @@ $("#menuLigar").onclick = async () => {
 window.app = {
   evento(e) {
     if (e.tipo === "site_baixa") { sbEvento(e); return; }
+    if (e.tipo === "cad_dwg") { cadDwgEvento(e); return; }
     if (e.tipo === "textura") { texEvento(e); return; }
     if (e.tipo === "hdri") { hdriEvento(e); return; }
     if (e.tipo === "log") log(e.texto, e.nivel);
@@ -4655,9 +4682,14 @@ $("#foOri").onchange = () => foBuscar();
 $("#foMais").onclick = () => { fo.pagina++; foBuscar(true); };
 
 /* ---------- CAD: blocos grátis */
-const cb = { iniciado: false, itens: [], marcados: new Set(), dwg: false };
+const cb = { iniciado: false, itens: [], marcados: new Set(), dwg: false, med: {}, t: {} };
 const CB_SITES = [["CAD Blocos (cadblocos.arq.br)", "https://www.cadblocos.arq.br/"], ["Bibliocad", "https://www.bibliocad.com/pt/"],
                   ["CAD Blocks Free", "https://www.cadblocksfree.com/"], ["DWGmodels", "https://dwgmodels.com/"], ["First In Architecture", "https://www.firstinarchitecture.co.uk/cad-blocks/"]];
+const cbNum = v => String(Math.round(v * 10) / 10).replace(".", ",");
+function cbMedTexto(x, med) {
+  const m = x.medidas.filter(k => !["degraus", "deg1", "deg2", "parede"].includes(k.chave)).map(k => cbNum((med || {})[k.chave] ?? k.padrao));
+  return m.join(" × ") + " cm";
+}
 async function cbIniciar() {
   if (cb.iniciado) return;
   cb.iniciado = true;
@@ -4665,25 +4697,67 @@ async function cbIniciar() {
   $("#cbSites").querySelectorAll("[data-site]").forEach(b => b.onclick = () => api().abrir_link(CB_SITES[+b.dataset.site][1]));
   $("#cbInfo").textContent = "Carregando…";
   const r = await api().cad_blocos();
-  cb.itens = r.itens; cb.dwg = r.dwg;
+  cb.itens = r.itens; cb.dwg = r.dwg; cb.instalavel = r.instalavel;
   ciFormatos();
   const cats = [...new Set(cb.itens.map(x => x.categoria))];
   $("#cbLista").innerHTML = cats.map(c => `<h3 class="rotulo-bloco cb-cat">${esc(c)}</h3><ul class="cb-grade">` +
-    cb.itens.filter(x => x.categoria === c).map(x => `<li><label class="cb-item"><input type="checkbox" data-bl="${x.id}"><span class="cb-svg" aria-hidden="true">${x.svg}</span><span>${esc(x.nome)}</span></label></li>`).join("") + "</ul>").join("");
+    cb.itens.filter(x => x.categoria === c).map(x => `<li><label class="cb-item"><input type="checkbox" data-bl="${x.id}"><span class="cb-svg" aria-hidden="true" data-svg="${x.id}">${x.svg}</span><span>${esc(x.nome)}</span><small class="cb-tam" data-tam="${x.id}">${esc(cbMedTexto(x))}</small></label></li>`).join("") + "</ul>").join("");
   $("#cbLista").querySelectorAll("[data-bl]").forEach(i => i.onchange = () => { i.checked ? cb.marcados.add(i.dataset.bl) : cb.marcados.delete(i.dataset.bl); cbResumo(); });
   cbResumo();
 }
 function ciFormatos() {
   for (const id of ["#cbFormato", "#ciFormato"]) {
-    const o = $(id).querySelector('[value="dwg"]');
-    o.disabled = !cb.dwg; o.textContent = cb.dwg ? "DWG" : "DWG (precisa do ODA File Converter, grátis)";
+    const sel = $(id), o = sel.querySelector('[value="dwg"]');
+    o.disabled = !cb.dwg; o.textContent = cb.dwg ? "DWG" : "DWG (instale o conversor grátis)";
+    if (!cb.dwg && sel.value === "dwg") sel.value = "dxf";
+    if (cb.dwg && !sel.dataset.mexeu) sel.value = "dwg";
   }
+  $("#cbDwg").hidden = cb.dwg || !cb.instalavel;
 }
+["#cbFormato", "#ciFormato"].forEach(id => $(id).addEventListener("change", e => e.target.dataset.mexeu = "1"));
 function cbResumo() {
   const n = cb.marcados.size;
-  $("#cbInfo").textContent = n ? `${n} bloco(s) marcado(s).` : `${cb.itens.length} blocos. Marque os que quiser e clique em “Salvar marcados”. Medidas reais, desenhados em planta (vistos de cima).`;
+  $("#cbInfo").textContent = n ? `${n} bloco(s) marcado(s). Ajuste as medidas lá embaixo, se quiser.` : `${cb.itens.length} blocos. Marque os que quiser e clique em “Salvar marcados”. Medidas reais, em planta (vistos de cima).`;
   $("#cbSalvar").disabled = !n;
   $("#cbTodos").textContent = n === cb.itens.length ? "Desmarcar todos" : "Marcar todos";
+  cbMedidasLista();
+}
+function cbMedidasLista() {
+  const ul = $("#cbMedLista"), ids = [...cb.marcados];
+  $("#cbMedidas").hidden = !ids.length;
+  for (const li of [...ul.children]) if (!cb.marcados.has(li.dataset.id)) li.remove();
+  for (const id of ids) {
+    if (ul.querySelector(`[data-id="${id}"]`)) continue;
+    const x = cb.itens.find(i => i.id === id); if (!x) continue;
+    const li = document.createElement("li"); li.dataset.id = id;
+    li.innerHTML = `<span class="cb-svg cb-mini" aria-hidden="true">${$(`[data-svg="${id}"]`).innerHTML}</span>
+      <div class="cb-med-dir"><b>${esc(x.nome)}</b><div class="cb-campos">${x.medidas.map(m => `<label>${esc(m.rotulo)}
+        <input type="number" data-k="${m.chave}" value="${(cb.med[id] || {})[m.chave] ?? m.padrao}" min="1" step="${["degraus", "deg1", "deg2"].includes(m.chave) ? 1 : "any"}"></label>`).join("")}
+        <button class="mini" data-padrao title="Voltar às medidas padrão" aria-label="Voltar às medidas padrão de ${esc(x.nome)}">↺</button></div></div>`;
+    li.querySelectorAll("input").forEach(inp => inp.oninput = () => {
+      const v = parseFloat(String(inp.value).replace(",", "."));
+      cb.med[id] = cb.med[id] || {};
+      if (v > 0) cb.med[id][inp.dataset.k] = v;
+      cbAtualizar(id);
+    });
+    li.querySelector("[data-padrao]").onclick = () => {
+      delete cb.med[id];
+      li.querySelectorAll("input").forEach(inp => inp.value = x.medidas.find(m => m.chave === inp.dataset.k).padrao);
+      cbAtualizar(id);
+    };
+    ul.appendChild(li);
+  }
+}
+function cbAtualizar(id) {
+  const x = cb.itens.find(i => i.id === id);
+  $(`[data-tam="${id}"]`).textContent = cbMedTexto(x, cb.med[id]);
+  clearTimeout(cb.t[id]);
+  cb.t[id] = setTimeout(async () => {
+    const r = await api().cad_previa(id, cb.med[id] || {});
+    if (!r || r.erro) return;
+    $(`[data-svg="${id}"]`).innerHTML = r.svg;
+    const m = $(`#cbMedLista [data-id="${id}"] .cb-mini`); if (m) m.innerHTML = r.svg;
+  }, 250);
 }
 $("#cbTodos").onclick = () => {
   const todos = cb.marcados.size !== cb.itens.length;
@@ -4693,12 +4767,25 @@ $("#cbTodos").onclick = () => {
 };
 $("#cbSalvar").onclick = async () => {
   $("#cbSalvar").disabled = true; $("#cbInfo").textContent = "Salvando…";
-  const r = await api().cad_salvar_blocos([...cb.marcados], $("#cbUni").value, $("#cbFormato").value, $("#cbJuntos").checked);
+  const ids = [...cb.marcados], med = {};
+  for (const id of ids) if (cb.med[id]) med[id] = cb.med[id];
+  const r = await api().cad_salvar_blocos(ids, $("#cbUni").value, $("#cbFormato").value, $("#cbJuntos").checked, med);
   $("#cbSalvar").disabled = false;
   if (r.erro) { $("#cbInfo").textContent = "! " + r.erro; return; }
   $("#cbInfo").textContent = `✓ Pronto: ${r.arquivos.length} arquivo(s) na pasta Downloads\\Blocos CAD.`;
   listaResultados($("#cbResultados"), r.arquivos);
 };
+$("#cbDwgInstalar").onclick = async () => {
+  const b = $("#cbDwgInstalar"); b.disabled = true; b.textContent = "Baixando…";
+  $("#cbDwgBarra").hidden = false;
+  const r = await api().cad_instalar_dwg();
+  b.disabled = false; $("#cbDwgBarra").hidden = true;
+  if (r.erro) { b.textContent = "Tentar de novo"; $("#cbInfo").textContent = "! " + r.erro; return; }
+  cb.dwg = true; ciFormatos(); $("#cbInfo").textContent = "✓ Conversor DWG instalado. Agora tudo sai em DWG.";
+};
+function cadDwgEvento(e) {
+  if (e.fase === "baixando") { $("#cbDwgBarra").firstElementChild.style.width = e.pct + "%"; $("#cbDwgInstalar").textContent = e.pct >= 100 ? "Instalando…" : `Baixando… ${e.pct}%`; }
+}
 
 /* ---------- CAD: imagem -> DXF */
 const ci = { arq: null };

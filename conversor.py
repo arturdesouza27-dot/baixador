@@ -28,9 +28,11 @@ TIPOS = {
     "planilha": {"xlsx", "xls", "xlsm", "ods", "csv"},
     "apresentacao": {"pptx", "ppt", "pptm", "odp", "pps", "ppsx"},
     "ebook": {"epub", "mobi", "fb2", "xps", "oxps", "cbz", "svg", "ai"},
+    "cad": {"dxf", "dwg"},
 }
 NOME_TIPO = {"imagem": "Imagem", "audio": "Áudio", "video": "Vídeo", "pdf": "PDF", "documento": "Documento",
-             "planilha": "Planilha", "apresentacao": "Apresentação", "ebook": "E-book / outro"}
+             "planilha": "Planilha", "apresentacao": "Apresentação", "ebook": "E-book / outro",
+             "cad": "Desenho CAD"}
 
 
 class ErroConversao(Exception):
@@ -491,6 +493,11 @@ def destinos(caminho):
         add("png", "PNG", "alta resolução")
         add("jpg", "JPG", "alta resolução")
         add("pdf", "PDF", "vetorial, sem perda" if o == "svg" else "")
+    elif t == "cad":
+        import cad
+        nota = "" if cad.odafc_instalado() else "precisa do conversor DWG (grátis): Design → CAD"
+        add("dwg", "DWG (AutoCAD)", nota)
+        add("dxf", "DXF", nota)
     elif t == "ebook":
         add("pdf", "PDF")
         add("jpg", "Imagens JPG", "uma por página")
@@ -533,6 +540,13 @@ def converter(entrada, destino_ext, pasta="", progresso=None, cancelado=None):
     base = os.path.splitext(os.path.basename(entrada))[0]
     unico = lambda: nome_livre(pasta, base, "." + destino_ext)  # noqa: E731
 
+    if t == "cad":
+        import cad
+        progresso("Convertendo o desenho…", None)
+        try:
+            return [cad.converter_cad(entrada, destino_ext, pasta)]
+        except cad.ErroCAD as e:
+            raise ErroConversao(str(e)) from e
     if t == "imagem":
         progresso("Convertendo imagem…", None)
         s = unico()

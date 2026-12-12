@@ -20,6 +20,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import uuid
@@ -1862,14 +1863,35 @@ class Api:
     # ---------------------------------------------------------------- CAD: blocos e imagem -> DXF
     def cad_blocos(self):
         import cad
-        return {"itens": cad.lista(), "dwg": cad.odafc_instalado()}
+        return {"itens": cad.lista(), "dwg": cad.odafc_instalado(), "instalavel": os.name == "nt"}
 
-    def cad_salvar_blocos(self, ids, unidade="cm", formato="dxf", juntos=False):
+    def cad_previa(self, ident, medidas=None):
+        import cad
+        try:
+            return {"svg": cad.svg(ident, cad.desenho(ident, medidas or {})), "nome": cad.nome_com_medidas(ident, medidas or {})}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": str(e)[:200]}
+
+    def cad_instalar_dwg(self):
+        """Baixa e instala o ODA File Converter (grátis). O Windows pede permissão de administrador."""
+        import cad
+        if cad.odafc_instalado():
+            return {"ok": True}
+        try:
+            cad.instalar_oda(os.path.join(tempfile.gettempdir(), "Baixador"),
+                             lambda pct: self._emitir("cad_dwg", fase="baixando", pct=pct))
+            return {"ok": True}
+        except cad.ErroCAD as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui instalar o conversor DWG: {str(e)[:200]}"}
+
+    def cad_salvar_blocos(self, ids, unidade="cm", formato="dxf", juntos=False, medidas=None):
         import cad
         import design
         try:
             criados = cad.salvar_blocos(list(ids or []), os.path.join(design.pasta_downloads(), "Blocos CAD"),
-                                        unidade, formato, bool(juntos))
+                                        unidade, formato, bool(juntos), dict(medidas or {}))
             return {"arquivos": self._resultado(criados)}
         except cad.ErroCAD as e:
             return {"erro": str(e)}

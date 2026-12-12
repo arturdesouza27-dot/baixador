@@ -268,56 +268,426 @@ def _escada(degraus=16, larg=100, piso=28):
     return d
 
 
+def _sofa_m(larg, prof):
+    lug = max(1, round((larg - 40) / 65))
+    d = D()
+    a = (larg - 40) / lug
+    d.ret(0, 0, larg, prof, 4)
+    d.ret(0, 0, 20, prof - 2, 4).ret(larg - 20, 0, 20, prof - 2, 4)
+    d.ret(20, prof - 22, larg - 40, 20, 3)
+    for k in range(lug):
+        d.ret(20 + k * a + 1, 2, a - 2, prof - 26, 4)
+    return d
+
+
+def _guarda_roupa(larg=180, prof=60):
+    d = D().ret(0, 0, larg, prof)
+    n = max(2, round(larg / 45))
+    for k in range(1, n):
+        d.linha((larg * k / n, 0), (larg * k / n, 4))
+    d.linha((0, 4), (larg, 4))
+    d.linha((4, prof - 6), (larg - 4, prof - 6))               # cabideiro
+    for k in range(6):
+        x = larg * (k + 1) / 7
+        d.linha((x - 6, prof - 14), (x + 6, prof + 2 - 14))
+    return d
+
+
+def _criado(larg=45, prof=40):
+    return D().ret(0, 0, larg, prof).ret(3, 3, larg - 6, prof - 6, 2).circ(larg / 2, 8, 1.5)
+
+
+def _comoda(larg=100, prof=50):
+    d = D().ret(0, 0, larg, prof)
+    for k in range(1, 3):
+        d.linha((larg * k / 3, 0), (larg * k / 3, 3))
+    return d.linha((0, 3), (larg, 3))
+
+
+def _berco(larg=70, comp=130):
+    d = D().ret(0, 0, larg, comp).ret(4, 4, larg - 8, comp - 8)
+    for k in range(1, int((comp - 8) / 10)):
+        d.linha((0, 4 + k * 10), (4, 4 + k * 10)).linha((larg - 4, 4 + k * 10), (larg, 4 + k * 10))
+    return d
+
+
+def _rack(larg=180, prof=40):
+    d = D().ret(0, 0, larg, prof)
+    d.ret(larg * 0.15, prof * 0.45, larg * 0.7, 4, 1).ret(larg * 0.42, prof * 0.25, larg * 0.16, prof * 0.2)   # TV e pé
+    return d
+
+
+def _mesa_centro(larg=100, prof=60):
+    return D().ret(0, 0, larg, prof, 4).ret(5, 5, larg - 10, prof - 10, 2)
+
+
+def _mesa_redonda_n(lugares, diam):
+    return _mesa_redonda(lugares, diam)
+
+
+def _puff(diam=50):
+    return D().circ(0, 0, diam / 2).circ(0, 0, diam / 2 - 5)
+
+
+def _tapete(larg=200, comp=300):
+    d = D().ret(0, 0, larg, comp).ret(10, 10, larg - 20, comp - 20)
+    for k in range(0, int(larg) + 1, 8):
+        d.linha((k, 0), (k, -6)).linha((k, comp), (k, comp + 6))
+    return d
+
+
+def _estante(larg=120, prof=35):
+    d = D().ret(0, 0, larg, prof)
+    for k in range(1, max(2, round(larg / 40))):
+        x = larg * k / max(2, round(larg / 40))
+        d.linha((x, 0), (x, prof))
+    return d
+
+
+def _bide():
+    return D().ret(0, 52, 36, 6, 2).elipse(18, 27, 17, 25).elipse(18, 26, 11, 16).circ(18, 46, 1.5)
+
+
+def _mictorio():
+    return D().ret(0, 25, 40, 8, 2).elipse(20, 14, 18, 14).elipse(20, 13, 12, 9)
+
+
+def _bancada_cuba(larg=120, prof=55):
+    d = D().ret(0, 0, larg, prof)
+    d.elipse(larg / 2, prof * 0.45, min(22, larg * 0.2), prof * 0.3).circ(larg / 2, prof * 0.85, 1.8)
+    return d
+
+
+def _box_ret(larg=120, prof=90):
+    d = D().ret(0, 0, larg, prof).circ(larg / 2, prof / 2, 4)
+    d.linha((0, 0), (larg, prof)).linha((larg, 0), (0, prof))
+    d.ret(0, prof - 2, larg * 0.55, 2).ret(larg * 0.45, prof - 4, larg * 0.55, 2)   # porta de correr
+    return d
+
+
+def _cooktop5():
+    d = D().ret(0, 0, 75, 52, 2)
+    for x, y, r in ((14, 13, 7), (14, 39, 7), (37.5, 26, 10), (61, 13, 7), (61, 39, 7)):
+        d.circ(x, y, r).circ(x, y, r * 0.45)
+    return d
+
+
+def _maquina(larg=60, prof=60):
+    m = min(larg, prof)
+    return D().ret(0, 0, larg, prof).circ(larg / 2, prof / 2, m * 0.33).circ(larg / 2, prof / 2, m * 0.25).linha((0, prof - 8), (larg, prof - 8))
+
+
+def _tanque(larg=60, prof=50):
+    return D().ret(0, 0, larg, prof).ret(5, 5, larg - 10, prof * 0.62, 3).circ(larg / 2, prof - 7, 1.8).circ(larg / 2, prof * 0.35, 2)
+
+
+def _ilha(larg=180, prof=90):
+    d = D().ret(0, 0, larg, prof)
+    for k in range(max(1, round(larg / 60))):
+        x = larg * (k + 0.5) / max(1, round(larg / 60))
+        d.circ(x, -22, 18)                                      # banquetas
+    return d
+
+
+def _banqueta(diam=38):
+    return D().circ(0, 0, diam / 2).circ(0, 0, diam / 2 - 4)
+
+
+def _cadeira_escritorio():
+    d = D()
+    for k in range(5):
+        a = math.radians(90 + 72 * k)
+        d.linha((0, 0), (32 * math.cos(a), 32 * math.sin(a))).circ(32 * math.cos(a), 32 * math.sin(a), 3)
+    return d.ret(-23, -10, 46, 42, 8).ret(-22, 30, 44, 8, 4)
+
+
+def _mesa_l(larg=160, prof=150):
+    return D().poli([(0, 0), (larg, 0), (larg, 60), (60, 60), (60, prof), (0, prof)])
+
+
+def _arquivo(larg=50, prof=60):
+    d = D().ret(0, 0, larg, prof)
+    return d.linha((0, 3), (larg, 3)).ret(larg / 2 - 8, 0.5, 16, 2)
+
+
+def _piscina(larg=400, comp=800):
+    d = D().ret(0, 0, larg, comp, 30).ret(15, 15, larg - 30, comp - 30, 22)
+    for k in range(4):                                         # escada
+        d.linha((larg - 75, comp - 30 - k * 25), (larg - 25, comp - 30 - k * 25))
+    return d
+
+
+def _espreguicadeira():
+    return D().ret(0, 0, 65, 195, 6).ret(5, 135, 55, 55, 5).linha((0, 135), (65, 135))
+
+
+def _moto():
+    d = D().ret(-15, 0, 30, 210, 12)
+    d.ret(-40, 150, 80, 6, 3).elipse(0, 100, 18, 35).circ(0, 18, 4)
+    return d
+
+
+def _bicicleta():
+    d = D().ret(-3, 0, 6, 175, 3).ret(-28, 140, 56, 4, 2).elipse(0, 85, 8, 14)
+    return d
+
+
+def _churrasqueira(larg=100, prof=60):
+    d = D().ret(0, 0, larg, prof).ret(8, 8, larg - 16, prof - 16)
+    for k in range(1, int((larg - 16) / 6)):
+        d.linha((8 + k * 6, 8), (8 + k * 6, prof - 8))
+    return d
+
+
+def _palmeira(diam=300):
+    d = D().circ(0, 0, diam * 0.05)
+    r = diam / 2
+    for k in range(9):
+        a = 2 * math.pi * k / 9
+        c, s_ = math.cos(a), math.sin(a)
+        d.poli([(0, 0), (r * 0.5 * c - r * 0.12 * s_, r * 0.5 * s_ + r * 0.12 * c), (r * c, r * s_),
+                (r * 0.5 * c + r * 0.12 * s_, r * 0.5 * s_ - r * 0.12 * c)])
+    return d
+
+
+def _cadeira_rodas():
+    d = D().ret(0, 0, 65, 105, 6).ret(5, 40, 55, 45, 4)
+    d.ret(-4, 25, 6, 60, 3).ret(63, 25, 6, 60, 3)             # rodas
+    d.linha((15, 0), (15, -15)).linha((50, 0), (50, -15))      # apoio de pés
+    d.circ(32.5, 50, 75)                                        # giro de 150 cm (NBR 9050)
+    return d
+
+
+def _pessoa_sentada():
+    d = D().circ(10, 122, 11)
+    d.poli([(0, 108), (18, 108), (22, 70), (55, 66), (58, 45), (55, 0), (45, 0), (45, 52), (5, 55), (-5, 100)])
+    return d
+
+
+def _escada_l(larg=100, deg1=8, deg2=8, piso=28):
+    d = D().ret(0, 0, larg, deg1 * piso).ret(0, deg1 * piso, larg, larg)
+    d.ret(larg, deg1 * piso, deg2 * piso, larg)
+    for k in range(1, deg1):
+        d.linha((0, k * piso), (larg, k * piso))
+    for k in range(1, deg2):
+        d.linha((larg + k * piso, deg1 * piso), (larg + k * piso, deg1 * piso + larg))
+    d.linha((larg / 2, piso / 2), (larg / 2, deg1 * piso + larg / 2), (larg + (deg2 - 0.5) * piso, deg1 * piso + larg / 2))
+    return d
+
+
+def _rampa(larg=120, comp=600):
+    d = D().ret(0, 0, larg, comp)
+    d.linha((larg / 2, 20), (larg / 2, comp - 20)).linha((larg / 2 - 12, comp - 45), (larg / 2, comp - 20), (larg / 2 + 12, comp - 45))
+    return d
+
+
+def _pilar(larg=20, prof=30):
+    return D().ret(0, 0, larg, prof).linha((0, 0), (larg, prof)).linha((larg, 0), (0, prof))
+
+
+def _pilar_redondo(diam=30):
+    return D().circ(0, 0, diam / 2).linha((-diam / 2, 0), (diam / 2, 0)).linha((0, -diam / 2), (0, diam / 2))
+
+
+def _elevador(larg=160, prof=170):
+    d = D().ret(0, 0, larg, prof).ret(10, 10, larg - 20, prof - 30)
+    return d.linha((10, 10), (larg - 10, prof - 20)).linha((larg - 10, 10), (10, prof - 20)).ret(larg / 2 - 40, prof - 10, 80, 10)
+
+
+def _split(larg=80, prof=22):
+    d = D().ret(0, 0, larg, prof, 3)
+    for k in range(1, 6):
+        d.linha((larg * 0.1, k * prof / 6), (larg * 0.9, k * prof / 6))
+    return d
+
+
+def _vaso_pne():
+    d = _vaso()
+    d.linha((-35, 0), (-35, 75)).linha((55, -30), (55, 45))   # barras de apoio
+    return d
+
+
+def _porta_pivo(larg=120):
+    d = D().ret(0, -2, 4, larg)
+    d.arco(0, larg * 0.2, larg * 0.8, 0, 90).linha((0, 0), (larg, 0))
+    return d
+
+
+def _janela_basc(larg=60, parede=15):
+    d = _janela(larg, parede)
+    return d.linha((0, parede * 0.2), (larg / 2, parede * 0.8), (larg, parede * 0.2))
+
+
+M = lambda *ps: list(ps)                                       # noqa: E731
+LARG = ("larg", "Largura")
+PROF = ("prof", "Profundidade")
+COMP = ("comp", "Comprimento")
+PAR = ("parede", "Espessura da parede")
+DIAM = ("diam", "Diâmetro")
+
 BLOCOS = [
-    # id, nome, categoria, função
-    ("porta_70", "Porta 70 cm", "Portas e janelas", lambda: _porta(70)),
-    ("porta_80", "Porta 80 cm", "Portas e janelas", lambda: _porta(80)),
-    ("porta_90", "Porta 90 cm", "Portas e janelas", lambda: _porta(90)),
-    ("porta_dupla_140", "Porta dupla 140 cm", "Portas e janelas", lambda: _porta(140, True)),
-    ("porta_correr_160", "Porta de correr 160 cm", "Portas e janelas", lambda: _porta_correr(160)),
-    ("janela_100", "Janela 100 cm", "Portas e janelas", lambda: _janela(100)),
-    ("janela_150", "Janela 150 cm", "Portas e janelas", lambda: _janela(150)),
-    ("janela_200", "Janela 200 cm", "Portas e janelas", lambda: _janela(200)),
-    ("cama_solteiro", "Cama de solteiro 88×188", "Quarto", lambda: _cama(88, 188)),
-    ("cama_casal", "Cama de casal 138×188", "Quarto", lambda: _cama(138, 188)),
-    ("cama_queen", "Cama queen 158×198", "Quarto", lambda: _cama(158, 198)),
-    ("cama_king", "Cama king 193×203", "Quarto", lambda: _cama(193, 203)),
-    ("sofa_2", "Sofá 2 lugares", "Sala", lambda: _sofa(2)),
-    ("sofa_3", "Sofá 3 lugares", "Sala", lambda: _sofa(3)),
-    ("sofa_l", "Sofá de canto (L)", "Sala", _sofa_l),
-    ("poltrona", "Poltrona", "Sala", _poltrona),
-    ("mesa_4", "Mesa 4 lugares", "Sala", lambda: _mesa_ret(4)),
-    ("mesa_6", "Mesa 6 lugares", "Sala", lambda: _mesa_ret(6)),
-    ("mesa_redonda_4", "Mesa redonda 4 lugares", "Sala", lambda: _mesa_redonda(4)),
-    ("vaso_sanitario", "Vaso sanitário", "Banheiro", _vaso),
-    ("lavatorio", "Lavatório (pia)", "Banheiro", _lavatorio),
-    ("box_90", "Box 90×90", "Banheiro", lambda: _box(90)),
-    ("banheira", "Banheira 170×75", "Banheiro", _banheira),
-    ("fogao", "Fogão 4 bocas", "Cozinha", _fogao),
-    ("geladeira", "Geladeira", "Cozinha", _geladeira),
-    ("pia_cozinha", "Pia de cozinha (2 cubas)", "Cozinha", _pia_cozinha),
-    ("mesa_trabalho", "Mesa de trabalho", "Escritório", _mesa_trabalho),
-    ("carro", "Carro (planta)", "Área externa", _carro),
-    ("arvore_4m", "Árvore 4 m", "Área externa", lambda: _arvore(400)),
-    ("arvore_2m", "Arbusto 2 m", "Área externa", lambda: _arvore(200, 8)),
-    ("vaso_planta", "Vaso com planta", "Área externa", _vaso_planta),
-    ("pessoa_planta", "Pessoa (planta)", "Pessoas", _pessoa_planta),
-    ("pessoa_vista", "Pessoa de pé (vista)", "Pessoas", _pessoa_vista),
-    ("escada", "Escada reta 16 degraus", "Outros", _escada),
-    ("norte", "Seta do norte", "Outros", _norte),
+    # id, nome, categoria, função, medidas [(chave, rótulo, padrão em cm)] — sem medidas: largura × profundidade
+    ("porta_80", "Porta de abrir", "Portas e janelas", _porta, M((*LARG, 80))),
+    ("porta_dupla_140", "Porta dupla", "Portas e janelas", lambda larg: _porta(larg, True), M((*LARG, 140))),
+    ("porta_correr_160", "Porta de correr", "Portas e janelas", _porta_correr, M((*LARG, 160))),
+    ("porta_pivo", "Porta pivotante", "Portas e janelas", _porta_pivo, M((*LARG, 120))),
+    ("janela_150", "Janela de correr", "Portas e janelas", _janela, M((*LARG, 150), (*PAR, 15))),
+    ("janela_basc", "Janela basculante", "Portas e janelas", _janela_basc, M((*LARG, 60), (*PAR, 15))),
+    ("cama_solteiro", "Cama de solteiro", "Quarto", _cama, M((*LARG, 88), (*COMP, 188))),
+    ("cama_casal", "Cama de casal", "Quarto", _cama, M((*LARG, 138), (*COMP, 188))),
+    ("cama_queen", "Cama queen", "Quarto", _cama, M((*LARG, 158), (*COMP, 198))),
+    ("cama_king", "Cama king", "Quarto", _cama, M((*LARG, 193), (*COMP, 203))),
+    ("berco", "Berço", "Quarto", _berco, M((*LARG, 70), (*COMP, 130))),
+    ("guarda_roupa", "Guarda-roupa", "Quarto", _guarda_roupa, M((*LARG, 180), (*PROF, 60))),
+    ("criado_mudo", "Criado-mudo", "Quarto", _criado, M((*LARG, 45), (*PROF, 40))),
+    ("comoda", "Cômoda", "Quarto", _comoda, M((*LARG, 100), (*PROF, 50))),
+    ("sofa_2", "Sofá 2 lugares", "Sala", _sofa_m, M((*LARG, 170), (*PROF, 90))),
+    ("sofa_3", "Sofá 3 lugares", "Sala", _sofa_m, M((*LARG, 235), (*PROF, 90))),
+    ("sofa_l", "Sofá de canto (L)", "Sala", _sofa_l, None),
+    ("poltrona", "Poltrona", "Sala", _poltrona, None),
+    ("puff", "Puff redondo", "Sala", _puff, M((*DIAM, 50))),
+    ("mesa_centro", "Mesa de centro", "Sala", _mesa_centro, M((*LARG, 100), (*PROF, 60))),
+    ("rack_tv", "Rack com TV", "Sala", _rack, M((*LARG, 180), (*PROF, 40))),
+    ("estante", "Estante", "Sala", _estante, M((*LARG, 120), (*PROF, 35))),
+    ("tapete", "Tapete", "Sala", _tapete, M((*LARG, 200), (*COMP, 300))),
+    ("mesa_4", "Mesa 4 lugares", "Sala", lambda: _mesa_ret(4), None),
+    ("mesa_6", "Mesa 6 lugares", "Sala", lambda: _mesa_ret(6), None),
+    ("mesa_8", "Mesa 8 lugares", "Sala", lambda: _mesa_ret(8), None),
+    ("mesa_redonda_4", "Mesa redonda 4 lugares", "Sala", lambda diam: _mesa_redonda(4, diam), M((*DIAM, 110))),
+    ("mesa_redonda_6", "Mesa redonda 6 lugares", "Sala", lambda diam: _mesa_redonda(6, diam), M((*DIAM, 140))),
+    ("vaso_sanitario", "Vaso sanitário", "Banheiro", _vaso, None),
+    ("vaso_pne", "Vaso acessível (barras)", "Banheiro", _vaso_pne, None),
+    ("bide", "Bidê", "Banheiro", _bide, None),
+    ("mictorio", "Mictório", "Banheiro", _mictorio, None),
+    ("lavatorio", "Lavatório (pia)", "Banheiro", _lavatorio, None),
+    ("bancada_cuba", "Bancada com cuba", "Banheiro", _bancada_cuba, M((*LARG, 120), (*PROF, 55))),
+    ("box_90", "Box quadrado", "Banheiro", lambda larg: _box(larg), M((*LARG, 90))),
+    ("box_ret", "Box com porta de correr", "Banheiro", _box_ret, M((*LARG, 120), (*PROF, 90))),
+    ("banheira", "Banheira", "Banheiro", _banheira, None),
+    ("fogao", "Fogão 4 bocas", "Cozinha", _fogao, None),
+    ("cooktop5", "Cooktop 5 bocas", "Cozinha", _cooktop5, None),
+    ("geladeira", "Geladeira", "Cozinha", _geladeira, None),
+    ("pia_cozinha", "Pia de cozinha (2 cubas)", "Cozinha", _pia_cozinha, None),
+    ("ilha", "Ilha com banquetas", "Cozinha", _ilha, M((*LARG, 180), (*PROF, 90))),
+    ("banqueta", "Banqueta", "Cozinha", _banqueta, M((*DIAM, 38))),
+    ("maquina_lavar", "Máquina de lavar", "Área de serviço", _maquina, M((*LARG, 60), (*PROF, 60))),
+    ("tanque", "Tanque", "Área de serviço", _tanque, M((*LARG, 60), (*PROF, 50))),
+    ("mesa_trabalho", "Mesa de trabalho", "Escritório", _mesa_trabalho, None),
+    ("mesa_l", "Mesa em L", "Escritório", _mesa_l, M((*LARG, 160), (*PROF, 150))),
+    ("cadeira_escritorio", "Cadeira de escritório", "Escritório", _cadeira_escritorio, None),
+    ("arquivo", "Arquivo / gaveteiro", "Escritório", _arquivo, M((*LARG, 50), (*PROF, 60))),
+    ("carro", "Carro (planta)", "Área externa", _carro, None),
+    ("moto", "Moto (planta)", "Área externa", _moto, None),
+    ("bicicleta", "Bicicleta (planta)", "Área externa", _bicicleta, None),
+    ("piscina", "Piscina", "Área externa", _piscina, M((*LARG, 400), (*COMP, 800))),
+    ("espreguicadeira", "Espreguiçadeira", "Área externa", _espreguicadeira, None),
+    ("churrasqueira", "Churrasqueira", "Área externa", _churrasqueira, M((*LARG, 100), (*PROF, 60))),
+    ("arvore_4m", "Árvore", "Área externa", lambda diam: _arvore(diam), M((*DIAM, 400))),
+    ("arvore_2m", "Arbusto", "Área externa", lambda diam: _arvore(diam, 8), M((*DIAM, 200))),
+    ("palmeira", "Palmeira", "Área externa", _palmeira, M((*DIAM, 300))),
+    ("vaso_planta", "Vaso com planta", "Área externa", _vaso_planta, None),
+    ("pessoa_planta", "Pessoa (planta)", "Pessoas", _pessoa_planta, None),
+    ("pessoa_vista", "Pessoa de pé (vista)", "Pessoas", _pessoa_vista, None),
+    ("pessoa_sentada", "Pessoa sentada (vista)", "Pessoas", _pessoa_sentada, None),
+    ("cadeira_rodas", "Cadeira de rodas + giro 150", "Pessoas", _cadeira_rodas, None),
+    ("escada", "Escada reta", "Outros", _escada, M(("degraus", "Degraus", 16), (*LARG, 100), ("piso", "Piso do degrau", 28))),
+    ("escada_l", "Escada em L", "Outros", _escada_l, M((*LARG, 100), ("deg1", "Degraus no 1º lance", 8), ("deg2", "Degraus no 2º lance", 8), ("piso", "Piso do degrau", 28))),
+    ("rampa", "Rampa", "Outros", _rampa, M((*LARG, 120), (*COMP, 600))),
+    ("pilar", "Pilar retangular", "Outros", _pilar, M((*LARG, 20), (*PROF, 30))),
+    ("pilar_redondo", "Pilar redondo", "Outros", _pilar_redondo, M((*DIAM, 30))),
+    ("elevador", "Elevador", "Outros", _elevador, M((*LARG, 160), (*PROF, 170))),
+    ("split", "Ar-condicionado (split)", "Outros", _split, M((*LARG, 80), (*PROF, 22))),
+    ("norte", "Seta do norte", "Outros", _norte, None),
 ]
+
 _POR_ID = {b[0]: b for b in BLOCOS}
 
 
-def lista():
-    return [{"id": i, "nome": n, "categoria": c, "svg": svg(i)} for i, n, c, _ in BLOCOS]
+def _caixa_padrao(ident):
+    x0, y0, x1, y1 = _POR_ID[ident][3]().caixa()
+    return x1 - x0, y1 - y0
 
 
-def desenho(ident):
+def medidas(ident):
+    """As medidas que dá para mudar (em cm), com o valor padrão de cada uma."""
     b = _POR_ID.get(ident)
     if not b:
         raise ErroCAD("Bloco não encontrado.")
-    return b[3]()
+    if b[4]:
+        return [{"chave": k, "rotulo": r, "padrao": v} for k, r, v in b[4]]
+    w, h = _caixa_padrao(ident)
+    vista = "(vista)" in b[1]
+    return [{"chave": "larg", "rotulo": "Largura", "padrao": round(w)},
+            {"chave": "prof", "rotulo": "Altura" if vista else "Profundidade", "padrao": round(h)}]
+
+
+def _valores(ident, med):
+    out = {}
+    for m in medidas(ident):
+        v = (med or {}).get(m["chave"], m["padrao"])
+        try:
+            v = float(str(v).replace(",", "."))
+        except ValueError:
+            v = m["padrao"]
+        if m["chave"] in ("degraus", "deg1", "deg2"):
+            v = int(min(max(round(v), 1), 60))
+        else:
+            v = min(max(v, 1.0), 10000.0)
+        out[m["chave"]] = v
+    return out
+
+
+def _escalar(d, sx, sy):
+    """Estica o desenho para a largura e a profundidade pedidas (círculos viram elipses se preciso)."""
+    n = D()
+    igual = abs(sx - sy) < 1e-6
+    for it in d.itens:
+        if it[0] == "poli":
+            n.itens.append(("poli", [(x * sx, y * sy) for x, y in it[1]], it[2]))
+        elif it[0] == "circ":
+            (cx, cy), r = it[1], it[2]
+            if igual:
+                n.circ(cx * sx, cy * sy, r * sx)
+            else:
+                n.elipse(cx * sx, cy * sy, r * sx, r * sy)
+        else:
+            (cx, cy), r, a0, a1 = it[1], it[2], it[3], it[4]
+            if igual:
+                n.arco(cx * sx, cy * sy, r * sx, a0, a1)
+            else:
+                n.linha(*[(x * sx, y * sy) for x, y in _arco_pts(cx, cy, r, a0, a1)])
+    return n
+
+
+def desenho(ident, med=None):
+    b = _POR_ID.get(ident)
+    if not b:
+        raise ErroCAD("Bloco não encontrado.")
+    v = _valores(ident, med)
+    if b[4]:
+        return b[3](**v)
+    d = b[3]()
+    w, h = _caixa_padrao(ident)
+    sx, sy = v["larg"] / w if w else 1, v["prof"] / h if h else 1
+    return d if abs(sx - 1) < 1e-6 and abs(sy - 1) < 1e-6 else _escalar(d, sx, sy)
+
+
+def _fmt(v):
+    return (f"{v:.1f}".rstrip("0").rstrip(".")).replace(".", ",")
+
+
+def nome_com_medidas(ident, med=None):
+    """Ex.: "Porta de abrir 85 cm", "Guarda-roupa 200×60 cm", "Escada reta 16 degraus 100×28 cm"."""
+    b = _POR_ID[ident]
+    v = _valores(ident, med)
+    deg = [str(v[k]) for k in ("degraus", "deg1", "deg2") if k in v]
+    cm = [_fmt(v[k]) for k in v if k not in ("degraus", "deg1", "deg2", "parede")]
+    extra = (" " + "+".join(deg) + " degraus") if deg else ""
+    return f"{b[1]}{extra} {'×'.join(cm)} cm"
+
+
+def lista():
+    return [{"id": i, "nome": n, "categoria": c, "svg": svg(i), "medidas": medidas(i)} for i, n, c, _, _ in BLOCOS]
 
 
 def _arco_pts(cx, cy, r, a0, a1, passo=6):
@@ -378,12 +748,86 @@ def _nome_bloco(nome):
     return re.sub(r"[^A-Za-z0-9_-]+", "_", nome.replace("×", "x")).strip("_")[:60] or "BLOCO"
 
 
+URL_ODA = "https://www.opendesign.com/guestfiles/get?filename=ODAFileConverter_QT6_vc16_amd64dll.msi"
+
+
+def _versao(caminho):
+    return tuple(int(x) for x in re.findall(r"\d+", os.path.basename(os.path.dirname(caminho)))) or (0,)
+
+
+def achar_oda():
+    """O ODA File Converter instala numa pasta com a versão no nome (ODAFileConverter 27.11.0)."""
+    if os.name != "nt":
+        import shutil
+        return shutil.which("ODAFileConverter") or ""
+    import glob
+    achados = []
+    for base in {os.environ.get("ProgramFiles", r"C:\Program Files"), os.environ.get("ProgramW6432", r"C:\Program Files"),
+                 os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"),
+                 os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs")}:
+        if base:
+            achados += glob.glob(os.path.join(base, "ODA", "ODAFileConverter*", "ODAFileConverter.exe"))
+    return max(achados, key=_versao) if achados else ""
+
+
 def odafc_instalado():
     try:
+        import ezdxf
         from ezdxf.addons import odafc
-        return bool(odafc.is_installed())
+        exe = achar_oda()
+        if exe and os.name == "nt":
+            ezdxf.options.set("odafc-addon", "win_exec_path", exe)
+        return bool(exe) and bool(odafc.is_installed())
     except Exception:  # noqa: BLE001
         return False
+
+
+def instalar_oda(pasta_temp, progresso=None):
+    """Baixa o ODA File Converter (grátis, da Open Design Alliance) e abre o instalador dele."""
+    if os.name != "nt":
+        raise ErroCAD("A instalação automática do conversor DWG é só no Windows.")
+    import subprocess
+    import urllib.request
+    os.makedirs(pasta_temp, exist_ok=True)
+    destino = os.path.join(pasta_temp, "ODAFileConverter.msi")
+    req = urllib.request.Request(URL_ODA, headers={"User-Agent": "Mozilla/5.0 Baixador"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r, open(destino, "wb") as f:  # noqa: S310 (endereço fixo)
+            total, feito = int(r.headers.get("Content-Length") or 0), 0
+            while True:
+                bloco = r.read(1 << 16)
+                if not bloco:
+                    break
+                f.write(bloco)
+                feito += len(bloco)
+                if progresso and total:
+                    progresso(feito * 100 // total)
+    except Exception as e:  # noqa: BLE001
+        raise ErroCAD(f"Não consegui baixar o conversor DWG: {str(e)[:120]}") from e
+    # /passive: só a barrinha do Windows; ele pede permissão de administrador (é instalado em Arquivos de Programas)
+    r = subprocess.run(["msiexec", "/i", destino, "/passive", "/norestart"], check=False)
+    try:
+        os.remove(destino)
+    except OSError:
+        pass
+    if r.returncode not in (0, 3010) or not odafc_instalado():
+        raise ErroCAD("A instalação do conversor DWG não terminou (talvez a permissão tenha sido negada).")
+    return True
+
+
+def converter_cad(caminho, formato, pasta=""):
+    """DXF -> DWG ou DWG -> DXF, com o ODA File Converter. Salva ao lado do original (ou em pasta)."""
+    if not odafc_instalado():
+        raise ErroCAD("Para converter DWG precisa do conversor DWG (grátis). Instale em Design → CAD.")
+    from ezdxf.addons import odafc
+    base = os.path.splitext(caminho)[0]
+    if pasta:
+        base = os.path.join(pasta, os.path.basename(base))
+    destino = _livre(base + "." + formato)
+    odafc.convert(caminho, destino, version="R2018", replace=True)
+    if not os.path.exists(destino):
+        raise ErroCAD("O conversor não gerou o arquivo.")
+    return destino
 
 
 def _livre(caminho):
@@ -401,7 +845,7 @@ def _salvar(doc, pasta, nome, formato):
     nome = re.sub(r'[<>:"/\\|?*]', "_", nome).strip(". ") or "desenho"
     if formato == "dwg":
         if not odafc_instalado():
-            raise ErroCAD("Para salvar em DWG precisa do ODA File Converter (grátis). Sem ele, salve em DXF: o AutoCAD abre igual.")
+            raise ErroCAD("Para salvar em DWG precisa do conversor DWG (grátis). Clique em “Instalar conversor DWG”.")
         from ezdxf.addons import odafc
         destino = _livre(os.path.join(pasta, nome + ".dwg"))
         odafc.export_dwg(doc, destino, version="R2013", replace=True)
@@ -411,7 +855,7 @@ def _salvar(doc, pasta, nome, formato):
     return destino
 
 
-def salvar_blocos(ids, pasta, unidade="cm", formato="dxf", juntos=False):
+def salvar_blocos(ids, pasta, unidade="cm", formato="dxf", juntos=False, med=None):
     """Um arquivo por bloco, ou todos num arquivo só (biblioteca), já inseridos lado a lado."""
     ids = [i for i in ids if i in _POR_ID]
     if not ids:
@@ -424,8 +868,8 @@ def salvar_blocos(ids, pasta, unidade="cm", formato="dxf", juntos=False):
         doc.layers.add("NOMES", color=8)
         x, y, linha_h, larg_max = 0.0, 0.0, 0.0, 900.0
         for i in ids:
-            _, nome, _, _ = _POR_ID[i]
-            d = desenho(i)
+            nome = nome_com_medidas(i, (med or {}).get(i))
+            d = desenho(i, (med or {}).get(i))
             bx0, by0, bx1, by1 = d.caixa()
             blk = doc.blocks.new(name=_nome_bloco(nome), base_point=(0, 0))
             _no_bloco(blk, d, fator)
@@ -436,15 +880,15 @@ def salvar_blocos(ids, pasta, unidade="cm", formato="dxf", juntos=False):
             msp.add_text(nome, height=10 * fator, dxfattribs={"layer": "NOMES"}).set_placement((x * fator, (y - h - 22) * fator))
             x += w + 70
             linha_h = max(linha_h, h + 30)
-        criados.append(_salvar(doc, pasta, f"Biblioteca de blocos ({unidade})", formato))
+        criados.append(_salvar(doc, pasta, "Biblioteca de blocos" + ("" if unidade == "cm" else f" (desenho em {unidade})"), formato))
         return criados
     for i in ids:
-        _, nome, _, _ = _POR_ID[i]
+        nome = nome_com_medidas(i, (med or {}).get(i))
         doc, fator = _novo_doc(unidade)
         blk = doc.blocks.new(name=_nome_bloco(nome), base_point=(0, 0))
-        _no_bloco(blk, desenho(i), fator)
+        _no_bloco(blk, desenho(i, (med or {}).get(i)), fator)
         doc.modelspace().add_blockref(blk.name, (0, 0))
-        criados.append(_salvar(doc, pasta, f"{nome} ({unidade})", formato))
+        criados.append(_salvar(doc, pasta, nome + ("" if unidade == "cm" else f" (desenho em {unidade})"), formato))
     return criados
 
 
