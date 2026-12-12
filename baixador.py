@@ -1717,6 +1717,101 @@ class Api:
         except Exception as e:  # noqa: BLE001
             return {"erro": f"Não consegui baixar: {str(e)[:150]}"}
 
+    # ---------------------------------------------------------------- design gráfico e ambientes
+    def _pasta_saida(self, *sub):
+        import design
+        return os.path.join(design.pasta_downloads(), *sub)
+
+    def grafico_previa(self, tipo, op=None):
+        import grafico
+        op = op or {}
+        try:
+            im = grafico.textura_grafica(tipo, 700, op.get("cor", ""), op.get("cor2", ""), int(op.get("forca", 50)),
+                                         int(op.get("escala", 50)), bool(op.get("transparente")), int(op.get("semente", 1)))
+            return {"img": grafico.previa(im, 700)}
+        except grafico.ErroGrafico as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui gerar: {str(e)[:150]}"}
+
+    def grafico_salvar(self, tipo, op=None, lado=3000):
+        import grafico
+        op = op or {}
+        try:
+            im = grafico.textura_grafica(tipo, int(lado), op.get("cor", ""), op.get("cor2", ""), int(op.get("forca", 50)),
+                                         int(op.get("escala", 50)), bool(op.get("transparente")), int(op.get("semente", 1)))
+            nome = f"{grafico.TEXTURAS_GRAFICAS[tipo]['nome']} {int(lado)}px"
+            c = grafico.salvar(im, self._pasta_saida("Texturas", "Design gráfico"), nome,
+                               "png" if im.mode == "RGBA" else "jpg")
+            return {"ok": True, "caminho": c}
+        except grafico.ErroGrafico as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui salvar: {str(e)[:150]}"}
+
+    def skp_opcoes(self):
+        import grafico
+        return {"tons": grafico.TONS_SKP, "acabamentos": grafico.ACABAMENTOS_SKP,
+                "texturas": {k: v for k, v in grafico.TEXTURAS_GRAFICAS.items()}, "mockups": grafico.MOCKUPS}
+
+    def skp_previa(self, cor, acabamento, semente=7):
+        """Prévia já repetida 3×3, para ver que não aparece emenda."""
+        import grafico
+        from PIL import Image
+        try:
+            im, cm = grafico.cor_skp(cor, acabamento, 512, int(semente))
+            t = Image.new("RGB", (1536, 1536))
+            for i in range(3):
+                for j in range(3):
+                    t.paste(im, (i * 512, j * 512))
+            return {"img": grafico.previa(t, 720), "cm": cm}
+        except grafico.ErroGrafico as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui gerar: {str(e)[:150]}"}
+
+    def skp_salvar(self, cor, nome_cor, acabamento, lado=2048, semente=7):
+        import grafico
+        try:
+            im, cm = grafico.cor_skp(cor, acabamento, int(lado), int(semente))
+            nome = f"{nome_cor or cor} - {grafico.ACABAMENTOS_SKP[acabamento]['nome']} ({cm} cm)"
+            c = grafico.salvar(im, self._pasta_saida("Texturas", "SketchUp"), nome, "jpg")
+            return {"ok": True, "caminho": c, "cm": cm}
+        except grafico.ErroGrafico as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui salvar: {str(e)[:150]}"}
+
+    def mockup_previa(self, tipo, arte, cor=""):
+        import grafico
+        try:
+            return {"img": grafico.previa(grafico.mockup(tipo, arte, cor, 1100), 1100)}
+        except grafico.ErroGrafico as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui montar: {str(e)[:150]}"}
+
+    def mockup_salvar(self, tipo, arte, cor=""):
+        import grafico
+        try:
+            im = grafico.mockup(tipo, arte, cor, 3200)
+            base = os.path.splitext(os.path.basename(arte))[0][:60]
+            c = grafico.salvar(im, self._pasta_saida("Mockups"), f"{base} - {grafico.MOCKUPS[tipo]}", "jpg")
+            return {"ok": True, "caminho": c}
+        except grafico.ErroGrafico as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui salvar: {str(e)[:150]}"}
+
+    def grafico_galeria(self, site, tipo="mockup", categoria="", busca="", pagina=1):
+        import grafico
+        try:
+            return grafico.galeria(site, tipo, categoria, busca, int(pagina or 1))
+        except grafico.ErroGrafico as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui carregar: {str(e)[:150]}"}
+
     def design_escolher_imagem(self):
         import webview
         dlg = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG

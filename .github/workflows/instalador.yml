@@ -58,7 +58,7 @@ jobs:
           --collect-submodules yt_dlp --collect-all webview
           --hidden-import ferramentas_pdf --hidden-import conversor --hidden-import office
           --hidden-import menu_contexto --hidden-import visualizador --hidden-import ferramentas_extra
-          --hidden-import design --hidden-import reenquadrar --hidden-import cv2 --hidden-import numpy
+          --hidden-import design --hidden-import grafico --hidden-import reenquadrar --hidden-import cv2 --hidden-import numpy
           --hidden-import segno --hidden-import tkinter --hidden-import tkinter.ttk --hidden-import pillow_heif
           --collect-data docx
           --exclude-module pdf2docx --exclude-module pymupdf.layout --exclude-module matplotlib --exclude-module onnxruntime

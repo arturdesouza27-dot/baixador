@@ -151,6 +151,22 @@ recorte andando; Imagens → PDF mostra as páginas.
 
 ## Design (em teste)
 
+O Design tem duas áreas, escolhidas no topo: **Design gráfico** e **Ambientes (SketchUp, 3D)**.
+
+### Design gráfico
+
+- **Texturas:** papel, papel amassado, kraft, papel aquarela, papelão, granulado de filme, ruído,
+  gradiente granulado, retícula, poeira e riscos, grunge e gesso. São **feitas no seu PC** em até
+  4000 px, sem emenda (repetem sem aparecer a junta), com cor, intensidade e tamanho dos detalhes.
+  Granulado, retícula, poeira e grunge saem em PNG com fundo transparente, para pôr por cima da
+  arte. "Outra variação" gera outra versão. Ficam em Downloads\Texturas\Design gráfico. Em
+  **Da internet** tem as texturas grátis do **Unblast** (o botão abre o site para baixar).
+- **Mockups:** escolha (ou arraste / cole) a sua arte e veja num **pôster na parede**, **quadro com
+  moldura**, **cartões de visita**, **tela de celular**, **capa de livro** ou **post no feed**, com a
+  cor de fundo que quiser. Salva em alta (3200 px) em Downloads\Mockups, sem Photoshop. Em
+  **Mockups prontos (PSD)** tem milhares de mockups grátis do **Unblast** e do **Mockups Design**
+  (caneca, camiseta, embalagem, sacola, outdoor…). O botão abre o site, onde fica o download.
+
 - **Fontes:** as mais de 1.800 fontes grátis do Google Fonts (pode usar até em trabalho
   comercial) e as fontes do seu PC, com o seu próprio texto de exemplo, tamanho, estilo
   (serifada, sem serifa, display, manuscrita, mono) e busca. **Instalar** instala só para o seu
@@ -161,12 +177,6 @@ recorte andando; Imagens → PDF mostra as páginas.
   e do **Font Squirrel** (todas liberadas para trabalho comercial). Cada fonte mostra a licença:
   verde = pode usar em trabalho comercial, laranja = grátis só para uso pessoal (o mais comum no
   DaFont). O botão "Só as liberadas para trabalho comercial" esconde as outras.
-- **Texturas:** madeira, pedra, mármore, tijolo, concreto, tecido, metal, chão, natureza e muito
-  mais, do **Poly Haven** e do **ambientCG**, em até 8K (algumas em 16K). São de domínio público
-  (CC0): pode usar em qualquer trabalho, até comercial, sem dar crédito. Escolha a qualidade
-  (1K a 16K) e clique em **Baixar**: a imagem vai para Downloads\Texturas. Ligue **Todos os
-  mapas** para trabalho em 3D (relevo, brilho, sombra…). A busca entende português
-  ("madeira", "mármore", "couro"…). Clique na imagem para ver a textura no site.
 - **Achar a fonte:** escolha, arraste ou cole (Ctrl+V) um print, marque uma linha do texto,
   digite o que está escrito e o app compara com as fontes do PC e as 300 mais usadas do Google
   Fonts (baixadas só da primeira vez, ~25 MB). Mostra as 12 mais parecidas, com prévia e botão
@@ -177,6 +187,20 @@ recorte andando; Imagens → PDF mostra as páginas.
   projeto (digitando, com o conta-gotas ou tirando de uma imagem): elas aparecem no círculo, o
   app diz que harmonia formam (com nota) e lista as **melhores combinações**, juntando harmonia e
   contraste de leitura (ótimo para texto, bom, só títulos, não use). Paletas podem ser salvas.
+
+### Ambientes (SketchUp, 3D)
+
+- **Texturas realistas:** madeira, pedra, mármore, tijolo, concreto, piso, tecido, metal e muito
+  mais, do **Poly Haven** e do **ambientCG**, em até 8K (algumas em 16K). São de domínio público
+  (CC0): pode usar até em trabalho comercial, sem dar crédito. Escolha a qualidade (1K a 16K) e
+  clique em **Baixar** (vai para Downloads\Texturas). Ligue **Todos os mapas** para relevo e
+  brilho no render (V-Ray, Enscape, Lumion, Blender). A busca entende português.
+- **Cores e acabamentos:** escolha uma das 32 cores prontas (ou qualquer outra) e o acabamento:
+  tinta fosca, acetinada, grafiato, textura de massa, cimento queimado, linho, veludo, couro,
+  azulejo 20×20, azulejo metrô, tijolinho pintado ou ripado. A prévia mostra a imagem repetida
+  3×3 para você ver que não tem emenda. Salva em Downloads\Texturas\SketchUp com o tamanho real
+  no nome (ex.: "Terracota - Tijolinho pintado (92 cm).jpg"). No SketchUp: Materiais › Criar
+  material › Usar imagem de textura › escolha o arquivo › largura = o tamanho do nome.
 
 ## Botão direito do Explorador (sem abrir o app)
 

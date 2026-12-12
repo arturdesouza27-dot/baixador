@@ -552,6 +552,44 @@
   .tex-acoes { padding: .4rem .8rem .8rem; display: flex; flex-direction: column; gap: .35rem; margin-top: auto; }
   .tex-acoes .btn { width: 100%; }
   .tex-acoes .dica { margin: 0; font-size: .85rem; }
+  /* ---- Design: áreas, geradores e galerias */
+  .dz-divisao { margin: -.4rem 0 1rem; }
+  .dz-divisao .segmentos button { padding: .5rem 1.2rem; }
+  .gera-grade { display: grid; gap: 1.2rem; }
+  .gera-esq { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+  .gera-esq .cartao, .gera-dir.cartao { margin: 0; }
+  .gera-dir { order: -1; }
+  @media (min-width: 1320px) { .gera-grade { grid-template-columns: minmax(0, 1fr) minmax(24rem, 36rem); align-items: start; }
+    .gera-dir { order: 0; }
+    .gera-dir { position: sticky; top: 1.2rem; } }
+  .rotulo-bloco { font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--suave); font-weight: 500; margin: 0 0 .7rem; }
+  .tipos { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: .5rem; }
+  .tipos button { font: inherit; text-align: left; background: none; color: var(--texto); border: 1px solid var(--linha2); border-radius: var(--raio-p); padding: .6rem .75rem; cursor: pointer; display: flex; align-items: center; gap: .5rem; }
+  .tipos button:hover { border-color: var(--suave); }
+  .tipos button[aria-checked="true"] { border: 2px solid var(--forte); padding: calc(.6rem - 1px) calc(.75rem - 1px); }
+  .tipos b { font-weight: 500; font-size: .95rem; }
+  .gera-previa { position: relative; aspect-ratio: 1; border-radius: var(--raio-p); overflow: hidden; background: var(--linha); display: grid; place-items: center; }
+  .gera-previa.larga { aspect-ratio: 4 / 3; }
+  .gera-previa img { width: 100%; height: 100%; object-fit: cover; display: block; grid-area: 1 / 1; }
+  .gera-previa .dica { grid-area: 1 / 1; z-index: 1; background: var(--fundo); padding: .3rem .7rem; border-radius: 99px; margin: 0; }
+  .gera-previa.xadrez { background: repeating-conic-gradient(#888 0 25%, #bbb 0 50%) 0 0 / 22px 22px; }
+  .gera-op { display: flex; flex-wrap: wrap; gap: .7rem 1.2rem; align-items: center; margin-top: .9rem; }
+  .gera-op label:not(.interruptor) { display: flex; align-items: center; gap: .5rem; }
+  .gera-op input[type="color"] { width: 2.6rem; height: 2rem; padding: 0; border: 1px solid var(--linha2); border-radius: 6px; background: none; cursor: pointer; }
+  .gera-op input[type="text"] { width: 11rem; }
+  .gera-dir .acoes { margin-top: 1rem; }
+  .gera-dir .dica { margin-top: .6rem; overflow-wrap: anywhere; }
+  .btn-link { font: inherit; background: none; border: 0; color: var(--texto); text-decoration: underline; cursor: pointer; padding: 0; }
+  .tons { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr)); gap: .45rem; }
+  .tons button { font: inherit; background: none; border: 1px solid var(--linha); border-radius: var(--raio-p); padding: .35rem; cursor: pointer; color: var(--texto); display: flex; flex-direction: column; gap: .3rem; align-items: stretch; }
+  .tons button span { display: block; height: 2.2rem; border-radius: 5px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+  .tons button small { font-size: .74rem; line-height: 1.15; text-align: center; color: var(--suave); }
+  .tons button[aria-checked="true"] { border: 2px solid var(--forte); padding: calc(.35rem - 1px); }
+  .galeria .tex-img { aspect-ratio: 4 / 3; cursor: pointer; }
+  .galeria .tex-info b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: .92rem; }
+  .dica-skp { margin-top: 1rem; font-size: .92rem; color: var(--suave); }
+  .dica-skp summary { cursor: pointer; color: var(--texto); }
+  .dica-skp ol { padding-left: 1.2rem; margin: .5rem 0 0; }
 </style>
 </head>
 <body>
@@ -880,11 +918,20 @@
 
     <!-- ================================================= DESIGN -->
     <section class="painel" id="p-design" role="tabpanel" aria-labelledby="aba-design" hidden>
+      <div class="dz-divisao">
+        <div class="segmentos" role="radiogroup" aria-label="Área do design" id="dzDiv">
+          <button type="button" role="radio" aria-checked="true" data-v="grafico">Design gráfico</button>
+          <button type="button" role="radio" aria-checked="false" data-v="ambientes" tabindex="-1">Ambientes (SketchUp, 3D)</button>
+        </div>
+      </div>
       <div class="abas-pdf" role="tablist" aria-label="Ferramentas de design" id="abasDesign">
-        <button role="tab" id="dzb-fontes" data-dz="fontes" aria-controls="dz-fontes" aria-selected="true">Fontes</button>
-        <button role="tab" id="dzb-texturas" data-dz="texturas" aria-controls="dz-texturas" aria-selected="false" tabindex="-1">Texturas</button>
-        <button role="tab" id="dzb-achar" data-dz="achar" aria-controls="dz-achar" aria-selected="false" tabindex="-1">Achar a fonte</button>
-        <button role="tab" id="dzb-cores" data-dz="cores" aria-controls="dz-cores" aria-selected="false" tabindex="-1">Cores</button>
+        <button role="tab" id="dzb-fontes" data-dz="fontes" data-div="grafico" aria-controls="dz-fontes" aria-selected="true">Fontes</button>
+        <button role="tab" id="dzb-texgraf" data-dz="texgraf" data-div="grafico" aria-controls="dz-texgraf" aria-selected="false" tabindex="-1">Texturas</button>
+        <button role="tab" id="dzb-mockups" data-dz="mockups" data-div="grafico" aria-controls="dz-mockups" aria-selected="false" tabindex="-1">Mockups</button>
+        <button role="tab" id="dzb-achar" data-dz="achar" data-div="grafico" aria-controls="dz-achar" aria-selected="false" tabindex="-1">Achar a fonte</button>
+        <button role="tab" id="dzb-cores" data-dz="cores" data-div="grafico" aria-controls="dz-cores" aria-selected="false" tabindex="-1">Cores</button>
+        <button role="tab" id="dzb-texturas" data-dz="texturas" data-div="ambientes" aria-controls="dz-texturas" aria-selected="false" tabindex="-1" hidden>Texturas realistas</button>
+        <button role="tab" id="dzb-skp" data-dz="skp" data-div="ambientes" aria-controls="dz-skp" aria-selected="false" tabindex="-1" hidden>Cores e acabamentos</button>
       </div>
 
       <!-- ---------- Fontes ---------- -->
@@ -935,7 +982,7 @@
       <!-- ---------- Texturas ---------- -->
       <div role="tabpanel" id="dz-texturas" aria-labelledby="dzb-texturas" hidden>
         <h2>Texturas</h2>
-        <p class="sub">Texturas grátis em alta qualidade (até 8K) do Poly Haven e do ambientCG. São de domínio público (CC0): pode usar em qualquer trabalho, até comercial, sem dar crédito.</p>
+        <p class="sub">Texturas realistas grátis (madeira, pedra, piso, tecido…) em até 8K, do Poly Haven e do ambientCG, para SketchUp, Lumion, V-Ray, Enscape e Blender. São de domínio público (CC0): pode usar até em trabalho comercial, sem dar crédito. Ligue “Todos os mapas” para relevo e brilho realistas no render.</p>
         <div class="cartao fontes-filtros">
         <div class="fontes-topo">
           <div class="segmentos" role="radiogroup" aria-label="Site" id="texSite">
@@ -969,6 +1016,132 @@
         <p class="dica" id="texInfo" role="status" aria-live="polite">Carregando…</p>
         <ul class="tex-lista" id="texLista" aria-label="Texturas"></ul>
         <div class="acoes" style="justify-content:center"><button class="btn" id="texMais" hidden>Mostrar mais</button></div>
+      </div>
+
+
+      <!-- ---------- Texturas de design gráfico ---------- -->
+      <div role="tabpanel" id="dz-texgraf" aria-labelledby="dzb-texgraf" hidden>
+        <h2>Texturas para design gráfico</h2>
+        <p class="sub">Papel, papel amassado, kraft, granulado, ruído, retícula, poeira, grunge… feitas aqui no seu PC, em alta resolução e sem emenda (repetem sem aparecer a junta). Ou veja as da internet.</p>
+        <div class="segmentos" role="radiogroup" aria-label="De onde" id="tgModo" style="margin-bottom:1rem">
+          <button type="button" role="radio" aria-checked="true" data-v="criar">Criar aqui</button>
+          <button type="button" role="radio" aria-checked="false" data-v="net" tabindex="-1">Da internet (Unblast)</button>
+        </div>
+        <div id="tgCriar" class="gera-grade">
+          <div class="gera-esq">
+            <div class="cartao"><h3 class="rotulo-bloco">Tipo</h3><div class="tipos" id="tgTipos" role="radiogroup" aria-label="Tipo de textura"></div></div>
+          </div>
+          <div class="gera-dir cartao">
+            <div class="gera-previa xadrez"><img id="tgImg" alt="Prévia da textura"><span class="dica" id="tgEspera">Gerando…</span></div>
+            <div class="gera-op">
+              <label>Cor <input type="color" id="tgCor"></label>
+              <label id="tgCor2Rot" hidden>2ª cor <input type="color" id="tgCor2"></label>
+              <label>Intensidade <input type="range" id="tgForca" min="0" max="100" value="50"></label>
+              <label>Tamanho dos detalhes <input type="range" id="tgEscala" min="0" max="100" value="50"></label>
+              <label class="interruptor" id="tgTranspRot" hidden><input type="checkbox" id="tgTransp" role="switch" checked><span class="trilho" aria-hidden="true"></span>Fundo transparente (PNG para pôr por cima da arte)</label>
+              <label>Tamanho do arquivo <select id="tgLado"><option value="2000">2000 px</option><option value="3000" selected>3000 px</option><option value="4000">4000 px (demora mais)</option></select></label>
+            </div>
+            <div class="acoes"><button class="btn" id="tgOutra">Outra variação</button><button class="btn btn-principal" id="tgSalvar">Salvar</button></div>
+            <p class="dica" id="tgStatus" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+        <div id="tgNet" hidden>
+          <div class="cartao fontes-filtros">
+            <fieldset class="radios fonte-cat" id="tgNetCat" aria-label="Tipo">
+              <label><input type="radio" name="tgcat" value="" checked><span>Todas</span></label>
+              <label><input type="radio" name="tgcat" value="abstratas"><span>Abstratas</span></label>
+              <label><input type="radio" name="tgcat" value="vintage"><span>Vintage</span></label>
+              <label><input type="radio" name="tgcat" value="madeira"><span>Madeira</span></label>
+            </fieldset>
+            <input type="search" id="tgNetBusca" placeholder="Procurar em inglês (paper, grain, noise, grunge…)" autocomplete="off">
+          </div>
+          <p class="dica" id="tgNetInfo" role="status" aria-live="polite"></p>
+          <ul class="tex-lista galeria" id="tgNetLista" aria-label="Texturas da internet"></ul>
+          <div class="acoes" style="justify-content:center"><button class="btn" id="tgNetMais" hidden>Mostrar mais</button></div>
+        </div>
+      </div>
+
+      <!-- ---------- Mockups ---------- -->
+      <div role="tabpanel" id="dz-mockups" aria-labelledby="dzb-mockups" hidden>
+        <h2>Mockups</h2>
+        <p class="sub">Veja a sua arte num pôster, quadro, cartão de visita, celular, livro ou post, sem Photoshop. Ou baixe mockups prontos (PSD) de graça.</p>
+        <div class="segmentos" role="radiogroup" aria-label="Como" id="mkModo" style="margin-bottom:1rem">
+          <button type="button" role="radio" aria-checked="true" data-v="minha">Com a minha arte</button>
+          <button type="button" role="radio" aria-checked="false" data-v="net" tabindex="-1">Mockups prontos (PSD)</button>
+        </div>
+        <div id="mkMinha" class="gera-grade">
+          <div class="gera-esq">
+            <div class="cartao">
+              <h3 class="rotulo-bloco">Sua arte</h3>
+              <div class="acoes" style="margin:0"><button class="btn" id="mkEscolher">Escolher imagem</button><span class="dica" id="mkArteNome">ou arraste / cole (Ctrl+V) aqui</span></div>
+            </div>
+            <div class="cartao"><h3 class="rotulo-bloco">Modelo</h3><div class="tipos" id="mkTipos" role="radiogroup" aria-label="Modelo de mockup"></div></div>
+          </div>
+          <div class="gera-dir cartao">
+            <div class="gera-previa larga"><img id="mkImg" alt="Prévia do mockup" hidden><span class="dica" id="mkEspera">Escolha uma imagem para ver o mockup.</span></div>
+            <div class="gera-op"><label>Cor do fundo <input type="color" id="mkCor"></label><button class="btn" id="mkCorPadrao">Cor padrão</button></div>
+            <div class="acoes"><button class="btn btn-principal" id="mkSalvar" disabled>Salvar em alta (3200 px)</button></div>
+            <p class="dica" id="mkStatus" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+        <div id="mkNet" hidden>
+          <div class="cartao fontes-filtros">
+            <div class="fontes-topo">
+              <div class="segmentos" role="radiogroup" aria-label="Site" id="mkSite">
+                <button type="button" role="radio" aria-checked="true" data-v="unblast">Unblast</button>
+                <button type="button" role="radio" aria-checked="false" data-v="mockupsdesign" tabindex="-1">Mockups Design</button>
+              </div>
+              <input type="search" id="mkBusca" placeholder="Procurar em inglês (bottle, box, hoodie…)" autocomplete="off">
+            </div>
+            <fieldset class="radios fonte-cat" id="mkCat" aria-label="Tipo de mockup">
+              <label><input type="radio" name="mkcat" value="" checked><span>Todos</span></label>
+              <label><input type="radio" name="mkcat" value="cartao"><span>Cartão de visita</span></label>
+              <label><input type="radio" name="mkcat" value="poster"><span>Pôster</span></label>
+              <label><input type="radio" name="mkcat" value="flyer"><span>Flyer</span></label>
+              <label><input type="radio" name="mkcat" value="livro"><span>Livro</span></label>
+              <label><input type="radio" name="mkcat" value="celular"><span>Celular</span></label>
+              <label><input type="radio" name="mkcat" value="notebook"><span>Notebook</span></label>
+              <label><input type="radio" name="mkcat" value="roupa"><span>Roupa</span></label>
+              <label><input type="radio" name="mkcat" value="embalagem"><span>Embalagem</span></label>
+              <label><input type="radio" name="mkcat" value="caneca"><span>Caneca</span></label>
+              <label><input type="radio" name="mkcat" value="sacola"><span>Sacola</span></label>
+              <label><input type="radio" name="mkcat" value="papelaria"><span>Papelaria</span></label>
+              <label><input type="radio" name="mkcat" value="placa"><span>Placa e outdoor</span></label>
+            </fieldset>
+          </div>
+          <p class="dica" id="mkNetInfo" role="status" aria-live="polite"></p>
+          <ul class="tex-lista galeria" id="mkNetLista" aria-label="Mockups prontos"></ul>
+          <div class="acoes" style="justify-content:center"><button class="btn" id="mkNetMais" hidden>Mostrar mais</button></div>
+        </div>
+      </div>
+
+      <!-- ---------- Cores e acabamentos para SketchUp ---------- -->
+      <div role="tabpanel" id="dz-skp" aria-labelledby="dzb-skp" hidden>
+        <h2>Cores e acabamentos para o SketchUp</h2>
+        <p class="sub">Escolha a cor e o acabamento (tinta, grafiato, cimento queimado, linho, couro, azulejo, tijolinho, ripado…). Sai uma imagem sem emenda pronta para virar material no SketchUp, Lumion, V-Ray ou Enscape.</p>
+        <div class="gera-grade">
+          <div class="gera-esq">
+            <div class="cartao">
+              <h3 class="rotulo-bloco">Cor</h3>
+              <div class="tons" id="skTons" role="radiogroup" aria-label="Cores prontas"></div>
+              <div class="gera-op" style="margin-top:.8rem"><label>Outra cor <input type="color" id="skCor" value="#9fae95"></label><label>Nome <input type="text" id="skNome" value="Verde sálvia" autocomplete="off"></label></div>
+            </div>
+            <div class="cartao"><h3 class="rotulo-bloco">Acabamento</h3><div class="tipos" id="skAcab" role="radiogroup" aria-label="Acabamento"></div></div>
+          </div>
+          <div class="gera-dir cartao">
+            <div class="gera-previa"><img id="skImg" alt="Prévia repetida 3 vezes"><span class="dica" id="skEspera">Gerando…</span></div>
+            <p class="dica" id="skInfo"></p>
+            <div class="gera-op"><label>Tamanho <select id="skLado"><option value="1024">1024 px</option><option value="2048" selected>2048 px</option><option value="4096">4096 px</option></select></label></div>
+            <div class="acoes"><button class="btn" id="skOutra">Outra variação</button><button class="btn btn-principal" id="skSalvar">Salvar</button></div>
+            <p class="dica" id="skStatus" role="status" aria-live="polite"></p>
+            <details class="dica-skp"><summary>Como usar no SketchUp</summary>
+              <ol><li>Abra <b>Janela › Bandeja padrão › Materiais</b> e clique em <b>Criar material</b> (o ícone com “+”).</li>
+              <li>Marque <b>Usar imagem de textura</b> e escolha o arquivo salvo.</li>
+              <li>Em largura, coloque o tamanho real que aparece no nome do arquivo (ex.: 100 cm).</li>
+              <li>Pinte com o balde. Para mudar o tom depois, use a roda de cores do próprio material.</li></ol>
+            </details>
+          </div>
+        </div>
       </div>
 
       <!-- ---------- Achar a fonte ---------- -->
@@ -1651,6 +1824,7 @@ async function soltarArquivos(arqs) {
   if (fontes.length) { instalarArquivosFonte(fontes.map(a => a.caminho)); return; }
   if (aba === "design") {
     const img = arqs.find(a => a.tipo === "imagem");
+    if (dz.aba === "mockups") { if (img) mkArte(await api().design_abrir_imagem(img.caminho)); return; }
     if (!img) { if (dz.aba === "achar") $("#acharStatus").textContent = "Solte uma imagem."; return; }
     if (dz.aba === "cores") coresDaImagem(img.caminho);
     else { irDz("achar"); acharImagem(await api().design_abrir_imagem(img.caminho)); }
@@ -3176,16 +3350,21 @@ function abrirDesign() {
   resumoDesign();
 }
 function resumoDesign() {
-  $("#r-design").textContent = { fontes: "Fontes", texturas: "Texturas", achar: "Achar a fonte", cores: "Cores" }[dz.aba];
+  $("#r-design").textContent = { fontes: "Fontes", texgraf: "Texturas", mockups: "Mockups", achar: "Achar a fonte", cores: "Cores", texturas: "Ambientes · texturas", skp: "Ambientes · cores" }[dz.aba];
 }
 function irDz(nome, focar) {
   dz.aba = nome;
+  const div = $("#dzb-" + nome).dataset.div;
+  $("#dzDiv").querySelectorAll("[data-v]").forEach(x => { const s = x.dataset.v === div; x.setAttribute("aria-checked", s); x.tabIndex = s ? 0 : -1; });
+  document.querySelectorAll("#abasDesign [data-dz]").forEach(b => b.hidden = b.dataset.div !== div);
+  dz.ultima = dz.ultima || {}; dz.ultima[div] = nome;
   document.querySelectorAll("#abasDesign [data-dz]").forEach(b => {
     const on = b.dataset.dz === nome; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1;
     $("#dz-" + b.dataset.dz).hidden = !on;
   });
   if (focar) $("#dzb-" + nome).focus();
   if (nome === "texturas" && !tx.iniciado) { tx.iniciado = true; carregarTexturas(); }
+  if (nome === "texgraf" || nome === "mockups" || nome === "skp") iniciarGerador(nome);
   resumoDesign();
 }
 
@@ -3230,6 +3409,172 @@ async function baixarTextura(it, li, btn) {
   st.textContent = `✓ ${r.n > 1 ? r.n + " arquivos" : "Baixada"} · ${res} · ${r.mb} MB`;
   log(`Textura “${it.nome}” (${res}) salva em ${r.pasta}`, "ok");
 }
+
+/* ---------- Design gráfico / Ambientes: texturas geradas, mockups, cores para SketchUp */
+$("#dzDiv").addEventListener("click", e => {
+  const b = e.target.closest("[data-v]"); if (!b) return;
+  irDz((dz.ultima || {})[b.dataset.v] || (b.dataset.v === "grafico" ? "fontes" : "texturas"));
+});
+const gr = { op: null, tg: { tipo: "papel", semente: 1, pedido: 0 }, mk: { tipo: "poster", arte: "", pedido: 0, cor: "" },
+             sk: { cor: "#9fae95", nome: "Verde sálvia", acab: "fosca", semente: 7, pedido: 0 },
+             net: { tg: { pagina: 1, itens: 0, pedido: 0 }, mk: { pagina: 1, itens: 0, pedido: 0, site: "unblast" } } };
+function segmento(id, aoMudar) {
+  $(id).addEventListener("click", e => {
+    const b = e.target.closest("[data-v]"); if (!b) return;
+    $(id).querySelectorAll("[data-v]").forEach(x => { const s = x === b; x.setAttribute("aria-checked", s); x.tabIndex = s ? 0 : -1; });
+    aoMudar(b.dataset.v);
+  });
+}
+function cartoesTipo(caixa, itens, atual, aoEscolher) {
+  caixa.innerHTML = itens.map(([v, nome, d]) => `<button type="button" role="radio" data-v="${esc(v)}" aria-checked="${v === atual}">${d ? `<span class="amostra" style="background:${esc(d)}"></span>` : ""}<b>${esc(nome)}</b></button>`).join("");
+  caixa.onclick = e => {
+    const b = e.target.closest("[data-v]"); if (!b) return;
+    caixa.querySelectorAll("[data-v]").forEach(x => x.setAttribute("aria-checked", x === b));
+    aoEscolher(b.dataset.v, b);
+  };
+}
+async function iniciarGerador(nome) {
+  if (!gr.op) {
+    gr.op = await api().skp_opcoes();
+    const T = gr.op.texturas;
+    cartoesTipo($("#tgTipos"), Object.entries(T).map(([k, v]) => [k, v.nome]), gr.tg.tipo, v => { gr.tg.tipo = v; tgPadrao(); tgPrevia(); });
+    cartoesTipo($("#mkTipos"), Object.entries(gr.op.mockups), gr.mk.tipo, v => { gr.mk.tipo = v; gr.mk.cor = ""; mkPrevia(); });
+    cartoesTipo($("#skAcab"), Object.entries(gr.op.acabamentos).map(([k, v]) => [k, v.nome]), gr.sk.acab, v => { gr.sk.acab = v; skPrevia(); });
+    $("#skTons").innerHTML = gr.op.tons.map(([n, c]) => `<button type="button" role="radio" aria-checked="${c === gr.sk.cor}" data-c="${c}" data-n="${esc(n)}" title="${esc(n)}" style="--c:${c}"><span></span><small>${esc(n)}</small></button>`).join("");
+    $("#skTons").onclick = e => {
+      const b = e.target.closest("[data-c]"); if (!b) return;
+      $("#skTons").querySelectorAll("[data-c]").forEach(x => x.setAttribute("aria-checked", x === b));
+      gr.sk.cor = b.dataset.c; gr.sk.nome = b.dataset.n; $("#skCor").value = gr.sk.cor; $("#skNome").value = gr.sk.nome; skPrevia();
+    };
+    tgPadrao();
+  }
+  if (nome === "texgraf" && !gr.tg.feito) { gr.tg.feito = true; tgPrevia(); }
+  if (nome === "skp" && !gr.sk.feito) { gr.sk.feito = true; skPrevia(); }
+}
+/* texturas gráficas */
+function tgPadrao() {
+  const t = gr.op.texturas[gr.tg.tipo];
+  $("#tgCor").value = t.cor; $("#tgCor2Rot").hidden = !t.cor2; if (t.cor2) $("#tgCor2").value = t.cor2;
+  $("#tgTranspRot").hidden = !t.transp;
+}
+function tgOp() {
+  return { cor: $("#tgCor").value, cor2: $("#tgCor2").value, forca: +$("#tgForca").value, escala: +$("#tgEscala").value,
+           transparente: !$("#tgTranspRot").hidden && $("#tgTransp").checked, semente: gr.tg.semente };
+}
+let tgEsp = 0;
+function tgPrevia() {
+  clearTimeout(tgEsp);
+  tgEsp = setTimeout(async () => {
+    const meu = ++gr.tg.pedido; $("#tgEspera").hidden = false;
+    const r = await api().grafico_previa(gr.tg.tipo, tgOp());
+    if (meu !== gr.tg.pedido) return;
+    $("#tgEspera").hidden = true;
+    if (r.erro) { $("#tgStatus").textContent = r.erro; return; }
+    $("#tgImg").src = r.img; $("#tgStatus").textContent = "";
+  }, 180);
+}
+["#tgCor", "#tgCor2", "#tgForca", "#tgEscala", "#tgTransp"].forEach(id => $(id).addEventListener("input", tgPrevia));
+$("#tgOutra").onclick = () => { gr.tg.semente = Math.floor(Math.random() * 1e6); tgPrevia(); };
+$("#tgSalvar").onclick = async () => {
+  const b = $("#tgSalvar"); b.disabled = true; $("#tgStatus").textContent = "Salvando em alta resolução…";
+  const r = await api().grafico_salvar(gr.tg.tipo, tgOp(), +$("#tgLado").value); b.disabled = false;
+  if (r.erro) { $("#tgStatus").textContent = r.erro; return; }
+  $("#tgStatus").innerHTML = `✓ Salvo: ${esc(r.caminho)} <button class="btn-link" data-mostrar>Abrir na pasta</button>`;
+  $("#tgStatus [data-mostrar]").onclick = () => api().mostrar_arquivo(r.caminho);
+  log("Textura salva: " + r.caminho, "ok");
+};
+segmento("#tgModo", v => { $("#tgCriar").hidden = v !== "criar"; $("#tgNet").hidden = v !== "net"; if (v === "net" && !gr.net.tg.feito) { gr.net.tg.feito = true; galeria("tg"); } });
+/* galerias (abrem no site para baixar) */
+async function galeria(qual, mais) {
+  const g = gr.net[qual], lista = $(qual === "tg" ? "#tgNetLista" : "#mkNetLista"), info = $(qual === "tg" ? "#tgNetInfo" : "#mkNetInfo");
+  const botaoMais = $(qual === "tg" ? "#tgNetMais" : "#mkNetMais");
+  if (!mais) { g.pagina = 1; g.itens = 0; lista.innerHTML = ""; }
+  const meu = ++g.pedido; info.textContent = "Carregando…"; botaoMais.hidden = true;
+  const cat = (document.querySelector(`input[name="${qual === "tg" ? "tgcat" : "mkcat"}"]:checked`) || {}).value || "";
+  const busca = $(qual === "tg" ? "#tgNetBusca" : "#mkBusca").value.trim();
+  const r = await api().grafico_galeria(qual === "tg" ? "unblast" : g.site, qual === "tg" ? "textura" : "mockup", cat, busca, g.pagina);
+  if (meu !== g.pedido) return;
+  if (r.erro) { info.textContent = r.erro; return; }
+  g.itens += r.itens.length;
+  const site = qual === "tg" || g.site === "unblast" ? "Unblast" : "Mockups Design";
+  info.textContent = r.total ? `${r.total.toLocaleString("pt-BR")} no ${site}. Grátis: o botão abre a página do site, onde fica o download (veja a licença lá).` : `Nada encontrado no ${site}.`;
+  for (const it of r.itens) {
+    const li = document.createElement("li");
+    li.innerHTML = `<button type="button" class="tex-img" data-ver aria-label="Abrir ${esc(it.nome)} no site"><img loading="lazy" alt="" src="${esc(it.miniatura)}"></button>
+      <div class="tex-info"><b title="${esc(it.nome)}">${esc(it.nome)}</b></div>
+      <div class="tex-acoes"><button class="btn" data-ver>Abrir para baixar</button></div>`;
+    li.querySelectorAll("[data-ver]").forEach(b => b.onclick = () => api().abrir_link(it.pagina));
+    lista.appendChild(li);
+  }
+  botaoMais.hidden = g.itens >= r.total || !r.itens.length;
+}
+$("#tgNetCat").addEventListener("change", () => galeria("tg"));
+$("#mkCat").addEventListener("change", () => galeria("mk"));
+let galEsp = 0;
+$("#tgNetBusca").addEventListener("input", () => { clearTimeout(galEsp); galEsp = setTimeout(() => galeria("tg"), 500); });
+$("#mkBusca").addEventListener("input", () => { clearTimeout(galEsp); galEsp = setTimeout(() => galeria("mk"), 500); });
+$("#tgNetMais").onclick = () => { gr.net.tg.pagina++; galeria("tg", true); };
+$("#mkNetMais").onclick = () => { gr.net.mk.pagina++; galeria("mk", true); };
+segmento("#mkSite", v => { gr.net.mk.site = v; galeria("mk"); });
+/* mockups */
+segmento("#mkModo", v => { $("#mkMinha").hidden = v !== "minha"; $("#mkNet").hidden = v !== "net"; if (v === "net" && !gr.net.mk.feito) { gr.net.mk.feito = true; galeria("mk"); } });
+function mkArte(r) {
+  if (!r || !r.caminho) return;
+  gr.mk.arte = r.caminho; $("#mkArteNome").textContent = r.nome || r.caminho.split(/[\\/]/).pop();
+  $("#mkSalvar").disabled = false; mkPrevia();
+}
+$("#mkEscolher").onclick = async () => mkArte(await api().design_escolher_imagem());
+let mkEsp = 0;
+function mkPrevia() {
+  if (!gr.mk.arte) return;
+  clearTimeout(mkEsp);
+  mkEsp = setTimeout(async () => {
+    const meu = ++gr.mk.pedido; $("#mkEspera").hidden = false; $("#mkEspera").textContent = "Montando…";
+    const r = await api().mockup_previa(gr.mk.tipo, gr.mk.arte, gr.mk.cor);
+    if (meu !== gr.mk.pedido) return;
+    if (r.erro) { $("#mkEspera").textContent = r.erro; return; }
+    $("#mkEspera").hidden = true; $("#mkImg").hidden = false; $("#mkImg").src = r.img;
+  }, 150);
+}
+$("#mkCor").addEventListener("input", () => { gr.mk.cor = $("#mkCor").value; mkPrevia(); });
+$("#mkCorPadrao").onclick = () => { gr.mk.cor = ""; mkPrevia(); };
+$("#mkSalvar").onclick = async () => {
+  const b = $("#mkSalvar"); b.disabled = true; $("#mkStatus").textContent = "Salvando em alta…";
+  const r = await api().mockup_salvar(gr.mk.tipo, gr.mk.arte, gr.mk.cor); b.disabled = false;
+  if (r.erro) { $("#mkStatus").textContent = r.erro; return; }
+  $("#mkStatus").innerHTML = `✓ Salvo: ${esc(r.caminho)} <button class="btn-link" data-mostrar>Abrir na pasta</button>`;
+  $("#mkStatus [data-mostrar]").onclick = () => api().mostrar_arquivo(r.caminho);
+  log("Mockup salvo: " + r.caminho, "ok");
+};
+/* SketchUp */
+let skEsp = 0;
+function skPrevia() {
+  clearTimeout(skEsp);
+  skEsp = setTimeout(async () => {
+    const meu = ++gr.sk.pedido; $("#skEspera").hidden = false;
+    const r = await api().skp_previa(gr.sk.cor, gr.sk.acab, gr.sk.semente);
+    if (meu !== gr.sk.pedido) return;
+    $("#skEspera").hidden = true;
+    if (r.erro) { $("#skStatus").textContent = r.erro; return; }
+    $("#skImg").src = r.img;
+    $("#skInfo").textContent = `A prévia mostra a imagem repetida 3×3: não aparece emenda. Tamanho real sugerido: ${r.cm} × ${r.cm} cm.`;
+  }, 150);
+}
+$("#skCor").addEventListener("input", () => {
+  gr.sk.cor = $("#skCor").value; $("#skTons").querySelectorAll("[data-c]").forEach(x => x.setAttribute("aria-checked", x.dataset.c === gr.sk.cor));
+  if (!$("#skNome").dataset.mexeu) $("#skNome").value = gr.sk.cor.toUpperCase();
+  gr.sk.nome = $("#skNome").value; skPrevia();
+});
+$("#skNome").addEventListener("input", () => { $("#skNome").dataset.mexeu = "1"; gr.sk.nome = $("#skNome").value; });
+$("#skOutra").onclick = () => { gr.sk.semente = Math.floor(Math.random() * 1e6); skPrevia(); };
+$("#skSalvar").onclick = async () => {
+  const b = $("#skSalvar"); b.disabled = true; $("#skStatus").textContent = "Salvando…";
+  const r = await api().skp_salvar(gr.sk.cor, gr.sk.nome, gr.sk.acab, +$("#skLado").value, gr.sk.semente); b.disabled = false;
+  if (r.erro) { $("#skStatus").textContent = r.erro; return; }
+  $("#skStatus").innerHTML = `✓ Salvo: ${esc(r.caminho)} <button class="btn-link" data-mostrar>Abrir na pasta</button><br>No SketchUp, use largura de ${r.cm} cm.`;
+  $("#skStatus [data-mostrar]").onclick = () => api().mostrar_arquivo(r.caminho);
+  log("Material salvo: " + r.caminho, "ok");
+};
 function texEvento(e) { const st = tx.baixando.get(e.id); if (st) st.textContent = `${e.mb} MB…`; }
 $("#texSite").addEventListener("click", e => {
   const b = e.target.closest("[data-v]"); if (!b) return;
@@ -3245,7 +3590,7 @@ $("#texBusca").addEventListener("input", () => { clearTimeout(texEspera);
 $("#texMais").onclick = () => { tx.pagina++; carregarTexturas(true); };
 document.querySelectorAll("#abasDesign [data-dz]").forEach(b => b.onclick = () => irDz(b.dataset.dz));
 $("#abasDesign").addEventListener("keydown", e => {
-  const ids = ["fontes", "texturas", "achar", "cores"], n = ids.length; let i = ids.indexOf(dz.aba);
+  const ids = [...document.querySelectorAll("#abasDesign [data-dz]:not([hidden])")].map(b => b.dataset.dz), n = ids.length; let i = ids.indexOf(dz.aba);
   if (e.key === "ArrowRight") i = (i + 1) % n; else if (e.key === "ArrowLeft") i = (i + n - 1) % n; else return;
   e.preventDefault(); irDz(ids[i], true);
 });
@@ -3816,14 +4161,14 @@ $("#salvas").addEventListener("click", async e => {
 
 /* colar imagem (Ctrl+V) em "Achar a fonte" e "Cores" */
 document.addEventListener("paste", e => {
-  if (abaAtual() !== "design" || dz.aba === "fontes" || dz.aba === "texturas") return;
+  if (abaAtual() !== "design" || !["achar", "cores", "mockups"].includes(dz.aba)) return;
   const item = [...(e.clipboardData && e.clipboardData.items || [])].find(i => i.type.startsWith("image/"));
   if (!item) return;
   e.preventDefault();
   const leitor = new FileReader();
   leitor.onload = async () => {
     const r = await api().design_abrir_imagem(leitor.result);
-    if (dz.aba === "achar") acharImagem(r); else if (r.caminho) coresDaImagem(r.caminho);
+    if (dz.aba === "achar") acharImagem(r); else if (dz.aba === "mockups") mkArte(r); else if (r.caminho) coresDaImagem(r.caminho);
   };
   leitor.readAsDataURL(item.getAsFile());
 });
