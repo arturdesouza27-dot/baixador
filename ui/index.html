@@ -2540,7 +2540,9 @@ function pdfAdicionar(novos) {
 }
 async function adicionarArquivos() {
   const f = pdf.atual; if (!f) return;
-  const novos = await api().escolher_arquivos(f.arquivo || "pdf", true);
+  let novos = [];
+  try { novos = await api().escolher_arquivos(f.arquivo || "pdf", true); }
+  catch (e) { pdfStatus("Não consegui abrir a janela de arquivos. Arraste os arquivos para cá."); return; }
   if (novos && novos.length) pdfAdicionar(novos);
 }
 function pdfStatus(texto, pct) {

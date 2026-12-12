@@ -720,7 +720,7 @@ class Api:
     def escolher_pasta(self, atual=""):
         import webview
         tipo = getattr(getattr(webview, "FileDialog", None), "FOLDER", None) or webview.FOLDER_DIALOG
-        r = self._janela.create_file_dialog(tipo, directory=atual or "")
+        r = self._dialogo(tipo, directory=atual or "")
         if r:
             return r[0] if isinstance(r, (list, tuple)) else r
         return None
@@ -745,7 +745,7 @@ class Api:
     def importar_lista(self):
         import webview
         tipo = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG
-        r = self._janela.create_file_dialog(
+        r = self._dialogo(
             tipo, file_types=("Listas de músicas (*.csv;*.txt)", "Todos os arquivos (*.*)"))
         if not r:
             return None
@@ -1123,6 +1123,26 @@ class Api:
             r.append(d)
         return r
 
+    def _dialogo(self, dlg, **kw):
+        """Abre a janela de escolher arquivos/pasta. O pywebview recusa filtros com vírgula, ponto,
+        hífen etc. no nome: limpa o nome e, se ainda assim der erro, abre sem filtro (nunca trava)."""
+        ft = kw.get("file_types")
+        if ft:
+            limpos = []
+            for f in ft:
+                m = re.match(r"^(.*?)\s*\((.*)\)\s*$", f)
+                if not m:
+                    continue
+                nome = re.sub(r"\s+", " ", re.sub(r"[^\w ]", " ", m.group(1))).strip() or "Arquivos"
+                limpos.append(f"{nome} ({m.group(2).replace(' ', '')})")
+            kw["file_types"] = tuple(limpos)
+        try:
+            return self._janela.create_file_dialog(dlg, **kw)
+        except ValueError as e:
+            diagnostico.passo(f"filtro da janela de arquivos recusado: {e}")
+            kw.pop("file_types", None)
+            return self._janela.create_file_dialog(dlg, **kw)
+
     def escolher_arquivos(self, tipo="pdf", multiplo=True):
         import webview
         dlg = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG
@@ -1130,15 +1150,15 @@ class Api:
             "pdf": ("Arquivos PDF (*.pdf)",),
             "imagem": ("Imagens (*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.tif;*.tiff;*.webp;*.heic)",),
             "video": ("Vídeos (*.mp4;*.mkv;*.mov;*.avi;*.webm;*.wmv;*.m4v;*.3gp;*.flv;*.ts)",),
-            "visual": ("Imagens, GIFs e vídeos (*.gif;*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.heic;*.mp4;*.mkv;*.mov;"
+            "visual": ("Imagens GIFs e vídeos (*.gif;*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.heic;*.mp4;*.mkv;*.mov;"
                        "*.avi;*.webm;*.wmv;*.m4v;*.3gp)",),
             "midia": ("Vídeos e músicas (*.mp4;*.mkv;*.mov;*.avi;*.webm;*.wmv;*.m4v;*.3gp;*.mp3;*.m4a;"
                       "*.wav;*.flac;*.ogg;*.opus;*.wma;*.aac)",),
-            "comprimivel": ("Vídeos, músicas, imagens, PDF e Office (*.mp4;*.mkv;*.mov;*.avi;*.webm;*.wmv;*.m4v;"
+            "comprimivel": ("Vídeos músicas imagens PDF e Office (*.mp4;*.mkv;*.mov;*.avi;*.webm;*.wmv;*.m4v;"
                             "*.3gp;*.mp3;*.m4a;*.wav;*.flac;*.ogg;*.opus;*.wma;*.aac;*.jpg;*.jpeg;*.png;*.webp;"
                             "*.gif;*.tif;*.tiff;*.heic;*.pdf;*.docx;*.xlsx;*.pptx;*.odt;*.ods;*.odp;*.epub)",),
         }.get(tipo, ())
-        r = self._janela.create_file_dialog(dlg, allow_multiple=bool(multiplo),
+        r = self._dialogo(dlg, allow_multiple=bool(multiplo),
                                             file_types=filtros + ("Todos os arquivos (*.*)",))
         if not r:
             return []
@@ -1880,7 +1900,7 @@ class Api:
     def amb_escolher_imagens(self, varias=True):
         import webview
         dlg = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG
-        r = self._janela.create_file_dialog(dlg, allow_multiple=bool(varias), file_types=(
+        r = self._dialogo(dlg, allow_multiple=bool(varias), file_types=(
             "Imagens (*.jpg;*.jpeg;*.png;*.bmp;*.tif;*.tiff;*.webp;*.heic)", "Todos os arquivos (*.*)"))
         if not r:
             return []
@@ -2018,7 +2038,7 @@ class Api:
     def design_escolher_imagem(self):
         import webview
         dlg = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG
-        r = self._janela.create_file_dialog(dlg, allow_multiple=False, file_types=(
+        r = self._dialogo(dlg, allow_multiple=False, file_types=(
             "Imagens (*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.tif;*.tiff;*.webp;*.heic)", "Todos os arquivos (*.*)"))
         if not r:
             return {}
@@ -2201,7 +2221,7 @@ class Api:
         if not caminho:
             import webview
             dlg = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG
-            r = self._janela.create_file_dialog(dlg, allow_multiple=False, file_types=(
+            r = self._dialogo(dlg, allow_multiple=False, file_types=(
                 "Arquivos que dá para ver (*.psd;*.svg;*.pdf;*.ai;*.jpg;*.jpeg;*.png;*.gif;*.webp;*.bmp;*.tif;*.tiff;"
                 "*.heic;*.ico;*.tga;*.epub;*.mobi;*.xps;*.cbz;*.fb2;*.docx;*.doc;*.odt;*.rtf;*.xlsx;*.xls;*.pptx;*.ppt;*.txt;*.md;*.json;*.csv)",
                 "Todos os arquivos (*.*)"))
