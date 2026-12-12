@@ -1446,14 +1446,28 @@ class Api:
             try:
                 os.makedirs(pasta, exist_ok=True)
                 self._emitir("link_ferr", fase="baixando", pct=None, texto="Lendo o link…")
-                with yt_dlp.YoutubeDL(opts) as y:
-                    info = y.extract_info(url, download=True)
+                cortado = bool(faixa)
+                try:
+                    with yt_dlp.YoutubeDL(opts) as y:
+                        info = y.extract_info(url, download=True)
+                except Exception:  # noqa: BLE001
+                    if not faixa:
+                        raise
+                    # o site não deixou baixar só o pedaço: baixa inteiro (o corte é feito depois)
+                    diagnostico.passo("link_ferr: trecho falhou, baixando inteiro")
+                    cortado = False
+                    opts.pop("download_ranges", None)
+                    opts.pop("force_keyframes_at_cuts", None)
+                    opts["outtmpl"] = os.path.join(pasta, "%(title).120B [%(id)s].%(ext)s")
+                    self._emitir("link_ferr", fase="baixando", pct=None, texto="Baixando o vídeo inteiro…")
+                    with yt_dlp.YoutubeDL(opts) as y:
+                        info = y.extract_info(url, download=True)
                 rd = (info or {}).get("requested_downloads") or []
                 arquivo = (rd[-1].get("filepath") if rd else None) or (info or {}).get("filepath") or ""
                 if not arquivo or not os.path.isfile(arquivo):
                     raise RuntimeError("o arquivo baixado não apareceu na pasta")
                 self._emitir("link_ferr", fase="pronto", texto=f"✓ Baixado: {os.path.basename(arquivo)}",
-                             arquivos=self._infos([arquivo]))
+                             arquivos=self._infos([arquivo]), cortado=cortado)
             except Exception as e:  # noqa: BLE001
                 msg = re.sub(r"\x1b\[[0-9;]*m", "", str(e)).replace("ERROR: ", "")
                 self._emitir("link_ferr", fase="erro", texto=f"Não consegui baixar: {msg[:200]}")

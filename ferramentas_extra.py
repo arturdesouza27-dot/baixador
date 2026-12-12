@@ -696,27 +696,74 @@ def _fig_salvar_pil(quadros, tempos, saida):
         pulo += 1
 
 
-def _fig_video(a, saida, encaixe, progresso, cancelado, rotulo, inicio=0.0):
-    dur = _duracao(sondar(a)) or FIG_MAX_SEG
+def _fig_caixa(encaixe, transparente=True):
     if encaixe == "preencher":
-        caixa = f"scale={FIG_LADO}:{FIG_LADO}:force_original_aspect_ratio=increase:flags=lanczos,crop={FIG_LADO}:{FIG_LADO}"
-    else:
-        caixa = (f"scale={FIG_LADO}:{FIG_LADO}:force_original_aspect_ratio=decrease:flags=lanczos,format=rgba,"
-                 f"pad={FIG_LADO}:{FIG_LADO}:(ow-iw)/2:(oh-ih)/2:color=black@0")
+        return f"scale={FIG_LADO}:{FIG_LADO}:force_original_aspect_ratio=increase:flags=lanczos,crop={FIG_LADO}:{FIG_LADO}"
+    cor = "black@0" if transparente else "black"
+    return (f"scale={FIG_LADO}:{FIG_LADO}:force_original_aspect_ratio=decrease:flags=lanczos,"
+            f"{'format=rgba,' if transparente else ''}pad={FIG_LADO}:{FIG_LADO}:(ow-iw)/2:(oh-ih)/2:color={cor}")
+
+
+def _ler_segundos(txt):
+    """'90', '1:30', '0:05', '1,5' -> segundos; vazio -> 0; inválido -> None."""
+    txt = str(txt or "").strip().replace(",", ".")
+    if not txt:
+        return 0.0
+    if re.fullmatch(r"\d{3,6}", txt):                     # 130 = 1:30 (como no Trecho)
+        txt = f"{txt[:-4]}:{txt[-4:-2]}:{txt[-2:]}" if len(txt) > 4 else f"{txt[:-2]}:{txt[-2:]}"
+    seg = 0.0
+    try:
+        for p in txt.split(":")[:3]:
+            seg = seg * 60 + float(p or 0)
+    except ValueError:
+        return None
+    return seg if seg >= 0 else None
+
+
+def _fig_trecho(a, inicio, duracao):
+    dur = _duracao(sondar(a)) or FIG_MAX_SEG
+    inicio = max(0.0, min(float(inicio or 0), max(0.0, dur - 0.5)))
+    seg = min(float(duracao or FIG_MAX_SEG), FIG_MAX_SEG)
+    return inicio, max(0.5, min(seg, dur - inicio))
+
+
+def _fig_video(a, saida, encaixe, progresso, cancelado, rotulo, inicio=0.0, duracao=FIG_MAX_SEG):
+    inicio, t_max = _fig_trecho(a, inicio, duracao)
+    caixa = _fig_caixa(encaixe)
+    # (quadros por segundo, qualidade, segundos): começa bonito e vai deixando mais leve até caber nos 500 KB
     tentativas = [(15, 70, FIG_MAX_SEG), (15, 50, FIG_MAX_SEG), (12, 40, FIG_MAX_SEG), (10, 30, 8),
                   (10, 25, 6), (8, 20, 5)]
-    for fps, q, seg in tentativas:
-        t = min(seg, max(0.5, dur - inicio))
-        args = ["-ss", f"{inicio:.3f}", "-t", f"{t:.3f}", "-i", a, "-vf", f"fps={fps},{caixa}", "-an",
-                "-c:v", "libwebp_anim", "-lossless", "0", "-q:v", str(q), "-compression_level", "5",
+    n = 0
+    while n < len(tentativas):
+        fps, q, seg = tentativas[n]
+        t = min(seg, t_max)
+        # a saída "null" (primeira) só serve para o ffmpeg contar os quadros: o WebP só é gravado no fim
+        args = ["-ss", f"{inicio:.3f}", "-t", f"{t:.3f}", "-i", a,
+                "-filter_complex", f"[0:v]fps={fps},{caixa},split[n][w]", "-map", "[n]", "-f", "null", "-",
+                "-map", "[w]", "-an", "-c:v", "libwebp_anim", "-lossless", "0", "-q:v", str(q), "-compression_level", "4",
                 "-loop", "0", "-f", "webp", saida]
-        _rodar_ffmpeg(args, t, progresso, cancelado, f"{rotulo}Criando a figurinha…")
-        if os.path.getsize(saida) <= FIG_MAX_ANIM:
+        txt = "Criando a figurinha…" if n == 0 else f"Ficou pesada para o WhatsApp, deixando mais leve ({n + 1}ª tentativa)…"
+        _rodar_ffmpeg(args, t, progresso, cancelado, f"{rotulo}{txt}", quadros=max(1, int(t * fps)))
+        tam = os.path.getsize(saida)
+        if tam <= FIG_MAX_ANIM:
             break
+        n += 2 if tam > FIG_MAX_ANIM * 2 else 1          # muito acima: pula uma tentativa
     return saida
 
 
-def figurinha_um(a, destino, progresso, cancelado=_nada, encaixe="inteiro", rotulo=""):
+def _fig_video_com_som(a, pasta, encaixe, progresso, cancelado, rotulo, inicio=0.0, duracao=FIG_MAX_SEG):
+    """O WhatsApp não aceita som em figurinha: este é um vídeo curto quadrado (com o som) para mandar junto."""
+    inicio, t = _fig_trecho(a, inicio, duracao)
+    saida = nome_livre(pasta, f"{_base(a)} (figurinha com som)", ".mp4")
+    args = ["-ss", f"{inicio:.3f}", "-t", f"{t:.3f}", "-i", a, "-vf", _fig_caixa(encaixe, False) + ",format=yuv420p",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-c:a", "aac", "-b:a", "128k",
+            "-movflags", "+faststart", saida]
+    _rodar_ffmpeg(args, t, progresso, cancelado, f"{rotulo}Criando o vídeo com som…")
+    return saida
+
+
+def figurinha_um(a, destino, progresso, cancelado=_nada, encaixe="inteiro", rotulo="", inicio=0.0,
+                 duracao=FIG_MAX_SEG):
     """Figurinha do WhatsApp: WebP 512x512 (animada até 500 KB e 10 s; parada até 100 KB)."""
     saida = nome_livre(_pasta(destino, a), f"{_base(a)} (figurinha)", ".webp")
     t = tipo_de(a)
@@ -725,16 +772,24 @@ def figurinha_um(a, destino, progresso, cancelado=_nada, encaixe="inteiro", rotu
         quadros, tempos = _fig_quadros_imagem(a, encaixe)
         return _fig_salvar_pil(quadros, tempos, saida)
     if t == "video":
-        return _fig_video(a, saida, encaixe, progresso, cancelado, rotulo)
+        return _fig_video(a, saida, encaixe, progresso, cancelado, rotulo, inicio, duracao)
     raise ErroFerramenta(f"“{os.path.basename(a)}” não é imagem, GIF nem vídeo.")
 
 
 def figurinha(arquivos, op, destino, progresso, cancelado=_nada):
     lista = _so(arquivos, {"imagem", "video"}, "imagem, GIF ou vídeo")
+    inicio = _ler_segundos(op.get("inicio"))
+    if inicio is None:
+        raise ErroFerramenta("O tempo em “Começar em” não está certo. Exemplos: 0:05, 1:30 ou 90.")
+    duracao = float(op.get("duracao") or FIG_MAX_SEG)
+    encaixe = op.get("encaixe") or "inteiro"
     criados = []
     for n, a in enumerate(lista, 1):
         rot = f"[{n}/{len(lista)}] " if len(lista) > 1 else ""
-        criados.append(figurinha_um(a, destino, progresso, cancelado, op.get("encaixe") or "inteiro", rot))
+        criados.append(figurinha_um(a, destino, progresso, cancelado, encaixe, rot, inicio, duracao))
+        if op.get("com_som") and tipo_de(a) == "video":
+            criados.append(_fig_video_com_som(a, os.path.dirname(criados[-1]), encaixe, progresso, cancelado,
+                                              rot, inicio, duracao))
     return criados
 
 

@@ -87,7 +87,8 @@ def _apagar(c):
         pass
 
 
-def _rodar_ffmpeg(args, duracao, progresso, cancelado, rotulo):
+def _rodar_ffmpeg(args, duracao, progresso, cancelado, rotulo, quadros=None):
+    """quadros: total de quadros esperado; usado quando o ffmpeg não informa o tempo (ex.: WebP animado)."""
     ffmpeg = _bin("ffmpeg")
     if not ffmpeg:
         raise ErroConversao("ffmpeg não encontrado.")
@@ -102,6 +103,12 @@ def _rodar_ffmpeg(args, duracao, progresso, cancelado, rotulo):
             p.wait()
             _apagar(args[-1])
             raise ErroConversao("Cancelado.")
+        if quadros:
+            m = re.match(rb"frame=(\d+)", linha)
+            if m:
+                pct = min(99.0, int(m.group(1)) * 100 / quadros)
+                progresso(f"{rotulo} {pct:.0f}%", pct)
+            continue
         m = re.match(rb"out_time_(?:us|ms)=(\d+)", linha)
         if m and duracao:
             pct = min(99.0, int(m.group(1)) / 1e6 / duracao * 100)

@@ -836,6 +836,7 @@
             </div>
             <button class="btn" id="pdfLinksDaLista" hidden style="margin-top:.6rem"></button>
             <p class="dica" id="pdfLinkMsg" role="status" aria-live="polite" style="margin-bottom:0"></p>
+            <div class="barra" id="pdfLinkBarra" role="progressbar" aria-label="Download do link" aria-valuemin="0" aria-valuemax="100" hidden style="margin-top:.5rem"><div></div></div>
           </div>
         </div>
 
@@ -2079,6 +2080,7 @@ function tempoDigitado(t) {
   if (/^\d+(\s+\d{1,2}){1,2}$/.test(t)) return t.replace(/\s+/g, ":");
   return t;
 }
+function segDigitado(t) { const v = lerT(t || "0"); return v == null ? 0 : (isNaN(v) ? null : v); }
 function lerT(t) {
   t = tempoDigitado(t).replace(",", ".");
   if (!t) return null;
@@ -2301,9 +2303,12 @@ const FERRAMENTAS_EXTRA = [
     d: "Cria um GIF animado (sem som) com cores boas. Para um pedaço do vídeo, use antes “Cortar arquivo” ou o Trecho.",
     campos: [{ id: "largura", tipo: "select", rotulo: "Largura", padrao: "480", opcoes: [["320", "320 px (leve)"], ["480", "480 px"], ["720", "720 px (pesado)"]] },
              { id: "fps", tipo: "select", rotulo: "Quadros por segundo", padrao: "15", opcoes: [["10", "10 (leve)"], ["15", "15"], ["24", "24 (suave, pesado)"]] }] },
-  { id: "f_figurinha", nome: "Figurinha do WhatsApp", titulo: "Criar figurinha do WhatsApp", arquivo: "visual", botao: "Criar figurinha",
-    d: "Transforma imagem, GIF ou vídeo em figurinha (512×512, animada até 10 s, no tamanho que o WhatsApp aceita). Depois é só colar na conversa.",
-    campos: [{ id: "encaixe", tipo: "radio", rotulo: "Encaixe", padrao: "inteiro", largo: true, opcoes: [["inteiro", "Inteiro", "sobra fica transparente"], ["preencher", "Preencher", "corta as bordas"]] }] },
+  { id: "f_figurinha", nome: "Figurinha do WhatsApp", titulo: "Criar figurinha do WhatsApp", arquivo: "visual", botao: "Criar figurinha", link: true, linkAuto: true,
+    d: "Transforma imagem, GIF, vídeo ou o link de um vídeo em figurinha animada (512×512, até 10 s, no tamanho que o WhatsApp aceita). Figurinha não tem som: para o som, marque “Também um vídeo curto com som”.",
+    campos: [{ id: "encaixe", tipo: "radio", rotulo: "Encaixe", padrao: "inteiro", largo: true, opcoes: [["inteiro", "Inteiro", "sobra fica transparente"], ["preencher", "Preencher", "corta as bordas"]] },
+             { id: "inicio", tipo: "texto", rotulo: "Começar em (vídeo)", ex: "0:00  (ex.: 1:25)" },
+             { id: "duracao", tipo: "select", rotulo: "Duração", padrao: "10", opcoes: [["3", "3 s"], ["5", "5 s"], ["7", "7 s"], ["10", "10 s (máximo)"]] },
+             { id: "com_som", tipo: "switch", rotulo: "Também um vídeo curto com som (o WhatsApp não põe som em figurinha)", padrao: false, largo: true }] },
   { id: "f_qrcode", nome: "QR Code", titulo: "Criar QR Code", semArquivos: true, botao: "Criar QR Code",
     d: "Crie um QR Code de um link, de um texto ou da senha do Wi-Fi (as visitas só apontam a câmera para entrar na rede).",
     campos: [{ id: "tipo", tipo: "radio", rotulo: "O que vai no QR Code", padrao: "link", largo: true, opcoes: [["link", "Link"], ["texto", "Texto"], ["wifi", "Wi-Fi"]] },
@@ -3492,6 +3497,11 @@ function atuEvento(e) {
 /* =================================================================== link direto no "Formato do vídeo" */
 const lk = { fila: [], ocupado: false, feitos: new Set() };
 function corteAtual() {
+  if (pdf.atual && pdf.atual.id === "f_figurinha") {
+    const ini = ($("#op_inicio") && $("#op_inicio").value.trim()) || "0";
+    const s = segDigitado(ini); if (s == null) return null;
+    return { inicio: ini, fim: fmt(Math.ceil(s + (+($("#op_duracao") || {}).value || 10) + 1)) };
+  }
   return $("#cortar").checked && ($("#inicio").value.trim() || $("#fim").value.trim()) ? { inicio: $("#inicio").value, fim: $("#fim").value } : null;
 }
 /* Ao abrir a aba Formato: se há um vídeo na aba Links (ou um link copiado), já baixa para a prévia,
@@ -3519,8 +3529,9 @@ async function lkProximo() {
   lk.ocupado = true; $("#pdfLinkBaixar").disabled = true; $("#pdfLinksDaLista").hidden = true;
   const corte = corteAtual();
   lk.feitos.add(url + "|" + JSON.stringify(corte));
+  barra($("#pdfLinkBarra"), null); $("#pdfLinkBarra").hidden = false;
   const r = await api().baixar_link_ferramenta(url, corte);
-  if (r.erro) { lk.ocupado = false; $("#pdfLinkBaixar").disabled = false; $("#pdfLinkMsg").textContent = "! " + r.erro; lkProximo(); }
+  if (r.erro) { $("#pdfLinkBarra").hidden = true; lk.ocupado = false; $("#pdfLinkBaixar").disabled = false; $("#pdfLinkMsg").textContent = "! " + r.erro; lkProximo(); }
 }
 function lkBaixar(urls) {
   urls = urls.filter(u => u && /^https?:\/\//i.test(u));
@@ -3533,7 +3544,7 @@ $("#pdfLink").addEventListener("input", () => {           // colou o link: já b
   clearTimeout(tLinkCampo);
   tLinkCampo = setTimeout(() => {
     const u = $("#pdfLink").value.trim();
-    if (pdf.atual && pdf.atual.id === "f_formato_video" && /^https?:\/\/\S+\.\S+/i.test(u) && !lk.ocupado
+    if (pdf.atual && (pdf.atual.id === "f_formato_video" || pdf.atual.linkAuto) && /^https?:\/\/\S+\.\S+/i.test(u) && !lk.ocupado
         && !lk.feitos.has(u + "|" + JSON.stringify(corteAtual()))) lkBaixar([u]);
   }, 700);
 });
@@ -3543,13 +3554,22 @@ $("#pdfLinksDaLista").onclick = () => lkBaixar(linksDaLista());
 function lkEvento(e) {
   const faltam = lk.fila.length ? ` (faltam ${lk.fila.length})` : "";
   $("#pdfLinkMsg").textContent = e.texto + (e.fase === "baixando" ? faltam : "");
+  if (e.fase === "baixando") { $("#pdfLinkBarra").hidden = false; barra($("#pdfLinkBarra"), e.pct == null ? null : e.pct); }
   if (e.fase === "pronto" || e.fase === "erro") {
-    lk.ocupado = false; $("#pdfLinkBaixar").disabled = false;
+    lk.ocupado = false; $("#pdfLinkBaixar").disabled = false; $("#pdfLinkBarra").hidden = true;
     if (e.fase === "pronto") {
       $("#pdfLink").value = "";
       const ajLink = pf.aj["link:" + lk.atual];          // o que a pessoa ajustou na prévia do link continua valendo
       if (ajLink && e.arquivos[0]) pf.aj[e.arquivos[0].caminho] = { ...ajLink, caixa: null };
-      if (pdf.atual && pdf.atual.id === "f_formato_video") pdfAdicionar(e.arquivos);
+      if (pdf.atual && (pdf.atual.id === "f_formato_video" || pdf.atual.link)) {
+        const f = pdf.atual;
+        if (f.id === "f_figurinha" && e.cortado && $("#op_inicio")) $("#op_inicio").value = "";   // o baixado já é o trecho escolhido
+        pdfAdicionar(e.arquivos);
+        if (f.linkAuto && !pdf.ocupado && !lk.fila.length) {
+          $("#pdfLinkMsg").textContent = e.texto + " · criando a figurinha…";
+          executarPdf();
+        }
+      }
       else kitsSalvos.ferr.arquivos.push(...e.arquivos.map(a => ({ ...a, tipoArq: "video" })));
     }
     if (lk.fila.length) lkProximo(); else linksDaLista();
