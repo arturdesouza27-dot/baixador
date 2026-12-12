@@ -186,6 +186,50 @@ def transcrever_arquivos(arquivos, op, destino, progresso, cancelado):
     return criados
 
 
+
+def ler_arquivo(caminho, maximo=2_000_000):
+    ext = os.path.splitext(caminho)[1].lower()
+    if ext in (".txt", ".md", ".csv", ".srt", ".vtt", ".html", ".htm"):
+        dados = open(caminho, "rb").read(maximo * 2)
+        for cod in ("utf-8-sig", "cp1252", "latin-1"):
+            try:
+                t = dados.decode(cod)
+                break
+            except UnicodeDecodeError:
+                continue
+        if ext in (".html", ".htm"):
+            t = re.sub(r"(?s)<(script|style).*?</\1>", "", t)
+            t = re.sub(r"<br\s*/?>|</p>|</h\d>|</li>", "\n", t, flags=re.I)
+            t = re.sub(r"<[^>]+>", "", t)
+        return t[:maximo]
+    if ext == ".docx":
+        from docx import Document
+        doc = Document(caminho)
+        linhas = []
+        for p in doc.paragraphs:
+            t = p.text.strip()
+            nome = (p.style.name or "") if p.style is not None else ""
+            m = re.match(r"(Heading|Título)\s*(\d)", nome)
+            if t and m and int(m.group(2)) <= 3:
+                t = "#" * int(m.group(2)) + " " + t
+            linhas.append(t)
+        return re.sub(r"\n{3,}", "\n\n", "\n".join(linhas)).strip()[:maximo]
+    if ext == ".pdf":
+        import fitz
+        with fitz.open(caminho) as d:
+            t = "\n".join(p.get_text() for p in d)
+        if not t.strip():
+            raise ErroTexto("Esse PDF é só imagem (escaneado): não tem texto para ler.")
+        return t[:maximo]
+    if ext in (".odt", ".rtf", ".doc"):
+        import tempfile
+        import office
+        pasta = tempfile.mkdtemp(prefix="bx_txt_")
+        saida = os.path.join(pasta, "t.docx")
+        office.converter(caminho, saida, "docx")
+        return ler_arquivo(saida, maximo)
+    raise ErroTexto("Esse tipo de arquivo não tem texto que eu consiga ler. Use .docx, .txt ou .pdf.")
+
 # ================================================================= parafrasear (sem internet)
 # Sinônimos do dicionário do LibreOffice (modelos/sinonimos.json.gz). Troca só onde é seguro:
 # conectivos ("porém" → "contudo"), substantivos depois de artigo, adjetivos com final típico e
@@ -502,3 +546,367 @@ def parafrasear(texto, forca="media"):
         pos = m.end()
     palavras(texto[pos:])
     return out
+
+
+# ================================================================= trabalho ABNT pronto (Word)
+# Regras da NBR 14724 (trabalhos acadêmicos), 6024 (títulos numerados), 6027 (sumário) e 10520 (citações).
+_SEM_NUMERO = ("RESUMO", "ABSTRACT", "RESUMEN", "AGRADECIMENTOS", "AGRADECIMENTO", "DEDICATÓRIA", "EPÍGRAFE",
+               "REFERÊNCIAS", "REFERÊNCIAS BIBLIOGRÁFICAS", "BIBLIOGRAFIA", "GLOSSÁRIO", "SUMÁRIO")
+_PRE = ("RESUMO", "ABSTRACT", "RESUMEN", "AGRADECIMENTOS", "AGRADECIMENTO", "DEDICATÓRIA", "EPÍGRAFE")
+_SECOES = {"introdução", "desenvolvimento", "conclusão", "conclusões", "considerações finais", "metodologia", "objetivos",
+           "objetivo", "objetivo geral", "objetivos específicos", "justificativa", "referencial teórico", "fundamentação teórica",
+           "revisão de literatura", "resultados", "discussão", "resultados e discussão", "referências", "referências bibliográficas",
+           "bibliografia", "resumo", "abstract", "agradecimentos", "dedicatória", "epígrafe", "glossário", "hipótese", "hipóteses",
+           "problema de pesquisa", "materiais e métodos", "análise dos dados", "estudo de caso", "apêndice", "anexo"}
+_RX_NUM = re.compile(r"^(\d+(?:\.\d+){0,3})\.?\s+(\S.{0,118})$")
+
+
+def _maiusc(s):
+    letras = [c for c in s if c.isalpha()]
+    return len(letras) >= 3 and all(c.isupper() for c in letras)
+
+
+def estrutura(texto):
+    """Lê o texto e separa títulos, parágrafos, citações longas e referências.
+    Títulos: linhas que começam com #, ##, ### ; ou com número (1 Introdução, 2.1 Métodos);
+    ou escritas TODAS EM MAIÚSCULAS. Citação longa: parágrafo que começa com >."""
+    blocos, em_ref = [], False
+    for linha in (texto or "").replace("\r\n", "\n").split("\n"):
+        t = linha.strip()
+        if not t:
+            continue
+        nivel, titulo = 0, None
+        m = re.match(r"^(#{1,3})\s+(.+)$", t)
+        if m:
+            nivel, titulo = len(m.group(1)), m.group(2).strip()
+        elif _RX_NUM.match(t) and not re.search(r"[.;:,]$", t) and len(t) <= 120:
+            m = _RX_NUM.match(t)
+            nivel, titulo = m.group(1).count(".") + 1, m.group(2).strip()
+        elif _maiusc(t) and len(t) <= 100 and not t.endswith("."):
+            nivel, titulo = 1, t
+        elif re.sub(r"[:\s]+$", "", t).lower() in _SECOES:
+            nivel, titulo = 1, re.sub(r"[:\s]+$", "", t)
+        if titulo:
+            titulo = re.sub(r"^\d+(?:\.\d+)*\.?\s+", "", titulo).strip()
+            chave = titulo.upper().rstrip(":")
+            if chave == "SUMÁRIO":
+                continue
+            especial = chave in _SEM_NUMERO or chave.startswith(("APÊNDICE", "ANEXO"))
+            em_ref = chave in ("REFERÊNCIAS", "REFERÊNCIAS BIBLIOGRÁFICAS", "BIBLIOGRAFIA")
+            blocos.append({"tipo": "titulo", "nivel": 1 if especial else min(nivel, 3), "texto": titulo,
+                           "especial": especial, "pre": chave in _PRE})
+        elif em_ref:
+            blocos.append({"tipo": "ref", "texto": t})
+        elif t.startswith(">"):
+            blocos.append({"tipo": "citacao", "texto": t.lstrip("> ").strip()})
+        else:
+            blocos.append({"tipo": "par", "texto": t})
+    return blocos
+
+
+def _campo(par, instrucao, texto_previo=""):
+    """Campo do Word (PAGE, TOC…) dentro de um parágrafo."""
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    def fld(tipo):
+        r = par.add_run()
+        f = OxmlElement("w:fldChar")
+        f.set(qn("w:fldCharType"), tipo)
+        if tipo == "begin":
+            f.set(qn("w:dirty"), "true")
+        r._r.append(f)
+        return r
+    fld("begin")
+    r = par.add_run()
+    it = OxmlElement("w:instrText")
+    it.set(qn("xml:space"), "preserve")
+    it.text = f" {instrucao} "
+    r._r.append(it)
+    fld("separate")
+    par.add_run(texto_previo)
+    fld("end")
+
+
+def _fonte_estilo(estilo, nome, tam, negrito=None, caixa_alta=None):
+    from docx.oxml.ns import qn
+    from docx.shared import Pt, RGBColor
+    estilo.font.name = nome
+    estilo.font.size = Pt(tam)
+    estilo.font.color.rgb = RGBColor(0, 0, 0)
+    if negrito is not None:
+        estilo.font.bold = negrito
+    if caixa_alta is not None:
+        estilo.font.all_caps = caixa_alta
+    estilo.font.italic = False
+    rpr = estilo.element.get_or_add_rPr()
+    rf = rpr.find(qn("w:rFonts"))
+    if rf is None:
+        from docx.oxml import OxmlElement
+        rf = OxmlElement("w:rFonts")
+        rpr.append(rf)
+    for a in ("w:ascii", "w:hAnsi", "w:eastAsia", "w:cs"):
+        rf.set(qn(a), nome)
+    for a in ("w:asciiTheme", "w:hAnsiTheme", "w:eastAsiaTheme", "w:cstheme"):
+        if rf.get(qn(a)) is not None:
+            del rf.attrib[qn(a)]
+
+
+def _linhas_estimadas(s, por_linha=40):
+    return max(1, -(-len(s) // por_linha))
+
+
+def trabalho_abnt(texto, dados, pasta):
+    """Cria o trabalho em Word, já nas normas: capa, folha de rosto, resumo, sumário, texto com títulos
+    numerados, citações longas e referências em ordem alfabética. Devolve o caminho do .docx."""
+    try:
+        from docx import Document
+        from docx.enum.section import WD_SECTION
+        from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_TAB_ALIGNMENT, WD_TAB_LEADER
+        from docx.oxml import OxmlElement
+        from docx.oxml.ns import qn
+        from docx.shared import Cm, Pt
+    except ImportError:
+        raise ErroTexto("Falta o python-docx para criar o arquivo do Word.")
+    d = {k: (str(v).strip() if isinstance(v, str) else v) for k, v in (dados or {}).items()}
+    blocos = estrutura(texto)
+    if not any(b["tipo"] in ("par", "citacao") for b in blocos):
+        raise ErroTexto("Escreva ou cole o texto do trabalho primeiro (com os títulos em linhas separadas).")
+    titulo = d.get("titulo") or titulo_do_texto(texto)
+    fonte = "Arial" if d.get("fonte") == "Arial" else "Times New Roman"
+    autores = [a.strip() for a in re.split(r"[\n;]", d.get("autores") or "") if a.strip()]
+    cidade, ano = d.get("cidade") or "", d.get("ano") or ""
+
+    doc = Document()
+    _fonte_estilo(doc.styles["Normal"], fonte, 12)
+    pf = doc.styles["Normal"].paragraph_format
+    pf.line_spacing, pf.space_before, pf.space_after = 1.5, Pt(0), Pt(0)
+    for n in (1, 2, 3):
+        st = doc.styles[f"Heading {n}"]
+        _fonte_estilo(st, fonte, 12, negrito=(n != 2), caixa_alta=(n <= 2))
+        st.paragraph_format.space_before = Pt(0 if n == 1 else 18)
+        st.paragraph_format.space_after = Pt(18)
+        st.paragraph_format.line_spacing = 1.5
+        st.paragraph_format.keep_with_next = True
+    for n in (1, 2, 3):
+        try:
+            _fonte_estilo(doc.styles[f"TOC {n}"], fonte, 12, negrito=(n == 1))
+        except KeyError:
+            pass
+
+    def margens(sec):
+        sec.page_height, sec.page_width = Cm(29.7), Cm(21)
+        sec.top_margin, sec.left_margin, sec.bottom_margin, sec.right_margin = Cm(3), Cm(3), Cm(2), Cm(2)
+        sec.header_distance = Cm(2)
+
+    def num_pagina(sec, inicio=None, mostrar=True):
+        sec.header.is_linked_to_previous = False
+        p = sec.header.paragraphs[0] if sec.header.paragraphs else sec.header.add_paragraph()
+        for r in list(p.runs):
+            r._r.getparent().remove(r._r)
+        if mostrar:
+            p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+            _campo(p, "PAGE", "1")
+            for r in p.runs:
+                r.font.size, r.font.name = Pt(10), fonte
+        pg = sec._sectPr.find(qn("w:pgNumType"))
+        if inicio is None and pg is not None:          # seção nova copia a anterior: continua a contagem
+            sec._sectPr.remove(pg)
+        if inicio is not None:
+            if pg is None:
+                pg = OxmlElement("w:pgNumType")
+                sec._sectPr.append(pg)
+            pg.set(qn("w:start"), str(inicio))
+
+    def par(txt="", centro=True, negrito=False, caixa=False, tam=12, antes=0, simples=True, recuo=None, just=False):
+        p = doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY if just else (WD_ALIGN_PARAGRAPH.CENTER if centro else WD_ALIGN_PARAGRAPH.LEFT)
+        f = p.paragraph_format
+        f.space_before = Pt(antes)
+        f.line_spacing = 1.0 if simples else 1.5
+        if recuo is not None:
+            f.left_indent = recuo
+        if txt:
+            r = p.add_run(txt.upper() if caixa else txt)
+            r.bold, r.font.size = negrito, Pt(tam)
+        return p
+
+    lh = 13.8                       # altura de uma linha simples em 12 pt
+    util = 700                      # altura útil da página A4 com margens 3/2 (em pontos)
+    primeira_secao = True
+
+    def nova_secao(inicio=None, mostrar=False):
+        nonlocal primeira_secao
+        if primeira_secao:
+            sec = doc.sections[0]
+            primeira_secao = False
+        else:
+            sec = doc.add_section(WD_SECTION.NEW_PAGE)
+        margens(sec)
+        num_pagina(sec, inicio, mostrar)
+        return sec
+
+    # ---- capa (não conta páginas)
+    if d.get("capa", True):
+        nova_secao(mostrar=False)
+        usado = 0
+        for t in [d.get("instituicao"), d.get("curso")]:
+            if t:
+                par(t, negrito=True, caixa=True); usado += lh * _linhas_estimadas(t, 50)
+        p_aut = 3 * lh
+        for i, a in enumerate(autores):
+            par(a, caixa=True, antes=p_aut if i == 0 else 0); usado += (p_aut if i == 0 else 0) + lh
+        alvo_titulo = 300
+        antes = max(lh, alvo_titulo - usado)
+        par(titulo, negrito=True, caixa=True, antes=antes); usado += antes + lh * _linhas_estimadas(titulo)
+        if d.get("subtitulo"):
+            par(d["subtitulo"], antes=4); usado += 4 + lh * _linhas_estimadas(d["subtitulo"], 50)
+        antes = max(lh, util - usado - 3 * lh)
+        par(cidade, antes=antes)
+        par(ano)
+
+    # ---- folha de rosto (página 1, número escondido)
+    nova_secao(inicio=1, mostrar=False)          # folha de rosto = página 1 (o número só aparece no texto)
+    if d.get("rosto", True):
+        usado = 0
+        for a in autores:
+            par(a, caixa=True); usado += lh
+        antes = max(lh, 240 - usado)
+        par(titulo, negrito=True, caixa=True, antes=antes); usado += antes + lh * _linhas_estimadas(titulo)
+        if d.get("subtitulo"):
+            par(d["subtitulo"], antes=4); usado += 4 + lh * _linhas_estimadas(d["subtitulo"], 50)
+        natureza = d.get("natureza") or ""
+        if natureza:
+            par(natureza, tam=10, antes=3 * lh, recuo=Cm(8), just=True)
+            usado += 3 * lh + 12 * _linhas_estimadas(natureza, 42)
+        if d.get("orientador"):
+            par(d["orientador"], centro=False, tam=10, antes=12, recuo=Cm(8)); usado += 24
+        antes = max(lh, util - usado - 3 * lh)
+        par(cidade, antes=antes)
+        par(ano)
+
+    # elementos pré-textuais (resumo, abstract…) que vêm antes do primeiro título comum
+    k = 0
+    if blocos and blocos[0]["tipo"] == "titulo" and blocos[0].get("pre"):
+        while k < len(blocos) and not (blocos[k]["tipo"] == "titulo" and not blocos[k].get("pre")):
+            k += 1
+    pre_txt, blocos_corpo = blocos[:k], blocos[k:]
+
+    pagina_nova = d.get("rosto", True)
+
+    def quebra():
+        doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+
+    for b in pre_txt:
+        if b["tipo"] == "titulo":
+            if pagina_nova:
+                quebra()
+            pagina_nova = True
+            par(b["texto"], negrito=True, caixa=True, simples=False).paragraph_format.space_after = Pt(18)
+        else:
+            t = b["texto"]
+            p = par("", centro=False, just=True)
+            m = re.match(r"^(palavras-chave|keywords|palabras clave)\s*:\s*(.*)$", t, re.I)
+            if m:
+                p.paragraph_format.space_before = Pt(12)
+                p.add_run(m.group(1).capitalize() + ": ").bold = True
+                p.add_run(m.group(2))
+            else:
+                p.add_run(t)
+
+    titulos = [b for b in blocos_corpo if b["tipo"] == "titulo"]
+    if d.get("sumario", True) and titulos:
+        if pagina_nova:
+            quebra()
+        par("SUMÁRIO", negrito=True, simples=False).paragraph_format.space_after = Pt(18)
+        # o campo vem preenchido com os títulos; o Word põe os números de página ao abrir (ou o app, se tiver Word)
+        cont2, linhas = [0, 0, 0], []
+        for b in titulos:
+            n = b["nivel"]
+            if b["especial"] or not d.get("numerar", True):
+                linhas.append((n, b["texto"].upper() if n <= 2 or b["especial"] else b["texto"]))
+                continue
+            cont2[n - 1] += 1
+            for k2 in range(n, 3):
+                cont2[k2] = 0
+            num = ".".join(str(c) for c in cont2[:n])
+            linhas.append((n, num + " " + (b["texto"].upper() if n <= 2 else b["texto"])))
+        p = doc.add_paragraph()
+        _campo(p, 'TOC \\o "1-3" \\h \\z \\u', "")
+        fim = p.runs[-1]._r                                  # move o fim do campo para depois da lista
+        p._p.remove(fim)
+        p.paragraph_format.space_after = Pt(0)
+        for i, (n, t) in enumerate(linhas):
+            pp = p if i == 0 else doc.add_paragraph()
+            pp.paragraph_format.tab_stops.add_tab_stop(Cm(16), WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS)
+            if n > 1:
+                pp.paragraph_format.left_indent = Cm(0.6 * (n - 1))
+            r = pp.add_run(t + "\t")
+            r.bold = n == 1
+        (doc.paragraphs[-1] if linhas else p)._p.append(fim)
+
+    # ---- texto (número no canto de cima à direita, contando desde a folha de rosto)
+    nova_secao(mostrar=True)
+    cont = [0, 0, 0]
+    numerar = d.get("numerar", True)
+    refs, primeiro = [], True
+    for b in blocos_corpo:
+        if b["tipo"] == "titulo":
+            n = b["nivel"]
+            if b["especial"]:
+                txt = b["texto"].upper()
+            elif numerar:
+                cont[n - 1] += 1
+                for k in range(n, 3):
+                    cont[k] = 0
+                txt = ".".join(str(c) for c in cont[:n]) + " " + b["texto"]
+            else:
+                txt = b["texto"]
+            h = doc.add_heading(level=n)
+            h.add_run(txt.upper() if n <= 2 or b["especial"] else txt)
+            if b["especial"]:
+                h.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            if n == 1 and not primeiro:
+                h.paragraph_format.page_break_before = True
+            primeiro = False
+        elif b["tipo"] == "par":
+            p = doc.add_paragraph(b["texto"])
+            p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+            p.paragraph_format.first_line_indent = Cm(1.25)
+        elif b["tipo"] == "citacao":
+            p = doc.add_paragraph()
+            r = p.add_run(b["texto"])
+            r.font.size = Pt(10)
+            p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+            f = p.paragraph_format
+            f.left_indent, f.line_spacing, f.space_before, f.space_after = Cm(4), 1.0, Pt(18), Pt(18)
+        elif b["tipo"] == "ref":
+            refs.append(b["texto"])
+    if refs:
+        import unicodedata
+
+        def chave(s):
+            return unicodedata.normalize("NFD", s).encode("ascii", "ignore").decode().lower()
+        for r in sorted(refs, key=chave):
+            p = doc.add_paragraph()
+            p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+            f = p.paragraph_format
+            f.line_spacing, f.space_after = 1.0, Pt(12)
+            m = re.match(r"^(.*?)\*\*(.+?)\*\*(.*)$", r)          # **Título** fica em negrito
+            if m:
+                p.add_run(m.group(1)); p.add_run(m.group(2)).bold = True; p.add_run(m.group(3))
+            else:
+                p.add_run(r)
+
+    # o Word atualiza o sumário ao abrir
+    st = doc.settings.element
+    uf = OxmlElement("w:updateFields")
+    uf.set(qn("w:val"), "true")
+    st.append(uf)
+    doc.core_properties.title = titulo
+    if autores:
+        doc.core_properties.author = "; ".join(autores)
+    os.makedirs(pasta, exist_ok=True)
+    caminho = nome_livre(pasta, titulo or "Trabalho", ".docx")
+    doc.save(caminho)
+    return caminho

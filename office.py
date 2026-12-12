@@ -107,6 +107,27 @@ def _powershell(script, entrada, saida, fmt, tempo=900):
         raise ErroOffice("O Office não conseguiu converter: " + (msg[0] if msg else "erro desconhecido"))
 
 
+
+_PS_ATUALIZAR = r'''
+$ErrorActionPreference = 'Stop'
+$w = New-Object -ComObject Word.Application
+try {
+  $w.Visible = $false; $w.DisplayAlerts = 0
+  $d = $w.Documents.Open($env:BX_IN, $false, $false, $false)
+  try {
+    foreach ($t in $d.TablesOfContents) { $t.Update() }
+    $d.Fields.Update() | Out-Null
+    $d.Save()
+    if ($env:BX_FMT -eq 'pdf') { $d.ExportAsFixedFormat($env:BX_OUT, 17) }
+  } finally { $d.Close($false) }
+} finally { $w.Quit() }
+'''
+
+
+def word_atualizar(docx, pdf=None):
+    """Abre o .docx no Word (escondido), atualiza sumário e números de página e salva; com pdf, gera o PDF também."""
+    _powershell(_PS_ATUALIZAR, docx, pdf or docx, "pdf" if pdf else "-", tempo=300)
+
 def com_word(entrada, saida, destino_ext):
     _powershell(_PS_WORD, entrada, saida, WORD_FMT[destino_ext])
 

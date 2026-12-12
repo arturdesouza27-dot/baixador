@@ -1090,6 +1090,25 @@ class Api:
         except Exception:  # noqa: BLE001
             return ""
 
+    def piscar(self):
+        """Faz o ícone do Baixador piscar na barra de tarefas até você voltar para ele."""
+        if os.name != "nt":
+            return False
+        try:
+            from ctypes import wintypes
+
+            class FLASHWINFO(ctypes.Structure):
+                _fields_ = [("cbSize", wintypes.UINT), ("hwnd", wintypes.HWND), ("dwFlags", wintypes.DWORD),
+                            ("uCount", wintypes.UINT), ("dwTimeout", wintypes.DWORD)]
+            hwnd = ctypes.windll.user32.FindWindowW(None, APP_NOME)
+            if not hwnd:
+                return False
+            fi = FLASHWINFO(ctypes.sizeof(FLASHWINFO), hwnd, 0x3 | 0xC, 0, 0)   # tudo, até ganhar o foco
+            ctypes.windll.user32.FlashWindowEx(ctypes.byref(fi))
+            return True
+        except Exception:  # noqa: BLE001
+            return False
+
     def notificar(self, titulo, texto):
         """Aviso do Windows (canto da tela) quando termina com o app minimizado."""
         if os.name != "nt":
@@ -1926,6 +1945,57 @@ class Api:
             return {"erro": str(e)}
         except Exception as e:  # noqa: BLE001
             return {"erro": f"Não consegui corrigir: {str(e)[:150]}"}
+
+    def texto_ler(self, caminho):
+        """Texto de um .txt, .md, .docx ou .pdf, para as ferramentas de texto."""
+        import texto
+        try:
+            return {"texto": texto.ler_arquivo(caminho), "nome": os.path.basename(caminho)}
+        except texto.ErroTexto as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui ler o arquivo: {str(e)[:150]}"}
+
+    def texto_abrir(self):
+        import webview
+        tipo = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG
+        r = self._dialogo(tipo, file_types=("Textos (*.docx;*.txt;*.md;*.pdf;*.odt;*.rtf)", "Todos os arquivos (*.*)"))
+        if not r:
+            return None
+        return self.texto_ler(r[0] if isinstance(r, (list, tuple)) else r)
+
+    def texto_estrutura(self, txt):
+        import texto
+        return [{"nivel": b["nivel"], "texto": b["texto"], "especial": b["especial"]}
+                for b in texto.estrutura(txt) if b["tipo"] == "titulo"]
+
+    def texto_trabalho(self, txt, dados):
+        """Trabalho nas normas ABNT, em Word (e PDF, se tiver o Word no PC)."""
+        import design
+        import texto
+        pasta = self._onde_salvar(os.path.join(design.pasta_downloads(), "Textos"))
+        if not pasta:
+            return {"erro": "Cancelado: nenhuma pasta escolhida.", "cancelado": True}
+        try:
+            caminho = texto.trabalho_abnt(txt, dados or {}, pasta)
+        except texto.ErroTexto as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui criar o trabalho: {str(e)[:150]}"}
+        arquivos, aviso = [caminho], ""
+        try:
+            import office
+            if os.name == "nt" and office.disponiveis().get("word"):
+                pdf = os.path.splitext(caminho)[0] + ".pdf" if (dados or {}).get("pdf") else None
+                office.word_atualizar(caminho, pdf)
+                if pdf and os.path.exists(pdf):
+                    arquivos.append(pdf)
+            else:
+                aviso = ("Ao abrir no Word, clique em “Sim” para atualizar: assim os números de página aparecem "
+                         "no sumário. (Sem o Word no computador, o PDF não é feito aqui; use Converter.)")
+        except Exception as e:  # noqa: BLE001
+            aviso = f"O trabalho foi salvo, mas não consegui atualizar o sumário pelo Word ({str(e)[:100]})."
+        return {"arquivos": self._resultado(arquivos), "aviso": aviso}
 
     def texto_parafrasear(self, txt, forca="media"):
         import texto

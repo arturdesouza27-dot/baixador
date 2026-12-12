@@ -901,6 +901,62 @@
     .item[aria-selected="true"], .item-fg[aria-current="page"], .sub-item[aria-current], .sub-nav:not([hidden]) { animation: none; }
     .cartao-ferr:hover, .cartao-ferr:active, .in-atalho:active, .item:active, .sub-item:active { transform: none; }
   }
+  /* busca */
+  .busca { position: relative; margin: .2rem .9rem .5rem; }
+  .busca svg { position: absolute; left: .65rem; top: 50%; width: 1rem; height: 1rem; transform: translateY(-50%); color: var(--fraco); pointer-events: none; }
+  .busca input { width: 100%; padding: .5rem .6rem .5rem 2rem; border-radius: 10px; font-size: .92rem; }
+  .busca-lista { position: fixed; z-index: 80; list-style: none; margin: 0; padding: .35rem; width: 23rem; max-width: calc(100vw - 1.5rem); max-height: 70vh; overflow: auto;
+                 background: var(--fundo); border: 1px solid var(--linha2); border-radius: 12px; box-shadow: 0 14px 40px rgba(0,0,0,.35); animation: abrirSub .15s ease both; }
+  .busca-lista li { display: grid; grid-template-columns: 2rem minmax(0, 1fr); column-gap: .6rem; align-items: center; padding: .45rem .55rem; border-radius: 8px; cursor: pointer; }
+  .busca-lista li svg { grid-row: span 2; width: 2rem; height: 2rem; padding: .35rem; border: 1px solid var(--linha); border-radius: 8px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; box-sizing: border-box; }
+  .busca-lista li b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .busca-lista li span { font-size: .8rem; color: var(--fraco); font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .busca-lista li[aria-selected="true"], .busca-lista li:hover { background: var(--fundo2); box-shadow: inset 0 0 0 1px var(--linha2); }
+  .busca-lista .vazio { display: block; color: var(--fraco); cursor: default; }
+  .busca-lista mark { background: none; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  /* favoritas */
+  #btnFav { position: fixed; top: .9rem; right: 3.9rem; z-index: 40; background: var(--fundo); border-color: var(--linha2); }
+  #btnFav[aria-pressed="true"] { color: #e8a317; }
+  #btnFav[aria-pressed="true"] svg path { fill: currentColor; }
+  #btnFav.pulo svg { animation: estrela .5s cubic-bezier(.2,.8,.2,1); }
+  @keyframes estrela { 40% { transform: scale(1.45) rotate(-12deg); } }
+  .fav-lista { display: flex; flex-direction: column; margin: 0 .6rem; }
+  .fav-lista .sub-item::before { content: "★ "; color: #e8a317; }
+  /* cor de destaque */
+  .cores-app { display: flex; gap: .45rem; flex-wrap: wrap; }
+  .cores-app button { width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 2px solid var(--linha2); cursor: pointer; padding: 0; background: var(--c); }
+  .cores-app button[aria-checked="true"] { outline: 2px solid var(--texto); outline-offset: 2px; }
+  html[data-cor="azul"]:not([data-tema="contraste"]) { --forte: #2f6fe0; --inv: #fff; }
+  html[data-cor="verde"]:not([data-tema="contraste"]) { --forte: #1d8a4c; --inv: #fff; }
+  html[data-cor="roxo"]:not([data-tema="contraste"]) { --forte: #7a4fd6; --inv: #fff; }
+  html[data-cor="laranja"]:not([data-tema="contraste"]) { --forte: #c2560c; --inv: #fff; }
+  html[data-cor="rosa"]:not([data-tema="contraste"]) { --forte: #c8336f; --inv: #fff; }
+  html[data-cor]:not([data-cor="padrao"]):not([data-tema="contraste"]) .item[aria-selected="true"],
+  html[data-cor]:not([data-cor="padrao"]):not([data-tema="contraste"]) .item-fg[aria-current="page"],
+  html[data-cor]:not([data-cor="padrao"]):not([data-tema="contraste"]) .sub-item[aria-current] {
+    background: color-mix(in srgb, var(--forte) 16%, var(--fundo2)); box-shadow: inset 3px 0 0 var(--forte); }
+  /* arrastar: escolher o que fazer */
+  .dlg-soltar { width: min(46rem, 94vw); max-width: none; }
+  .dlg-soltar .in-atalhos { grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); }
+  .dlg-soltar[open] .in-atalho { animation: entrar .35s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--j, 0) * 30ms); }
+  /* tour */
+  #tour { position: fixed; inset: 0; z-index: 200; }
+  .tour-furo { position: fixed; border-radius: 12px; box-shadow: 0 0 0 9999px rgba(0,0,0,.6); outline: 2px solid var(--forte); transition: all .35s cubic-bezier(.2,.8,.2,1); pointer-events: none; }
+  .tour-balao { position: fixed; width: min(22rem, calc(100vw - 2rem)); background: var(--fundo); color: var(--texto); border: 1px solid var(--linha2); border-radius: 14px;
+                padding: 1rem 1.1rem; box-shadow: 0 18px 50px rgba(0,0,0,.4); transition: top .35s cubic-bezier(.2,.8,.2,1), left .35s cubic-bezier(.2,.8,.2,1); animation: surgir .3s ease both; }
+  .tour-balao h3 { margin: 0 0 .35rem; font-size: 1.1rem; }
+  .tour-balao p { margin: 0 0 .9rem; color: var(--suave); }
+  .tour-pe { display: flex; align-items: center; gap: .6rem; }
+  .tour-pe #tourN { font-size: .8rem; color: var(--fraco); white-space: nowrap; }
+  .tour-balao h3 { text-transform: none; letter-spacing: 0; font-weight: 650; color: var(--texto); }
+  /* trabalho ABNT */
+  .ft-trab { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: .6rem .9rem; }
+  .ft-trab label { display: flex; flex-direction: column; gap: .2rem; font-size: .9rem; }
+  .ft-trab .largo { grid-column: 1 / -1; }
+  .ft-trab textarea { min-height: 3.6rem; resize: vertical; font: inherit; padding: .5rem .6rem; }
+  .ft-esq { margin: .6rem 0; padding: .7rem .9rem; border: 1px dashed var(--linha2); border-radius: .6rem; font-size: .9rem; }
+  .ft-esq ol { margin: .3rem 0 0; padding-left: 1.2rem; } .ft-esq li.n2 { margin-left: 1.1rem; } .ft-esq li.n3 { margin-left: 2.2rem; }
+  @media (prefers-reduced-motion: reduce) { .tour-furo, .tour-balao { transition: none; animation: none; } #btnFav.pulo svg, .dlg-soltar[open] .in-atalho, .busca-lista { animation: none; } }
   /* voltar */
   #btnVoltar { position: fixed; top: .9rem; left: calc(14rem + 1.1rem); z-index: 40; background: var(--fundo); border-color: var(--linha2); }
   #btnVoltar:hover svg { transform: translateX(-2px); }
@@ -978,8 +1034,16 @@
     <div class="topo-aside">
       <button class="marca marca-btn" id="marcaInicio" title="Página principal" tabindex="-1">Baixador</button>
     </div>
+    <div class="busca" role="search">
+      <label for="busca" class="sr">Procurar ferramenta</label>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15 15 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <input type="search" id="busca" placeholder="Procurar… (Ctrl+K)" autocomplete="off" spellcheck="false"
+             role="combobox" aria-expanded="false" aria-controls="buscaLista" aria-autocomplete="list">
+    </div>
+    <ul id="buscaLista" class="busca-lista" role="listbox" aria-label="Resultados" hidden></ul>
     <nav class="nav" role="tablist" aria-orientation="vertical" aria-label="Seções">
       <button class="item" role="tab" id="aba-inicio" aria-controls="p-inicio" aria-selected="true"><b>Início</b><small id="r-inicio">atalhos e recentes</small></button>
+      <div id="navFav" hidden><div class="grupo-nav" aria-hidden="true">Favoritas</div><div class="fav-lista" id="navFavLista"></div></div>
       <div class="grupo-nav" aria-hidden="true">Baixar da internet</div>
       <div class="item-dobra">
         <button class="item" role="tab" id="aba-links" aria-controls="p-links" aria-selected="false" tabindex="-1"><b>Vídeos e músicas</b><small id="r-links">vazio</small></button>
@@ -1021,6 +1085,7 @@
       <ul id="sbLista"></ul>
     </section>
     <button class="engrenagem" id="btnVoltar" hidden aria-label="Voltar" title="Voltar (Alt + ←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="engrenagem" id="btnFav" hidden aria-pressed="false" title="Favoritar esta ferramenta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button>
     <button class="engrenagem" id="btnConfig" aria-label="Configurações" title="Configurações: salvar em, histórico, tema, atualizar…" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M10.3 2.8h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9-2.6-.5v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8z"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
     <div class="cfg-topo" id="cfgTopo" hidden>
       <h2>Configurações</h2>
@@ -1041,6 +1106,13 @@
         <label class="interruptor"><input type="checkbox" id="cfgPerguntar" role="switch" checked><span class="trilho" aria-hidden="true"></span>Perguntar onde salvar a cada download (vídeos, músicas, fontes, ícones, fotos, texturas, blocos, sites…)</label>
       </div>
       <div class="cfg-lista">
+        <div class="cartao cfg-linha"><div><b>Cor de destaque</b><small>A cor dos botões principais e do que está selecionado.</small></div>
+          <div class="cores-app" id="coresApp" role="radiogroup" aria-label="Cor de destaque"></div></div>
+        <div class="cartao cfg-linha"><div><b>Avisar quando terminar</b><small>Com o app minimizado, mostra um aviso no canto da tela e faz o ícone piscar na barra de tarefas.</small></div>
+          <div class="linha"><label class="interruptor"><input type="checkbox" id="cfgAvisar" role="switch" checked><span class="trilho" aria-hidden="true"></span><span class="sr">Avisar</span></label>
+          <button class="btn" id="btnTestarAviso">Testar</button></div></div>
+        <div class="cartao cfg-linha"><div><b>Tour pelo app</b><small>Mostra de novo onde fica cada coisa.</small></div>
+          <button class="btn" id="btnTour">Ver o tour</button></div>
         <div class="cartao cfg-linha"><div><b>Tema</b><small>Escuro, claro ou alto contraste.</small></div>
           <button class="btn" id="btnTema"><span id="nomeTema">Escuro</span></button></div>
         <div class="cartao cfg-linha"><div><b>Tamanho do texto</b><small>Também dá com Ctrl + e Ctrl −.</small></div>
@@ -1064,7 +1136,9 @@
         <input type="text" id="inLink" placeholder="Cole aqui o link de um vídeo ou música (YouTube, Spotify…)" autocomplete="off">
         <button class="btn-principal" id="inBaixar" type="submit">Baixar</button>
       </form>
-      <div class="in-soltar" aria-hidden="true">ou arraste arquivos para cá: PDFs vão para o PDF, o resto para Converter</div>
+      <div class="in-soltar" aria-hidden="true">ou arraste arquivos para qualquer tela: o app pergunta o que fazer com eles</div>
+      <h3 class="rotulo-bloco in-rot" id="inFavRot" hidden>Favoritas</h3>
+      <div class="in-atalhos in-usadas" id="inFav" hidden></div>
       <h3 class="rotulo-bloco in-rot" id="inUsadasRot" hidden>Mais usadas por você</h3>
       <div class="in-atalhos in-usadas" id="inUsadas" hidden></div>
       <h3 class="rotulo-bloco in-rot">Atalhos</h3>
@@ -1325,6 +1399,7 @@
           <div class="ft-topo">
             <label for="ftTexto" id="ftRot">Seu texto</label>
             <span class="cresce"></span>
+            <button class="btn" id="ftAbrirArq" title="Abrir um .docx, .txt ou .pdf">Abrir arquivo</button>
             <button class="btn" id="ftColar">Colar</button>
             <button class="btn" id="ftCopiar">Copiar</button>
             <button class="btn" id="ftLimparTudo">Apagar</button>
@@ -2204,6 +2279,21 @@
 </dialog>
 
 <!-- Ajuda -->
+<dialog id="dlgSoltar" class="dlg-soltar" aria-labelledby="dsoT">
+  <div class="dlg-corpo">
+    <h2 id="dsoT">O que fazer com os arquivos?</h2>
+    <p class="sub" id="dsoArqs"></p>
+    <div class="in-atalhos" id="dsoOps"></div>
+    <div class="acoes" style="margin-top:1rem"><button class="btn" id="dsoCancelar">Cancelar</button></div>
+  </div>
+</dialog>
+<div id="tour" hidden>
+  <div class="tour-furo" id="tourFuro"></div>
+  <div class="tour-balao" id="tourBalao" role="dialog" aria-modal="true" aria-labelledby="tourT" aria-describedby="tourP">
+    <h3 id="tourT"></h3><p id="tourP"></p>
+    <div class="tour-pe"><span id="tourN"></span><span class="cresce"></span><button class="txt" id="tourPular">Pular</button><button class="btn-principal" id="tourProx">Próximo</button></div>
+  </div>
+</div>
 <dialog id="dlgAjuda" aria-labelledby="daT">
   <form method="dialog" class="dlg-corpo">
     <h2 id="daT">Como usar</h2>
@@ -2221,8 +2311,8 @@
     <h3>Fila e histórico</h3>
     <p>Cada vídeo ou música aparece na fila com a sua barra. Dá para baixar até 3 ao mesmo tempo, cancelar um item só, tentar de novo e, quando termina, <strong>Abrir pasta</strong> mostra o arquivo no Explorador. Enquanto baixa, dá para colar mais links e apertar <strong>Pôr na fila</strong>. Tudo o que você baixa fica em <strong>Configurações → Histórico</strong>.</p>
     <h3>Arrastar e soltar</h3>
-    <p>Arraste arquivos para dentro da janela: PDFs vão para PDF, outros arquivos para Converter (ou para a ferramenta aberta), e listas .txt/.csv para Links. Ao copiar um link do YouTube ou do Spotify, o app pergunta se quer pôr na lista. Quando um download termina com o app minimizado, aparece um aviso do Windows.</p>
-    <h3>Mais ferramentas</h3>
+    <p>Arraste arquivos para dentro da janela: se uma ferramenta estiver aberta, eles vão para ela; senão o app pergunta o que fazer (juntar, comprimir, tirar o fundo, converter, abrir no texto…). Listas .txt/.csv soltas em Links viram a lista de músicas. Ao copiar um link do YouTube ou do Spotify, o app pergunta se quer pôr na lista. Quando um download termina com o app minimizado, aparece um aviso do Windows.</p>
+    <h3>Ferramentas</h3>
     <p>Comprimir arquivos sem mudar o formato (vídeo, música, imagem, PDF, Word, Excel, PowerPoint), diminuir imagens em lote, aumentar imagens com IA, mudar o formato do vídeo (9:16, 16:9, 1:1, 4:5, seguindo o elemento principal) e criar QR Code. O original nunca é alterado.</p>
     <h3>Design (em teste)</h3>
     <p><strong>Fontes:</strong> todas as fontes grátis do Google Fonts e as do seu PC, com o seu texto de exemplo; instale com um clique (ou arraste .ttf/.otf para a janela). <strong>Texturas:</strong> madeira, pedra, tecido, metal e muito mais em até 8K, grátis e liberadas até para uso comercial; escolha a qualidade e, para 3D, ligue "Todos os mapas". <strong>Achar a fonte:</strong> cole um print (<kbd>Ctrl</kbd>+<kbd>V</kbd>), marque uma linha, digite o texto e veja as fontes mais parecidas. <strong>Cores:</strong> círculo cromático com harmonias, conta-gotas, cores tiradas de imagens e a nota de cada combinação (harmonia e contraste para leitura).</p>
@@ -2233,7 +2323,8 @@
     <div class="tabela-atalhos">
       <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span><span>Baixar / executar / converter</span>
       <span><kbd>Esc</kbd></span><span>Cancelar / fechar janela</span>
-      <span><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>9</kbd></span><span>Início, Baixar, Cortar um trecho, Vídeo para redes, Converter, PDF, Mais ferramentas, Mandar para o celular, Design</span>
+      <span><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>9</kbd></span><span>Início, Baixar, Cortar um trecho, Vídeo para redes, Converter, PDF, Mandar para o celular, Design</span>
+      <span><kbd>Ctrl</kbd>+<kbd>K</kbd></span><span>Procurar qualquer ferramenta</span>
       <span><kbd>Ctrl</kbd>+<kbd>,</kbd></span><span>Configurações (salvar em, histórico, tema)</span>
       <span><kbd>Alt</kbd>+<kbd>←</kbd></span><span>Voltar para a tela anterior</span>
       <span><kbd>↑</kbd> <kbd>↓</kbd></span><span>Andar pela barra lateral</span>
@@ -2650,7 +2741,11 @@ $("#histLimpar").onclick = async () => {
 };
 
 /* ---------- aviso do Windows quando a janela não está na frente ---------- */
-function avisarSeLonge(titulo, texto) { if (!document.hasFocus()) api().notificar(titulo, texto); }
+function avisarSeLonge(titulo, texto) {
+  if (document.hasFocus() && document.visibilityState === "visible") return;
+  try { if (localStorage.getItem("bx_avisar") === "0") return; } catch (e) {}
+  api().notificar(titulo, texto); api().piscar();
+}
 
 /* ---------- link copiado ---------- */
 const linksVistos = new Set();
@@ -2713,11 +2808,18 @@ window.addEventListener("drop", e => {
 });
 const TIPOS_FERR = { pdf: ["pdf"], imagem: ["imagem"], video: ["video"], visual: ["imagem", "video"], midia: ["video", "audio"], foto_midia: ["imagem", "video", "audio"],
                     comprimivel: ["video", "audio", "imagem", "pdf", "documento", "planilha", "apresentacao", "ebook"] };
-async function soltarArquivos(arqs) {
+async function soltarArquivos(arqs, direto = false) {
   esconderSoltar();
   if (!arqs.length) return;
   let aba = abaAtual();
   if (aba === "formato") aba = "ferr";
+  const soListas = arqs.every(a => /\.(txt|csv)$/i.test(a.caminho));
+  if (!direto && (["inicio", "geral", "hist"].includes(aba) || ((aba === "pdf" || aba === "ferr") && pdf.menu) || (BAIXAR.includes(aba) && !soListas)
+      || (aba === "ferr" && pdf.atual && pdf.atual.semArquivos && !pdf.atual.texto))) { perguntarSoltar(arqs); return; }
+  if (aba === "ferr" && pdf.atual && pdf.atual.texto && !pdf.menu) {
+    if (arqs.length === 1 && !/\.(ttf|otf|ttc)$/i.test(arqs[0].caminho)) { abrirTextoArquivo(arqs[0].caminho); return; }
+    perguntarSoltar(arqs); return;
+  }
   if (aba === "inicio") { irAba(arqs.every(a => a.tipo === "pdf") ? "pdf" : "conv", false); soltarArquivos(arqs); return; }
   if (aba === "pdf" || aba === "ferr") {
     if (pdf.menu) {          // no menu: abre a ferramenta que aceita esses arquivos (a última usada, se servir)
@@ -3028,6 +3130,8 @@ const FERRAMENTAS_EXTRA = [
     d: "Arruma texto copiado de PDF, site ou WhatsApp: junta linhas quebradas no meio da frase, tira espaços e linhas vazias a mais, palavras cortadas com hífen e mais." },
   { id: "f_t_comparar", nome: "Comparar textos", titulo: "Comparar dois textos", semArquivos: true, texto: "comparar",
     d: "Mostra o que mudou entre duas versões: o que saiu fica riscado em vermelho e o que entrou, em verde." },
+  { id: "f_t_trabalho", nome: "Trabalho ABNT pronto", titulo: "Formatar trabalho nas normas ABNT (Word)", semArquivos: true, texto: "trabalho",
+    d: "Cole o texto do trabalho e preencha os dados: o app monta o Word com capa, folha de rosto, resumo, sumário, títulos numerados, margens 3/2 cm, fonte 12, espaço 1,5, número de página no lugar certo, citações longas e referências em ordem alfabética." },
   { id: "f_t_abnt", nome: "Referência ABNT", titulo: "Gerar referência ABNT", semArquivos: true, texto: "abnt",
     d: "Preencha os dados do livro, site ou artigo e o app monta a referência no padrão ABNT (NBR 6023), pronta para copiar." },
   { id: "f_t_salvar", nome: "Salvar como Word/PDF", titulo: "Salvar o texto como Word, PDF ou TXT", semArquivos: true, texto: "salvar",
@@ -3151,7 +3255,7 @@ const GRUPOS_FERR = {
   ferr: [["Vídeo", ["f_formato_video", "f_legendar", "f_gif"]],
          ["Imagem", ["f_fundo", "f_aumentar", "f_imagens_menores"]],
          ["Revisar texto", ["f_t_corrigir", "f_t_parafrasear", "f_t_resumir", "f_t_contar", "f_t_caixa", "f_t_limpar", "f_t_comparar"]],
-         ["Trabalhos e documentos", ["f_t_abnt", "f_t_salvar", "f_transcrever"]],
+         ["Trabalhos e documentos", ["f_t_trabalho", "f_t_abnt", "f_t_salvar", "f_transcrever"]],
          ["Comprimir e QR Code", ["f_comprimir", "f_qrcode"]]],
 };
 /* na barra lateral, cada grupo de "ferramentas" fica junto do que é parecido */
@@ -3164,6 +3268,7 @@ const CURTA = { f_legendar: "A IA escreve a legenda sozinha; pode gravar no víd
   f_imagens_menores: "Reduz o tamanho (em pixels e em MB) de várias fotos.",
   f_aumentar: "Aumenta 2x ou 4x e deixa a imagem mais nítida (IA).", f_formato_video: "Vira 9:16, 16:9, 1:1 ou 4:5 seguindo o principal.",
   f_qrcode: "Cria um QR Code de link, texto ou Wi-Fi.",
+  f_t_trabalho: "Capa, sumário, margens e páginas nas normas.",
   f_t_resumir: "As frases principais, curto ou em tópicos.", f_t_parafrasear: "Reescreve com sinônimos; você escolhe as trocas.",
   f_t_contar: "Palavras, caracteres, tempo de leitura e repetições.", f_t_corrigir: "Ortografia, gramática e estilo, com sugestões.",
   f_t_caixa: "MAIÚSCULAS, minúsculas, Cada Palavra…", f_t_limpar: "Arruma texto copiado de PDF ou site.",
@@ -4277,7 +4382,7 @@ function infoAlvo(k) {
   return nomes[k] ? { n: nomes[k][0], d: nomes[k][1], i: nomes[k][2] } : null;
 }
 function inUsadas() {
-  const u = lerUso(), top = Object.entries(u).filter(([k]) => infoAlvo(k)).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const u = lerUso(), fav = lerFav(), top = Object.entries(u).filter(([k]) => infoAlvo(k) && !fav.includes(k)).sort((a, b) => b[1] - a[1]).slice(0, 6);
   $("#inUsadasRot").hidden = $("#inUsadas").hidden = !top.length;
   $("#inUsadas").innerHTML = top.map(([k, n]) => { const x = infoAlvo(k);
     return `<button class="in-atalho" data-alvo="${esc(k)}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[x.i] || IC.conv}</svg><b>${esc(x.n)}</b><span>${esc(x.d)}</span></button>`; }).join("");
@@ -4321,6 +4426,7 @@ function navRegistrar() {
   if (!nav.atual || JSON.stringify(nav.atual) !== k) contarUso(f);
   nav.atual = f;
   $("#btnVoltar").hidden = !nav.pilha.length;
+  favBotao(); favDesenhar();
 }
 function navVoltar() {
   const f = nav.pilha.pop(); if (!f) return;
@@ -6074,6 +6180,7 @@ function sbEvento(e) {
   } else if (e.fase === "pronto") {
     barra.hidden = true; li.dataset.arq = e.arquivo; li.querySelector(".linha").hidden = false;
     meta.textContent = "✓ Salvo em " + (e.pasta || "").split(/[\\/]/).slice(-2).join("\\");
+    avisarSeLonge("Download terminado", e.nome || "Arquivo salvo");
   } else if (e.fase === "erro") {
     barra.hidden = true; meta.textContent = e.erro || "Não deu certo.";
   }
@@ -6148,6 +6255,7 @@ function ftAbrir(modo) {
       <div class="campos-op ft-abnt" id="abCampos"></div>
       <div class="ft-ref" id="abRef" aria-live="polite"></div>
       <div class="acoes"><button class="btn-principal" id="abCopiar">Copiar referência</button><button class="btn" id="abPor">Pôr no fim do texto</button></div>`;
+  else if (modo === "trabalho") C.innerHTML = trabCtrl();
   else if (modo === "salvar") C.innerHTML = `<div class="linha"><label class="cresce">Nome do arquivo <input type="text" id="ftNome" placeholder="(usa a primeira linha do texto)"></label></div>
       <div class="acoes"><button class="btn-principal" data-fmt="docx">Salvar em Word</button><button class="btn" data-fmt="pdf">Salvar em PDF</button><button class="btn" data-fmt="txt">Salvar em .txt</button></div>`;
   ftLigar(modo);
@@ -6162,6 +6270,7 @@ function ftLigar(modo) {
   if (modo === "comparar") $("#ftComparar").onclick = ftComparar;
   if (modo === "abnt") { $("#abTipo").onchange = abCampos; abCampos(); $("#abCopiar").onclick = () => { navigator.clipboard.writeText($("#abRef").innerText); $("#ftMsg").textContent = "✓ Referência copiada."; };
     $("#abPor").onclick = () => { const t = ftTexto().replace(/\s+$/, ""); ftPor((t ? t + "\n\n" : "") + $("#abRef").innerText); $("#ftMsg").textContent = "✓ Referência colocada no fim do texto."; }; }
+  if (modo === "trabalho") trabLigar();
   if (modo === "salvar") $("#ftCtrl").querySelectorAll("[data-fmt]").forEach(b => b.onclick = async () => {
     $("#ftMsg").textContent = "Salvando…";
     const r = await api().texto_salvar(ftTexto(), b.dataset.fmt, $("#ftNome").value.trim());
@@ -6358,10 +6467,308 @@ function abMontar() {
   else r = `${A}${esc(v("titulo") || "Título")}. In: ${esc(abAutor(v("org")) || "SOBRENOME, Nome")} (org.). ${b(v("livro") || "Livro")}. ${loc.replace(/\.$/, "")}${v("paginas") ? ". p. " + esc(v("paginas")) : ""}.`;
   $("#abRef").innerHTML = r;
 }
-$("#ftTexto").addEventListener("input", () => { ftGuardar(); ftStats(); if (ft.modo === "corrigir" && ft.achados.length && !ft.aviso) { ft.aviso = 1; } });
+$("#ftTexto").addEventListener("input", () => { ftGuardar(); ftStats(); if (ft.modo === "trabalho") { clearTimeout(ft.te); ft.te = setTimeout(trabEsquema, 600); } if (ft.modo === "corrigir" && ft.achados.length && !ft.aviso) { ft.aviso = 1; } });
 $("#ftColar").onclick = async () => { try { const t = await api().area_transferencia(); if (t) { ftPor(ftTexto() ? ftTexto() + "\n" + t : t); } } catch (e) {} };
 $("#ftCopiar").onclick = () => { navigator.clipboard.writeText(ftTexto()); $("#ftMsg").textContent = "✓ Texto copiado."; };
 $("#ftLimparTudo").onclick = () => { if (!ftTexto() || confirm("Apagar o texto?")) { ftPor(""); $("#ftSaida").innerHTML = ""; ft.achados = []; } };
+
+/* =================================================================== busca de ferramentas (Ctrl+K) */
+const semAcento = t => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const PAGINAS_BUSCA = [
+  ["links", "Baixar vídeos e músicas", "YouTube, Spotify, playlist, mp3, mp4, música, vídeo, link", "baixar"],
+  ["trecho", "Cortar um trecho", "parte do vídeo, recortar, início e fim, pedaço", "tesoura"],
+  ["formato", "Vídeo para redes", "reels, tiktok, shorts, 9:16, vertical, instagram", "redes"],
+  ["conv", "Converter arquivos", "jpg png webp heic mp3 mp4 pdf word docx excel transformar formato", "conv"],
+  ["celular", "Mandar para o celular", "wi-fi, enviar, telefone, transferir, qr", "celular"],
+  ["inicio", "Início", "página principal, atalhos, recentes", "baixar"],
+  ["hist", "Histórico", "o que baixei, downloads anteriores", "baixar"],
+  ["geral", "Configurações", "pasta, salvar em, tema, escuro, claro, cor, tamanho do texto, avisos, spotify, tour", "conv"],
+];
+function indiceBusca() {
+  const L = [];
+  for (const [a, n, k, i] of PAGINAS_BUSCA) L.push({ alvo: a, n, d: k.split(",").slice(0, 3).join(","), k, i });
+  for (const f of [...FERRAMENTAS_PDF, ...FERRAMENTAS_EXTRA]) {
+    const x = infoAlvo("f:" + f.id) || { i: "conv" };
+    const pdfTool = FERRAMENTAS_PDF.some(y => y.id === f.id);
+    L.push({ alvo: "f:" + f.id, n: pdfTool && !/pdf/i.test(f.nome) ? f.nome + " (PDF)" : f.nome, d: CURTA[f.id] || "", k: (f.titulo || "") + " " + (f.d || "") + (pdfTool ? " pdf" : ""), i: x.i });
+  }
+  document.querySelectorAll("[id^=dzb-]").forEach(b => L.push({ alvo: "d:" + b.dataset.dz, n: b.textContent.trim(), d: "Design", k: "design " + (b.dataset.div || ""), i: "icones" }));
+  return L.map(x => ({ ...x, _n: semAcento(x.n), _k: semAcento(x.n + " " + x.d + " " + x.k) }));
+}
+const bq = { lista: [], sel: 0, idx: null };
+function buscar(q) {
+  if (!bq.idx) bq.idx = indiceBusca();
+  const termos = semAcento(q).split(/\s+/).filter(Boolean);
+  if (!termos.length) return [];
+  const uso = lerUso();
+  return bq.idx.map(x => {
+    if (!termos.every(t => x._k.includes(t))) return null;
+    let sc = 0;
+    for (const t of termos) sc += x._n.startsWith(t) ? 6 : new RegExp("\\b" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).test(x._n) ? 4 : x._n.includes(t) ? 3 : 1;
+    return { ...x, sc: sc + Math.min(3, (uso[x.alvo] || 0) / 3) };
+  }).filter(Boolean).sort((a, b) => b.sc - a.sc).slice(0, 9);
+}
+function buscaDesenhar() {
+  const ul = $("#buscaLista"), inp = $("#busca"), q = inp.value.trim();
+  if (!q) { buscaFechar(); return; }
+  bq.lista = buscar(q); bq.sel = 0;
+  const marcar = n => { let h = esc(n); for (const t of semAcento(q).split(/\s+/).filter(Boolean)) { const i = semAcento(n).indexOf(t); if (i >= 0) { h = esc(n.slice(0, i)) + "<mark>" + esc(n.slice(i, i + t.length)) + "</mark>" + esc(n.slice(i + t.length)); break; } } return h; };
+  ul.innerHTML = bq.lista.length ? bq.lista.map((x, i) => `<li role="option" id="bq-${i}" aria-selected="${i === 0}" data-i="${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[x.i] || IC.conv}</svg><b>${marcar(x.n)}</b><span>${esc(x.d)}</span></li>`).join("")
+    : `<li class="vazio" role="option" aria-disabled="true">Nada encontrado para “${esc(q)}”.</li>`;
+  const r = inp.getBoundingClientRect();
+  ul.style.left = Math.max(8, Math.min(r.left, innerWidth - ul.offsetWidth - 8)) + "px"; ul.style.top = (r.bottom + 6) + "px";
+  ul.hidden = false; inp.setAttribute("aria-expanded", "true"); inp.setAttribute("aria-activedescendant", bq.lista.length ? "bq-0" : "");
+  ul.style.left = Math.max(8, Math.min(r.left, innerWidth - ul.offsetWidth - 8)) + "px";
+  ul.querySelectorAll("li[data-i]").forEach(li => { li.onmousedown = e => { e.preventDefault(); buscaIr(+li.dataset.i); }; });
+}
+function buscaFechar() { $("#buscaLista").hidden = true; $("#busca").setAttribute("aria-expanded", "false"); }
+function buscaIr(i) {
+  const x = bq.lista[i]; if (!x) return;
+  $("#busca").value = ""; buscaFechar(); $("#busca").blur();
+  if (x.alvo === "geral" || x.alvo === "hist") { estado.abaAntesCfg = abaAtual(); irAba(x.alvo); } else irAtalho(x.alvo);
+}
+$("#busca").addEventListener("input", buscaDesenhar);
+$("#busca").addEventListener("focus", () => { if ($("#busca").value.trim()) buscaDesenhar(); });
+$("#busca").addEventListener("blur", () => setTimeout(buscaFechar, 120));
+$("#busca").addEventListener("keydown", e => {
+  if (e.key === "Escape") { if ($("#busca").value) { $("#busca").value = ""; buscaFechar(); } else $("#busca").blur(); e.preventDefault(); e.stopPropagation(); return; }
+  if (!bq.lista.length || $("#buscaLista").hidden) { if (e.key === "Enter") e.preventDefault(); return; }
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault(); bq.sel = (bq.sel + (e.key === "ArrowDown" ? 1 : bq.lista.length - 1)) % bq.lista.length;
+    $("#buscaLista").querySelectorAll("li[data-i]").forEach((li, i) => li.setAttribute("aria-selected", i === bq.sel));
+    $("#busca").setAttribute("aria-activedescendant", "bq-" + bq.sel); $("#bq-" + bq.sel).scrollIntoView({ block: "nearest" });
+  } else if (e.key === "Enter") { e.preventDefault(); buscaIr(bq.sel); }
+});
+window.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) { e.preventDefault(); e.stopPropagation(); $("#busca").focus(); $("#busca").select(); }
+}, true);
+window.addEventListener("resize", () => { if (!$("#buscaLista").hidden) buscaDesenhar(); });
+
+/* =================================================================== favoritas */
+function chaveNav(f) {
+  f = f || navFoto();
+  const k = f.ferr ? "f:" + f.ferr : f.dz ? "d:" + f.dz : f.aba;
+  return !k || ["inicio", "geral", "hist", "pdf", "ferr", "design"].includes(k) ? null : k;
+}
+function lerFav() { try { return JSON.parse(localStorage.getItem("bx_fav") || "[]"); } catch (e) { return []; } }
+function salvarFav(l) { try { localStorage.setItem("bx_fav", JSON.stringify(l)); } catch (e) {} favDesenhar(); }
+function favBotao() {
+  const k = chaveNav(), b = $("#btnFav");
+  b.hidden = !k || !infoAlvo(k);
+  if (b.hidden) return;
+  const on = lerFav().includes(k), n = infoAlvo(k).n;
+  b.setAttribute("aria-pressed", on); b.title = on ? `Tirar “${n}” das favoritas` : `Favoritar “${n}”`; b.setAttribute("aria-label", b.title);
+}
+$("#btnFav").onclick = () => {
+  const k = chaveNav(); if (!k) return;
+  const l = lerFav(), i = l.indexOf(k);
+  if (i >= 0) l.splice(i, 1); else l.push(k);
+  salvarFav(l); favBotao(); animar($("#btnFav"), "pulo", 600);
+};
+function favDesenhar() {
+  const l = lerFav().filter(infoAlvo);
+  $("#navFav").hidden = !l.length;
+  $("#navFavLista").innerHTML = l.map(k => `<button class="sub-item" data-fav="${esc(k)}" title="${esc(infoAlvo(k).d)}">${esc(infoAlvo(k).n)}</button>`).join("");
+  $("#navFavLista").querySelectorAll("[data-fav]").forEach(b => b.onclick = () => irAtalho(b.dataset.fav));
+  const atual = chaveNav();
+  $("#navFavLista").querySelectorAll("[data-fav]").forEach(b => b.toggleAttribute("aria-current", b.dataset.fav === atual));
+  $("#inFavRot").hidden = $("#inFav").hidden = !l.length;
+  $("#inFav").innerHTML = l.map(k => { const x = infoAlvo(k);
+    return `<button class="in-atalho" data-alvo="${esc(k)}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[x.i] || IC.conv}</svg><b>${esc(x.n)}</b><span>${esc(x.d)}</span></button>`; }).join("");
+  $("#inFav").querySelectorAll("[data-alvo]").forEach(b => b.onclick = () => irAtalho(b.dataset.alvo));
+}
+
+/* =================================================================== arrastar: perguntar o que fazer */
+const ORDEM_SOLTAR = ["juntar", "comprimir", "assinar", "dividir", "reorganizar", "proteger", "pdf_texto", "f_fundo", "f_aumentar", "f_imagens_menores",
+  "f_formato_video", "f_legendar", "f_gif", "f_transcrever", "f_comprimir"];
+function opcoesSoltar(arqs) {
+  const ops = [], add = (alvo, n, d, i) => { if (!ops.some(o => o.alvo === alvo)) ops.push({ alvo, n, d, i }); };
+  const ext = a => (a.caminho.match(/\.([^.\\/]+)$/) || [, ""])[1].toLowerCase();
+  if (arqs.every(a => ["ttf", "otf", "ttc"].includes(ext(a)))) add("fonte", "Instalar fonte", "fica disponível em todos os programas", "fontes");
+  if (arqs.every(a => ["txt", "csv"].includes(ext(a)))) add("lista", "Usar como lista de músicas", "baixar cada linha (Artista - Música)", "baixar");
+  if (arqs.length === 1 && ["docx", "txt", "md", "pdf", "odt", "rtf", "doc", "html", "htm"].includes(ext(arqs[0])))
+    add("texto", "Abrir nas ferramentas de texto", "corrigir, resumir, parafrasear, ABNT…", "texto");
+  const todas = [...FERRAMENTAS_PDF, ...FERRAMENTAS_EXTRA].filter(f => !f.semArquivos)
+    .filter(f => arqs.every(a => (TIPOS_FERR[f.arquivo || "pdf"] || []).includes(a.tipo)))
+    .filter(f => !(f.id === "juntar" && arqs.length < 2));
+  todas.sort((a, b) => ((ORDEM_SOLTAR.indexOf(a.id) + 1) || 99) - ((ORDEM_SOLTAR.indexOf(b.id) + 1) || 99));
+  for (const f of todas.slice(0, 8)) { const x = infoAlvo("f:" + f.id) || {}; add("f:" + f.id, f.nome, CURTA[f.id] || "", x.i || "conv"); }
+  add("conv", "Converter", "para outro formato", "conv");
+  add("celular", "Mandar para o celular", "pelo Wi-Fi de casa", "celular");
+  return ops;
+}
+function perguntarSoltar(arqs) {
+  const ops = opcoesSoltar(arqs), dlg = $("#dlgSoltar");
+  const nomes = arqs.slice(0, 3).map(a => a.nome || a.caminho.split(/[\\/]/).pop());
+  $("#dsoT").textContent = arqs.length === 1 ? "O que fazer com este arquivo?" : `O que fazer com estes ${arqs.length} arquivos?`;
+  $("#dsoArqs").textContent = nomes.join(", ") + (arqs.length > 3 ? ` e mais ${arqs.length - 3}` : "");
+  $("#dsoOps").innerHTML = ops.map((o, j) => `<button class="in-atalho" data-i="${j}" style="--j:${j}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[o.i] || IC.conv}</svg><b>${esc(o.n)}</b><span>${esc(o.d)}</span></button>`).join("");
+  $("#dsoOps").querySelectorAll("[data-i]").forEach(b => b.onclick = () => { dlg.close(); usarSoltar(ops[+b.dataset.i].alvo, arqs); });
+  $("#dsoCancelar").onclick = () => dlg.close();
+  dlg.showModal(); const p = dlg.querySelector("[data-i]"); if (p) p.focus();
+}
+async function usarSoltar(alvo, arqs) {
+  if (alvo === "fonte") { instalarArquivosFonte(arqs.map(a => a.caminho)); return; }
+  if (alvo === "lista") { irAba("links", false); soltarArquivos(arqs, true); return; }
+  if (alvo === "texto") { abrirTextoArquivo(arqs[0].caminho); return; }
+  if (alvo === "conv") { irAba("conv", false); convAdicionar(arqs); return; }
+  if (alvo === "celular") { irAba("celular", false); celMandar(arqs.map(a => a.caminho)); return; }
+  irAtalho(alvo); soltarArquivos(arqs, true);
+}
+async function abrirTextoArquivo(caminho) {
+  const r = await api().texto_ler(caminho);
+  if (!ft.modo || !(FERR["f_t_" + ft.modo] || ft.modo === "abnt" || ft.modo === "trabalho")) irAtalho("f:f_t_corrigir");
+  else if (abaAtual() !== "ferr" || pdf.menu) irAtalho("f:f_t_" + ft.modo);
+  if (r.erro) { $("#ftMsg").textContent = "! " + r.erro; return; }
+  ft.antes = ftTexto(); ftPor(r.texto);
+  $("#ftMsg").innerHTML = `✓ Abri “${esc(r.nome)}”. <button class="mini" id="ftVolta">Desfazer</button>`;
+  $("#ftVolta").onclick = () => { ftPor(ft.antes); $("#ftMsg").textContent = "Desfeito."; };
+}
+$("#ftAbrirArq").onclick = async () => {
+  const r = await api().texto_abrir(); if (!r) return;
+  if (r.erro) { $("#ftMsg").textContent = "! " + r.erro; return; }
+  ft.antes = ftTexto(); ftPor(r.texto);
+  $("#ftMsg").innerHTML = `✓ Abri “${esc(r.nome)}”. <button class="mini" id="ftVolta">Desfazer</button>`;
+  $("#ftVolta").onclick = () => { ftPor(ft.antes); $("#ftMsg").textContent = "Desfeito."; };
+};
+
+/* =================================================================== cor de destaque */
+const CORES_APP = [["padrao", "Padrão", "var(--texto)"], ["azul", "Azul", "#2f6fe0"], ["verde", "Verde", "#1d8a4c"], ["roxo", "Roxo", "#7a4fd6"], ["laranja", "Laranja", "#c2560c"], ["rosa", "Rosa", "#c8336f"]];
+function aplicarCor(c) {
+  document.documentElement.dataset.cor = c;
+  try { localStorage.setItem("bx_cor", c); } catch (e) {}
+  $("#coresApp").querySelectorAll("button").forEach(b => { b.setAttribute("aria-checked", b.dataset.cor === c); b.tabIndex = b.dataset.cor === c ? 0 : -1; });
+}
+$("#coresApp").innerHTML = CORES_APP.map(([v, n, c]) => `<button role="radio" data-cor="${v}" style="--c:${c}" title="${n}" aria-label="${n}"></button>`).join("");
+$("#coresApp").querySelectorAll("button").forEach(b => b.onclick = () => aplicarCor(b.dataset.cor));
+$("#coresApp").addEventListener("keydown", e => {
+  if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].includes(e.key)) return;
+  e.preventDefault(); const bs = [...$("#coresApp").querySelectorAll("button")], i = bs.findIndex(b => b.getAttribute("aria-checked") === "true");
+  const n = bs[(i + (e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : bs.length - 1)) % bs.length]; aplicarCor(n.dataset.cor); n.focus();
+});
+aplicarCor((() => { try { return localStorage.getItem("bx_cor") || "padrao"; } catch (e) { return "padrao"; } })());
+
+/* =================================================================== avisos */
+$("#cfgAvisar").checked = (() => { try { return localStorage.getItem("bx_avisar") !== "0"; } catch (e) { return true; } })();
+$("#cfgAvisar").onchange = () => { try { localStorage.setItem("bx_avisar", $("#cfgAvisar").checked ? "1" : "0"); } catch (e) {} };
+$("#btnTestarAviso").onclick = async () => {
+  const ok = await api().notificar("Baixador", "Assim aparece o aviso quando algo termina com o app minimizado.");
+  $("#btnTestarAviso").textContent = ok ? "Enviado ✓" : "Só no Windows";
+  setTimeout(() => $("#btnTestarAviso").textContent = "Testar", 2500);
+};
+
+/* =================================================================== tour */
+const TOUR = [
+  ["#busca", "Procure qualquer coisa", "Digite o que quer fazer (“tirar fundo”, “juntar pdf”, “mp3”) e aperte Enter. Atalho: Ctrl+K."],
+  ["#navFg-arq", "Ferramentas juntas por tipo", "Arquivos, Vídeo e imagem e Texto ficam na barra lateral. A setinha mostra todas as ferramentas do grupo."],
+  ["#inAtalhos", "Atalhos e favoritas", "Abra uma ferramenta e clique na estrela ☆ lá no alto: ela aparece aqui no Início e no topo da barra lateral."],
+  ["main", "Arraste arquivos para qualquer tela", "Solte fotos, vídeos, PDFs ou textos em qualquer lugar: o app pergunta o que você quer fazer com eles."],
+  ["#btnConfig", "Do seu jeito", "Na engrenagem você escolhe a cor do app, o tema e liga os avisos de quando algo termina."],
+];
+const tourEst = { i: 0 };
+function tourMostrar() {
+  const [sel, t, p] = TOUR[tourEst.i], el = document.querySelector(sel);
+  if (!el || !el.getClientRects().length) { tourEst.i++; if (tourEst.i < TOUR.length) tourMostrar(); else tourFim(); return; }
+  el.scrollIntoView({ block: "nearest" });
+  const r = el.getBoundingClientRect(), m = 6, furo = $("#tourFuro"), bal = $("#tourBalao");
+  const H = Math.min(r.height, innerHeight - 40);
+  Object.assign(furo.style, { left: r.left - m + "px", top: r.top - m + "px", width: r.width + 2 * m + "px", height: H + 2 * m + "px" });
+  $("#tourT").textContent = t; $("#tourP").textContent = p; $("#tourN").textContent = `${tourEst.i + 1} de ${TOUR.length}`;
+  $("#tourProx").textContent = tourEst.i === TOUR.length - 1 ? "Entendi" : "Próximo";
+  const bw = bal.offsetWidth || 340, bh = bal.offsetHeight || 170;
+  let x = r.right + 16, y = r.top;
+  if (x + bw > innerWidth - 10) { x = Math.max(10, Math.min(r.left, innerWidth - bw - 10)); y = r.top + H + 16; if (y + bh > innerHeight - 10) y = Math.max(10, r.top - bh - 16); }
+  if (sel === "main") { x = Math.max(10, r.left + r.width / 2 - bw / 2); y = Math.max(10, innerHeight / 2 - bh / 2); }
+  bal.style.left = x + "px"; bal.style.top = Math.max(10, Math.min(y, innerHeight - bh - 10)) + "px";
+  $("#tourProx").focus();
+}
+function tourComecar() { if (abaAtual() !== "inicio") irAba("inicio", false); tourEst.i = 0; $("#tour").hidden = false; setTimeout(tourMostrar, 60); }
+function tourFim() { $("#tour").hidden = true; try { localStorage.setItem("bx_tour", "v35"); } catch (e) {} }
+$("#tourProx").onclick = () => { tourEst.i++; if (tourEst.i >= TOUR.length) tourFim(); else tourMostrar(); };
+$("#tourPular").onclick = tourFim;
+$("#tour").addEventListener("keydown", e => {
+  if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); tourFim(); }
+  if (e.key === "Tab") { e.preventDefault(); (document.activeElement === $("#tourProx") ? $("#tourPular") : $("#tourProx")).focus(); }
+});
+window.addEventListener("resize", () => { if (!$("#tour").hidden) tourMostrar(); });
+$("#btnTour").onclick = () => tourComecar();
+
+/* =================================================================== trabalho ABNT (formulário) */
+const TRAB_NATUREZA = {
+  escola: d => `Trabalho apresentado à disciplina de ${d.disciplina || "[disciplina]"}${d.curso ? ", " + d.curso : ""}, da ${d.instituicao || "[escola]"}, como requisito parcial para obtenção de nota.`,
+  tcc: d => `Trabalho de Conclusão de Curso apresentado ao curso de ${d.curso || "[curso]"} da ${d.instituicao || "[instituição]"}, como requisito parcial para obtenção do título de ${d.grau || "[bacharel / licenciado / tecnólogo]"}.`,
+  relatorio: d => `Relatório apresentado à disciplina de ${d.disciplina || "[disciplina]"}${d.curso ? ", do curso de " + d.curso : ""}, da ${d.instituicao || "[instituição]"}.`,
+};
+function trabLer() { try { return JSON.parse(localStorage.getItem("bx_trab") || "{}"); } catch (e) { return {}; } }
+function trabCtrl() {
+  const d = { tipo: "escola", fonte: "Times New Roman", ano: String(new Date().getFullYear()), capa: true, rosto: true, sumario: true, numerar: true, pdf: true, ...trabLer() };
+  const campo = (k, rot, extra = "") => `<label${extra}>${rot}<input type="text" data-tb="${k}" value="${esc(d[k] || "")}"></label>`;
+  const chave = (k, rot) => `<label class="interruptor"><input type="checkbox" data-tb="${k}" role="switch" ${d[k] ? "checked" : ""}><span class="trilho" aria-hidden="true"></span>${rot}</label>`;
+  return `<div class="ft-trab">
+    <label>Tipo<select data-tb="tipo"><option value="escola">Trabalho escolar</option><option value="tcc">TCC / faculdade</option><option value="relatorio">Relatório</option></select></label>
+    ${campo("instituicao", "Escola ou faculdade")}${campo("curso", "Curso ou série")}${campo("disciplina", "Disciplina")}
+    <label>Autor(es) — um por linha<textarea data-tb="autores">${esc(d.autores || "")}</textarea></label>
+    ${campo("titulo", "Título do trabalho")}${campo("subtitulo", "Subtítulo (se tiver)")}
+    ${campo("orientador", "Professor(a) ou orientador(a)")}${campo("grau", "Título obtido (TCC)", ' data-so="tcc"')}
+    ${campo("cidade", "Cidade")}${campo("ano", "Ano")}
+    <label>Fonte<select data-tb="fonte"><option>Times New Roman</option><option>Arial</option></select></label>
+    <label class="largo">Texto da folha de rosto (natureza do trabalho)<textarea data-tb="natureza" placeholder="É preenchido sozinho com os campos acima; pode mudar."></textarea></label>
+    <div class="largo linha" style="flex-wrap:wrap;gap:.5rem 1.2rem">${chave("capa", "Capa")}${chave("rosto", "Folha de rosto")}${chave("sumario", "Sumário")}${chave("numerar", "Numerar os títulos (1, 1.1…)")}${chave("pdf", "Fazer o PDF também (precisa do Word)")}</div>
+  </div>
+  <details class="ft-esq"><summary>Como escrever o texto para o app entender</summary>
+    <ul><li><b>Títulos</b>: cada um numa linha só. Pode escrever <i>1 Introdução</i>, <i>2.1 Métodos</i>, <i># Introdução</i> / <i>## Subtítulo</i>, ou em MAIÚSCULAS. “Introdução”, “Conclusão”, “Referências” sozinhos também valem.</li>
+    <li><b>Resumo</b>: comece com uma linha RESUMO; termine com “Palavras-chave: …”.</li>
+    <li><b>Citação longa</b> (mais de 3 linhas): comece o parágrafo com <b>&gt;</b>. Fica com recuo de 4 cm e letra menor.</li>
+    <li><b>Referências</b>: depois de uma linha REFERÊNCIAS, uma por linha. Ficam em ordem alfabética; <b>**título**</b> vira negrito. A ferramenta “Referência ABNT” monta cada uma.</li></ul></details>
+  <div class="ft-esq" id="tbEsq" aria-live="polite"></div>
+  <div class="acoes"><button class="btn-principal" id="tbCriar">Criar o trabalho (Word)</button></div>`;
+}
+function trabDados() {
+  const d = trabLer();
+  $("#ftCtrl").querySelectorAll("[data-tb]").forEach(i => d[i.dataset.tb] = i.type === "checkbox" ? i.checked : i.value);
+  return d;
+}
+function trabLigar() {
+  const C = $("#ftCtrl"), d0 = trabLer();
+  C.querySelector('[data-tb="tipo"]').value = d0.tipo || "escola";
+  C.querySelector('[data-tb="fonte"]').value = d0.fonte || "Times New Roman";
+  const nat = C.querySelector('[data-tb="natureza"]');
+  let natManual = !!d0.naturezaManual; nat.value = d0.natureza || "";
+  const atualizar = () => {
+    const d = trabDados();
+    C.querySelectorAll("[data-so]").forEach(l => l.hidden = l.dataset.so !== d.tipo);
+    if (!natManual) nat.value = TRAB_NATUREZA[d.tipo](d);
+    const o = C.querySelector('[data-tb="orientador"]').value.trim();
+    d.natureza = nat.value; d.naturezaManual = natManual;
+    d.orientadorLinha = o ? (d.tipo === "tcc" ? "Orientador(a): " : "Professor(a): ") + o.replace(/^(prof(\.|essor|essora)?|orientador(a)?)\s*:?\s*/i, "") : "";
+    try { localStorage.setItem("bx_trab", JSON.stringify(d)); } catch (e) {}
+    return d;
+  };
+  C.querySelectorAll("[data-tb]").forEach(i => i.addEventListener(i.type === "checkbox" || i.tagName === "SELECT" ? "change" : "input", () => {
+    if (i === nat) natManual = nat.value.trim() !== "" ; atualizar(); }));
+  atualizar(); trabEsquema();
+  $("#tbCriar").onclick = async () => {
+    const d = atualizar();
+    if (!ftTexto().trim()) { $("#ftMsg").textContent = "Cole ou escreva o texto do trabalho na caixa de cima primeiro."; return; }
+    $("#tbCriar").disabled = true; $("#ftMsg").textContent = "Criando o trabalho…"; $("#ftResultados").innerHTML = "";
+    const r = await api().texto_trabalho(ftTexto(), { ...d, orientador: d.orientadorLinha, natureza: d.natureza });
+    $("#tbCriar").disabled = false;
+    if (r.erro) { $("#ftMsg").textContent = r.cancelado ? "" : "! " + r.erro; return; }
+    $("#ftMsg").textContent = "✓ Trabalho criado." + (r.aviso ? " " + r.aviso : "");
+    listaResultados($("#ftResultados"), r.arquivos);
+  };
+}
+async function trabEsquema() {
+  if (ft.modo !== "trabalho" || !$("#tbEsq")) return;
+  const t = ftTexto();
+  if (!t.trim()) { $("#tbEsq").innerHTML = "Os títulos que o app encontrar no seu texto aparecem aqui."; return; }
+  const tit = await api().texto_estrutura(t);
+  $("#tbEsq").innerHTML = tit.length ? `<b>Títulos encontrados (viram o sumário):</b><ol>${tit.map(x => `<li class="n${x.nivel}">${esc(x.texto)}</li>`).join("")}</ol>`
+    : "Nenhum título encontrado ainda. Coloque cada título numa linha só (ex.: <i>1 Introdução</i>).";
+}
+
+favDesenhar();
+setTimeout(() => { let v = ""; try { v = localStorage.getItem("bx_tour"); } catch (e) {} if (v !== "v35" && abaAtual() === "inicio") tourComecar(); }, 1600);
 </script>
 </body>
 </html>

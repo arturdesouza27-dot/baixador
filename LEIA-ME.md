@@ -12,6 +12,18 @@ as **Mais usadas por você** (as ferramentas que você mais abre aparecem no top
 se o celular está conectado. Arrastar arquivos para o Início manda PDFs para o PDF e o resto para
 Converter. Clicar em **Baixador**, no alto da barra lateral, volta para o Início.
 
+**Procurar (Ctrl+K):** a caixa no alto da barra lateral acha qualquer ferramenta: digite "tirar
+fundo", "juntar pdf", "mp3", "abnt"… e aperte Enter.
+
+**Favoritas:** com uma ferramenta aberta, clique na **estrela ☆** no canto de cima à direita. As
+favoritas aparecem no topo da barra lateral e no Início.
+
+**Arrastar arquivos:** solte arquivos em qualquer tela. Se uma ferramenta estiver aberta, eles vão
+para ela; senão o app pergunta o que fazer (tirar o fundo, juntar, comprimir, converter, abrir nas
+ferramentas de texto, mandar para o celular…).
+
+**Tour:** na primeira vez aparece um tour rápido; para ver de novo: Configurações → Geral → **Ver o tour**.
+
 A setinha **Voltar**, no canto de cima à esquerda (ou **Alt + ←**, ou o botão "voltar" do mouse),
 volta para a tela anterior, como num navegador.
 
@@ -34,7 +46,9 @@ A barra lateral junta o que é parecido:
 - **Design:** a setinha mostra **Design gráfico**, **Ambientes e SketchUp** e **CAD (DWG/DXF)**.
 
 A **engrenagem**, no canto de cima à direita (ou Ctrl + vírgula), abre as **Configurações**:
-**Geral** (**Salvar em**, a pasta dos downloads, tema, tamanho do texto, Spotify,
+**Geral** (**Salvar em**, a pasta dos downloads, **cor de destaque** (padrão, azul, verde, roxo,
+laranja ou rosa), **avisar quando terminar** (aviso no canto da tela e ícone piscando na barra de
+tarefas quando algo termina com o app minimizado, com botão **Testar**), tema, tamanho do texto, Spotify,
 botão direito do Windows e ajuda) e **Histórico**. **Atualizar** fica embaixo da barra lateral; uma bolinha
 vermelha avisa que tem versão nova.
 
@@ -222,6 +236,18 @@ O texto fica guardado mesmo se você trocar de ferramenta ou fechar o app.
 - **Limpar texto copiado:** junta linhas quebradas (texto de PDF), palavras cortadas com hífen,
   espaços e linhas vazias sobrando; tem **Desfazer**.
 - **Comparar dois textos:** mostra palavra por palavra o que saiu (vermelho) e o que entrou (verde).
+- **Trabalho ABNT pronto:** cole o texto do trabalho, preencha escola, curso, disciplina, autores,
+  título, professor, cidade e ano, e o app monta o **Word** com **capa**, **folha de rosto** (com o
+  texto da natureza do trabalho já escrito), **resumo**, **sumário**, títulos numerados (1, 1.1,
+  1.1.1), margens 3/2 cm, Times ou Arial 12, espaço 1,5, recuo de parágrafo, **número de página** no
+  canto de cima à direita (contando desde a folha de rosto e aparecendo a partir da Introdução),
+  **citações longas** (comece o parágrafo com `>`) e **referências** em ordem alfabética
+  (`**título**` vira negrito). Títulos: cada um numa linha (`1 Introdução`, `# Introdução`, em
+  MAIÚSCULAS, ou só "Introdução"/"Conclusão"/"Referências"); o app mostra os títulos que encontrou.
+  Com o Word no computador, ele já preenche as páginas do sumário e faz o **PDF** também; sem o Word,
+  ao abrir o arquivo clique em "Sim" para atualizar o sumário.
+- **Abrir arquivo** (nas ferramentas de texto): carrega um .docx, .txt, .pdf, .odt ou .rtf na caixa
+  de texto (ou arraste o arquivo para a tela).
 - **Referência ABNT:** monta a referência (NBR 6023) de livro, capítulo, artigo ou site.
 - **Salvar como Word/PDF:** Word, PDF (margens ABNT, fonte 12, espaço 1,5) ou .txt.
 - **Transcrever áudio para texto:** áudio ou vídeo (ou link) vira um Word/.txt com parágrafos,
