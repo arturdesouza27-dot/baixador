@@ -6,6 +6,17 @@ nenhum programa pesado. Tudo num app só, com as seções numa barra lateral.
 
 ## O que ele faz
 
+O app abre no **Início**: cole um link e clique em **Baixar**, escolha um dos **atalhos** (cada
+ferramenta em um clique), veja os **baixados recentemente** (com Abrir, Abrir pasta e No celular) e
+se o celular está conectado. Arrastar arquivos para o Início manda PDFs para o PDF e o resto para
+Converter. Clicar em **Baixador**, no alto da barra lateral, volta para o Início.
+
+A setinha **Voltar**, no canto de cima à esquerda (ou **Alt + ←**, ou o botão "voltar" do mouse),
+volta para a tela anterior, como num navegador.
+
+A janela pode ficar pequena: os botões descem para baixo do nome em vez de sumir, e abaixo de uns
+560 pixels de largura a barra lateral vai para o alto.
+
 A barra lateral tem três grupos:
 
 - **Baixar da internet:** **Vídeos e músicas**. A setinha ao lado abre **Cortar um trecho** e
@@ -177,17 +188,25 @@ sem conta e sem internet.
 3. Toque no link e **deixe a página aberta** (dá para pôr na tela inicial). Ela fica com a bolinha
    verde "Conectado ao PC".
 
+Sem câmera? No navegador do celular, digite o endereço curto que aparece no PC (só os números, por
+exemplo `192.168.0.10`) e depois o **código de 4 números**. Se o PC estiver em mais de uma rede
+(cabo + Wi-Fi, VPN…), escolha em **Endereço do PC na rede** o que o celular enxerga.
+
 Depois disso, tudo o que você mandar (botão **Escolher arquivos**, arrastar para a janela, ou o
 botão **No celular** que aparece ao lado de cada arquivo pronto) chega na página e é **baixado
 sozinho**. Ligando **Mandar sozinho tudo o que eu baixar ou criar**, cada vídeo, música, PDF,
 conversão, legenda ou foto sem fundo vai direto para o celular, sem clicar em nada (com essa opção
 ligada, a conexão já abre junto com o app). Na página do celular, **Escolher fotos ou arquivos**
-manda para o PC, na pasta Downloads\Do celular.
+manda para o PC, na pasta Downloads\Do celular. Uma **barra de progresso** mostra cada envio, no PC e
+no celular.
 
 - Na primeira vez, o **Firewall do Windows** pode perguntar: marque **Redes privadas** e clique em
   **Permitir**. Sem isso o celular não acha o PC.
-- O endereço tem um código secreto: só quem leu o QR entra. **Gerar código novo** tira o acesso dos
-  celulares que já tinham lido.
+- O endereço tem um código secreto: só quem leu o QR ou digitou o código entra. Depois de 8 códigos
+  errados, a entrada trava por 5 minutos. **Gerar código novo** tira o acesso dos celulares que já
+  tinham entrado.
+- O app usa a porta 80 (por isso o endereço não tem `:número`). Se ela estiver ocupada, usa outra,
+  que aparece no endereço. Quem salvou o endereço antigo (com `:48650`) precisa ler o QR de novo.
 - Alguns celulares (principalmente iPhone) perguntam antes de salvar cada arquivo; se não baixar
   sozinho, toque em **Salvar**.
 
@@ -347,7 +366,9 @@ administrador), cria os atalhos, liga o menu do botão direito e aparece em "Adi
 remover programas". Cada mudança no código gera um instalador novo sozinho (GitHub Actions).
 Depois de instalado, o app procura versões novas sozinho ao abrir: quando tiver, aparece
 **● Atualizar** no canto de baixo da barra lateral. Clique, depois em **Atualizar agora**: ele
-baixa, fecha, instala e abre de novo sozinho (configurações e histórico continuam).
+baixa (só a barra de progresso aparece), fecha, instala sem mostrar janelas e abre de novo sozinho
+(configurações e histórico continuam). A partir da versão 0.27 isso é invisível; na passagem da
+0.26 para a 0.27 a janela do instalador ainda pode aparecer uma vez.
 Como o instalador não tem assinatura digital paga, o Windows pode mostrar "O Windows protegeu o
 seu PC": clique em **Mais informações → Executar assim mesmo**.
 
@@ -376,7 +397,8 @@ O SmartScreen pode avisar "aplicativo não reconhecido". Clique em
 - Temas **Escuro**, **Claro** e **Alto contraste**, e texto ajustável (**A− / A+**).
 - Tudo funciona pelo teclado. O item em foco ganha uma borda destacada.
   - **Ctrl+Enter** baixa / executa / converte, **Esc** cancela e **F1** abre a ajuda.
-  - **Ctrl+1 … 9** vai para cada seção; **↑ ↓** anda pela barra lateral.
+  - **Ctrl+1 … 9** vai para cada seção (Ctrl+1 é o Início); **↑ ↓** anda pela barra lateral.
+  - **Alt + ←** volta para a tela anterior.
 - Funciona com leitores de tela (Narrador, NVDA): os campos têm nome e o andamento é
   anunciado.
 - Respeita a opção do Windows de reduzir animações.

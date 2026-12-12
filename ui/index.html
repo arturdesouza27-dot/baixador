@@ -213,13 +213,13 @@
   .abas-pdf button:hover { color: var(--texto); }
   .abas-pdf button[aria-selected="true"] { color: var(--texto); border-bottom-color: var(--forte); font-weight: 600; }
   .abas-pdf button:focus-visible { outline-offset: 1px; }
-  .campos-op { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem 1.4rem; }
+  .campos-op { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: 1rem 1.4rem; }
   .campos-op .largo { grid-column: 1 / -1; }
   fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   legend { padding: 0; margin-bottom: .35rem; }
 
   /* reorganizar */
-  .grade-pags { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: 1rem; }
+  .grade-pags { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(8.6rem, 100%), 1fr)); gap: 1rem; }
   .grade-pags li { border: 1px solid var(--linha); padding: .5rem .5rem .35rem; display: grid; gap: .35rem; cursor: grab; background: var(--fundo); }
   .grade-pags li:hover { border-color: var(--linha2); }
   .grade-pags li.arrastando { opacity: .35; }
@@ -304,7 +304,7 @@
   /* ------------------------------------------------ menu de ferramentas (cartões) */
   .menu-ferr { display: grid; gap: 1.5rem; }
   .menu-ferr .grupo h3 { margin: 0 0 .6rem; }
-  .cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .6rem; }
+  .cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); gap: .6rem; }
   .cartao-ferr { text-align: left; font: inherit; color: var(--texto); background: none; border: 1px solid var(--linha2);
                  border-radius: 2px; padding: .75rem .95rem .8rem; cursor: pointer; display: grid; gap: .2rem; align-content: start; }
   .cartao-ferr b { font-weight: 600; font-size: 1.02rem; }
@@ -323,7 +323,7 @@
   .barra-acao .status { margin-top: .65rem; font-size: .96rem; }
   .barra-acao .barra { margin-top: .5rem; }
   .barra-acao .interruptor { font-size: .92rem; color: var(--suave); }
-  .campos-op .radios { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); }
+  .campos-op .radios { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(10.5rem, 100%), 1fr)); }
   .lista .mini-arq { width: 2.6rem; height: 2.6rem; object-fit: cover; flex: none; border: 1px solid var(--linha); background: var(--fundo2); }
   .lista .mini-arq:not([src]), .lista .mini-arq[src=""] { visibility: hidden; }
 
@@ -421,12 +421,12 @@
   .roda-caixa label { display: flex; gap: .6rem; align-items: center; color: var(--suave); width: 100%; }
   .roda-caixa input[type=range] { flex: 1; }
   input[type=color] { width: 2.6rem; height: 2.3rem; padding: 0 .15rem; border: 1px solid var(--linha2); border-radius: 2px; background: transparent; cursor: pointer; }
-  .paleta { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .6rem; }
+  .paleta { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 100%), 1fr)); gap: .6rem; }
   .paleta li { border: 1px solid var(--linha); display: grid; }
   .paleta .amostra { height: 5.2rem; border: 0; cursor: pointer; font: inherit; font-size: .95rem; font-weight: 600; display: grid; place-items: end start; padding: .4rem .55rem; }
   .paleta .cod { padding: .35rem .55rem .45rem; font-size: .8rem; color: var(--suave); line-height: 1.45; font-variant-numeric: tabular-nums; }
   .paleta .cod b { color: var(--texto); font-size: .92rem; }
-  .paleta.pequena { margin-top: .9rem; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
+  .paleta.pequena { margin-top: .9rem; grid-template-columns: repeat(auto-fill, minmax(min(6.5rem, 100%), 1fr)); }
   .paleta.pequena .amostra { height: 3.2rem; }
   .paleta .tirar { justify-self: end; margin: -.2rem .1rem .1rem 0; }
   .img-cores { display: flex; gap: 1rem; align-items: center; margin-top: 1rem; }
@@ -437,7 +437,7 @@
   .harm-lista li:first-child { color: var(--texto); }
   .nota { display: inline-block; width: 6rem; height: 4px; background: var(--linha); }
   .nota i { display: block; height: 100%; background: var(--forte); }
-  .pares { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .6rem; }
+  .pares { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: .6rem; }
   .pares li { border: 1px solid var(--linha); display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); }
   .pares .aa { display: grid; place-items: center; font-size: 1.5rem; font-weight: 700; }
   .pares .txt-par { padding: .4rem .6rem; font-size: .84rem; color: var(--suave); line-height: 1.4; }
@@ -452,7 +452,7 @@
   [data-tema="contraste"] .achados img, [data-tema="contraste"] .achar-alvo img { filter: invert(1); border-color: #ddd; }
 
   @media (max-width: 760px) {
-    .app { grid-template-columns: 1fr; }
+    .app { grid-template-columns: minmax(0, 1fr); }
     aside { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--linha); }
     main { padding: 1.6rem 1.3rem 2.5rem; }
   }
@@ -519,17 +519,17 @@
     .ferr-dir .barra-acao .acoes { flex-direction: column; align-items: stretch; gap: .7rem; }
     .ferr-dir .barra-acao .acoes .cresce { display: none; }
     .ferr-dir .barra-acao .btn-principal { width: 100%; }
-    .ferr-dir .radios { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
+    .ferr-dir .radios { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr)); }
     #pdfPainel:has(#pdfBlocoArq[hidden]) .ferr-esq:not(:has(.bloco:not([hidden]))) { display: none; }
   }
   /* cartões do menu de ferramentas */
-  .cartoes { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .8rem; }
+  .cartoes { grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: .8rem; }
   .cartao-ferr { background: var(--fundo2); border-color: var(--linha); border-radius: var(--raio); }
   /* listas em cartão */
   .fila li, .lista li, .resultados li { border-bottom-color: var(--linha); }
   /* ---- Fontes em grade de cartões */
   .fontes-filtros .fontes-ctrl:last-child { margin-bottom: 0; }
-  .fontes-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(25rem, 1fr)); gap: .9rem; margin-top: .9rem; }
+  .fontes-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(25rem, 100%), 1fr)); gap: .9rem; margin-top: .9rem; }
   .fontes-lista li, .fontes-lista li:first-child { background: var(--fundo2); border: 1px solid var(--linha); border-radius: var(--raio);
                                                    padding: .9rem 1.1rem 1rem; display: flex; flex-direction: column; min-width: 0; }
   [data-tema="claro"] .fontes-lista li { background: #fff; }
@@ -539,9 +539,9 @@
   .fontes-lista .f-amostra { margin-top: .5rem; }
   .fontes-lista .f-img { margin-top: .6rem; border-radius: 6px; }
   /* histórico */
-  #histLista { display: grid; grid-template-columns: repeat(auto-fill, minmax(30rem, 1fr)); gap: 0 1.6rem; }
+  #histLista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(30rem, 100%), 1fr)); gap: 0 1.6rem; }
   /* ---- Texturas */
-  .tex-lista { list-style: none; padding: 0; margin: .9rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: .9rem; }
+  .tex-lista { list-style: none; padding: 0; margin: .9rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13.5rem, 100%), 1fr)); gap: .9rem; }
   .tex-lista li { background: var(--fundo2); border: 1px solid var(--linha); border-radius: var(--raio); overflow: hidden; display: flex; flex-direction: column; }
   [data-tema="claro"] .tex-lista li { background: #fff; }
   .tex-img { display: block; padding: 0; border: 0; background: var(--linha); cursor: zoom-in; aspect-ratio: 1; width: 100%; border-radius: 0; }
@@ -563,7 +563,7 @@
     .gera-dir { order: 0; }
     .gera-dir { position: sticky; top: 1.2rem; } }
   .rotulo-bloco { font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--suave); font-weight: 500; margin: 0 0 .7rem; }
-  .tipos { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: .5rem; }
+  .tipos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(10.5rem, 100%), 1fr)); gap: .5rem; }
   .tipos button { font: inherit; text-align: left; background: none; color: var(--texto); border: 1px solid var(--linha2); border-radius: var(--raio-p); padding: .6rem .75rem; cursor: pointer; display: flex; align-items: center; gap: .5rem; }
   .tipos button:hover { border-color: var(--suave); }
   .tipos button[aria-checked="true"] { border: 2px solid var(--forte); padding: calc(.6rem - 1px) calc(.75rem - 1px); }
@@ -580,7 +580,7 @@
   .gera-dir .acoes { margin-top: 1rem; }
   .gera-dir .dica { margin-top: .6rem; overflow-wrap: anywhere; }
   .btn-link { font: inherit; background: none; border: 0; color: var(--texto); text-decoration: underline; cursor: pointer; padding: 0; }
-  .tons { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr)); gap: .45rem; }
+  .tons { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(5.6rem, 100%), 1fr)); gap: .45rem; }
   .tons button { font: inherit; background: none; border: 1px solid var(--linha); border-radius: var(--raio-p); padding: .35rem; cursor: pointer; color: var(--texto); display: flex; flex-direction: column; gap: .3rem; align-items: stretch; }
   .tons button span { display: block; height: 2.2rem; border-radius: 5px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
   .tons button small { font-size: .74rem; line-height: 1.15; text-align: center; color: var(--suave); }
@@ -600,9 +600,9 @@
   .ceus .tex-img { aspect-ratio: 2 / 1; }
   .gera-previa.render { aspect-ratio: auto; min-height: 18rem; }
   .gera-previa.render img { object-fit: contain; height: auto; }
-  .sliders { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .6rem 1.4rem; }
+  .sliders { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: .6rem 1.4rem; }
   .sliders label { display: flex; flex-direction: column; gap: .25rem; font-size: .92rem; }
-  .calc-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(24rem, 1fr)); gap: 1rem; align-items: start; }
+  .calc-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr)); gap: 1rem; align-items: start; }
   .calc { margin: 0; display: flex; flex-direction: column; gap: .55rem; }
   .calc h3 { margin: 0 0 .3rem; }
   .calc label { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
@@ -648,11 +648,13 @@
   .cfg-aba:hover { color: var(--texto); }
   .cfg-aba[aria-selected="true"] { color: var(--fundo); background: var(--texto); border-color: var(--texto); font-weight: 600; }
   .cfg-aba[aria-selected="true"] small { color: inherit; opacity: .75; }
-  .cfg-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr)); gap: .8rem; max-width: 70rem; }
+  .cfg-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(26rem, 100%), 1fr)); gap: .8rem; max-width: 70rem; }
   .cfg-linha { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0; }
   .cfg-linha b { display: block; font-weight: 600; }
   .cfg-linha small { display: block; color: var(--fraco); font-size: .86rem; margin-top: .15rem; }
   .cfg-linha .linha { flex-wrap: nowrap; gap: .4rem; }
+  @media (max-width: 900px) { .cfg-linha { flex-wrap: wrap; } .cfg-linha .linha { flex-wrap: wrap; } }
+  .cfg-linha > div:first-child { min-width: 0; }
   .btn.nova { font-weight: 650; }
   .btn.nova::before { content: "● "; color: #ff3b30; }
   .item-dobra:has(.item[aria-selected="true"]) { background: var(--fundo2); box-shadow: inset 0 0 0 1px var(--linha2); }
@@ -746,8 +748,9 @@
   .as-cor[aria-checked="true"] { outline: 2px solid var(--forte); outline-offset: 2px; }
 
   /* mandar para o celular */
-  .cel-grade { display: grid; grid-template-columns: minmax(17rem, 22rem) 1fr; gap: 1.2rem; align-items: start; }
-  @media (max-width: 1050px) { .cel-grade { grid-template-columns: 1fr; } }
+  .cel-grade { display: grid; grid-template-columns: minmax(17rem, 22rem) minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+  .cel-grade > * { min-width: 0; }
+  @media (max-width: 1050px) { .cel-grade { grid-template-columns: minmax(0, 1fr); } }
   .cel-qr-img { background: #fff; border-radius: 10px; padding: .6rem; width: min(100%, 16rem); aspect-ratio: 1; display: grid; place-items: center; }
   .cel-qr-img img { width: 100%; height: 100%; image-rendering: pixelated; }
   .cel-qr-img .dica { color: #333; margin: 0; text-align: center; }
@@ -758,6 +761,16 @@
   .cel-lista { margin-top: .8rem; }
   .cel-lista li { display: flex; gap: .7rem; align-items: center; }
   .cel-lista .nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cel-lista .cel-nb { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .3rem; }
+  .cel-lista .cel-nb .barra { display: block; height: 4px; background: var(--linha); border-radius: 99px; overflow: hidden; }
+  .cel-lista .cel-nb .barra span { display: block; height: 100%; background: var(--forte); transition: width .3s; }
+  .cel-lista li { flex-wrap: wrap; }
+  .cel-curto { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .5rem; margin: .4rem 0 .8rem; }
+  .cel-curto b { font-family: ui-monospace, Consolas, monospace; font-size: 1.15rem; background: var(--fundo); border: 1px solid var(--linha); border-radius: 6px; padding: .1rem .5rem; user-select: all; }
+  .cel-curto .cel-pin { letter-spacing: .25em; font-size: 1.3rem; }
+  .cel-ip { display: flex; flex-direction: column; gap: .25rem; font-size: .9rem; margin-top: .4rem; }
+  #celRecebendo { margin: .6rem 0; }
+  #celRecebendo .barra { margin-top: .3rem; }
 
   /* ícones, fotos e CAD */
   .ic-filtros { display: flex; flex-wrap: wrap; gap: .8rem 1.2rem; align-items: end; }
@@ -765,7 +778,7 @@
   .ic-filtros label { display: flex; flex-direction: column; gap: .25rem; font-size: .9rem; }
   .ic-filtros label.interruptor { flex-direction: row; align-items: center; }
   .ic-filtros input[type=color] { width: 3.2rem; height: 2.3rem; padding: .1rem; }
-  .ic-grade { list-style: none; padding: 0; margin: .9rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: .5rem; }
+  .ic-grade { list-style: none; padding: 0; margin: .9rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(6.4rem, 100%), 1fr)); gap: .5rem; }
   .ic-item { width: 100%; display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: .8rem .3rem .5rem; background: #fff; color: #333; border: 1px solid var(--linha); border-radius: var(--raio); cursor: pointer; }
   .ic-escuro .ic-item { background: #222; color: #ddd; }
   .ic-item img { width: 40px; height: 40px; }
@@ -776,7 +789,7 @@
   .fo-lista .tex-img { aspect-ratio: 4 / 3; }
   .fo-cred { padding: 0 .8rem; font-size: .78rem; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cb-cat { margin: 1.3rem 0 .5rem; }
-  .cb-grade { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .6rem; }
+  .cb-grade { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr)); gap: .6rem; }
   .cb-item { display: flex; flex-direction: column; gap: .35rem; align-items: center; text-align: center; padding: .6rem; border: 1px solid var(--linha); border-radius: var(--raio); cursor: pointer; font-size: .85rem; position: relative; height: 100%; }
   .cb-item input { position: absolute; top: .5rem; left: .5rem; }
   .cb-item:has(input:checked) { outline: 2px solid var(--forte); }
@@ -787,6 +800,68 @@
   .ci-previas img, .ci-svg { width: 100%; aspect-ratio: 1; object-fit: contain; background: #fff; border: 1px solid var(--linha); border-radius: 6px; display: grid; place-items: center; color: #000; }
   .ci-svg svg { width: 100%; height: 100%; }
   .ci-previas figcaption { font-size: .8rem; color: var(--suave); margin-top: .3rem; text-align: center; }
+
+  /* atualização baixando/instalando: só a barra */
+  .tela-atu.so-barra .atu-marca, .tela-atu.so-barra .atu-lado, .tela-atu.so-barra .atu-icone,
+  .tela-atu.so-barra .atu-fase, .tela-atu.so-barra #atuTexto, .tela-atu.so-barra .atu-dica { display: none; }
+  .tela-atu.so-barra .atu-grade { grid-template-columns: 1fr; place-items: center; padding: 0 8vw; }
+  .tela-atu.so-barra .atu-cartao { background: none; border: 0; box-shadow: none; min-height: 0; padding: 0; width: min(36rem, 84vw); }
+  .tela-atu.so-barra .atu-info { width: 100%; }
+  .tela-atu.so-barra #atuBarra { height: 8px; box-shadow: 0 0 40px rgba(255,255,255,.12); }
+
+  /* início */
+  .marca-btn { background: none; border: 0; color: inherit; font-family: inherit; cursor: pointer; text-align: left; padding: 0 1.5rem 0; }
+  .in-aviso { border: 1px solid #30a46c; color: var(--texto); background: rgba(48,164,108,.1); border-radius: var(--raio); padding: .7rem 1rem; margin-bottom: 1rem; }
+  .in-link { display: flex; gap: .7rem; align-items: center; padding: .8rem; }
+  .in-link input { flex: 1; min-width: 0; font-size: 1.05rem; padding: .75rem .9rem; }
+  .in-link .btn-principal { flex: none; }
+  .in-soltar { color: var(--fraco); font-style: italic; font-size: .88rem; margin: .5rem .2rem 0; }
+  .in-rot { margin: 1.6rem 0 .7rem; }
+  .in-atalhos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(12.5rem, 100%), 1fr)); gap: .7rem; }
+  .in-atalho { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); grid-template-rows: auto auto; column-gap: .75rem; align-items: center; text-align: left;
+               padding: .85rem .9rem; background: var(--fundo2); border: 1px solid var(--linha); border-radius: var(--raio); color: var(--texto); font: inherit; cursor: pointer; transition: border-color .15s, transform .1s; }
+  [data-tema="claro"] .in-atalho { background: #fff; }
+  .in-atalho:hover { border-color: var(--linha2); transform: translateY(-1px); }
+  .in-atalho:focus-visible { outline: 2px solid var(--forte); outline-offset: 2px; }
+  .in-atalho svg { grid-row: span 2; width: 2.4rem; height: 2.4rem; padding: .45rem; border-radius: 10px; background: var(--fundo); border: 1px solid var(--linha);
+                   fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; box-sizing: border-box; }
+  .in-atalho b { font-weight: 600; font-size: .98rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .in-atalho span { font-size: .8rem; color: var(--suave); font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .in-baixo { display: grid; grid-template-columns: minmax(0, 2fr) minmax(14rem, 1fr); gap: 1rem; margin-top: 1.4rem; align-items: start; }
+  @media (max-width: 900px) { .in-baixo { grid-template-columns: minmax(0, 1fr); } }
+  .in-recentes li { flex-wrap: wrap; }
+  .in-recentes .capa { width: 3.6rem; height: 2.1rem; flex: none; border-radius: 6px; overflow: hidden; background: var(--fundo); display: grid; place-items: center; color: var(--suave); }
+  .in-recentes .capa img { width: 100%; height: 100%; object-fit: cover; }
+  .in-recentes .nome { flex: 1 1 10rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .in-acoes { display: flex; gap: .4rem; flex-wrap: wrap; }
+  .in-acoes .btn { padding: .25rem .65rem; font-size: .85rem; }
+  .in-cel { display: flex; align-items: center; gap: .5rem; margin: 0 0 .8rem; }
+  .in-cel .ponto { width: .65rem; height: .65rem; border-radius: 50%; background: var(--fraco); }
+  .in-cel.ok .ponto { background: #30a46c; }
+  /* voltar */
+  #btnVoltar { position: fixed; top: .9rem; left: calc(14rem + 1.1rem); z-index: 40; background: var(--fundo); border-color: var(--linha2); }
+  #btnVoltar:hover svg { transform: translateX(-2px); }
+  main { padding-top: 3.7rem; }
+
+  /* janela pequena: menu mais estreito, botões descem para baixo do nome */
+  :root { --lado: 14rem; }
+  .app { grid-template-columns: var(--lado) minmax(0, 1fr); }
+  #btnVoltar { left: calc(var(--lado) + 1.1rem); }
+  @media (max-width: 1000px) { :root { --lado: 12rem; } main { padding-left: 1.6rem; padding-right: 3.8rem; } }
+  @media (max-width: 1100px) { .fila li { grid-template-columns: 6rem minmax(0, 1fr); } .fila .acoes-item { grid-column: 1 / -1; justify-content: flex-start; } }
+  @media (max-width: 700px) { .fila li { grid-template-columns: 4.2rem minmax(0, 1fr); } .fila .capa { width: 4.2rem; } }
+  #histLista { grid-template-columns: repeat(auto-fill, minmax(min(30rem, 100%), 1fr)); }
+  @media (max-width: 760px) {
+    .app { grid-template-columns: var(--lado) minmax(0, 1fr); }
+    aside { position: sticky; height: 100vh; border-right: 1px solid var(--linha); border-bottom: 0; }
+    main { padding: 3.7rem 3.4rem 2.5rem 1.2rem; }
+  }
+  @media (max-width: 560px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    aside { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--linha); }
+    #btnVoltar { left: 1rem; }
+    main { padding: 3.7rem 1.1rem 2.5rem; }
+  }
 </style>
 </head>
 <body>
@@ -794,12 +869,13 @@
 <div class="app">
   <aside>
     <div class="topo-aside">
-      <div class="marca" aria-hidden="true">Baixador</div>
+      <button class="marca marca-btn" id="marcaInicio" title="Página principal" tabindex="-1">Baixador</button>
     </div>
     <nav class="nav" role="tablist" aria-orientation="vertical" aria-label="Seções">
+      <button class="item" role="tab" id="aba-inicio" aria-controls="p-inicio" aria-selected="true"><b>Início</b><small id="r-inicio">atalhos e recentes</small></button>
       <div class="grupo-nav" aria-hidden="true">Baixar da internet</div>
       <div class="item-dobra">
-        <button class="item" role="tab" id="aba-links" aria-controls="p-links" aria-selected="true"><b>Vídeos e músicas</b><small id="r-links">vazio</small></button>
+        <button class="item" role="tab" id="aba-links" aria-controls="p-links" aria-selected="false" tabindex="-1"><b>Vídeos e músicas</b><small id="r-links">vazio</small></button>
         <button class="seta" data-dobra="links" aria-expanded="false" aria-controls="sub-links" aria-label="Mostrar: cortar um trecho e vídeo para redes" title="Cortar um trecho · Vídeo para redes"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
       <div class="sub-nav" id="sub-links" hidden>
@@ -832,6 +908,7 @@
   </aside>
 
   <main>
+    <button class="engrenagem" id="btnVoltar" hidden aria-label="Voltar" title="Voltar (Alt + ←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="engrenagem" id="btnConfig" aria-label="Configurações" title="Configurações: salvar em, histórico, tema, atualizar…" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M10.3 2.8h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9-2.6-.5v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8z"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
     <div class="cfg-topo" id="cfgTopo" hidden>
       <h2>Configurações</h2>
@@ -857,7 +934,34 @@
       </div>
     </section>
     <!-- ================================================= BAIXAR -->
-    <section class="painel" id="p-links" role="tabpanel" aria-labelledby="aba-links">
+    <section class="painel" id="p-inicio" role="tabpanel" aria-labelledby="aba-inicio">
+      <h2 id="inTitulo">Olá! O que vamos fazer?</h2>
+      <p class="sub">Cole um link para baixar, arraste arquivos para esta janela ou escolha um atalho.</p>
+      <div class="in-aviso" id="inAtualizado" hidden role="status"></div>
+      <form class="cartao in-link" id="inForm">
+        <label for="inLink" class="sr">Link para baixar</label>
+        <input type="text" id="inLink" placeholder="Cole aqui o link de um vídeo ou música (YouTube, Spotify…)" autocomplete="off">
+        <button class="btn-principal" id="inBaixar" type="submit">Baixar</button>
+      </form>
+      <div class="in-soltar" aria-hidden="true">ou arraste arquivos para cá: PDFs vão para o PDF, o resto para Converter</div>
+      <h3 class="rotulo-bloco in-rot">Atalhos</h3>
+      <div class="in-atalhos" id="inAtalhos"></div>
+      <div class="in-baixo">
+        <div class="cartao">
+          <h3 class="rotulo-bloco" style="margin-top:0">Baixados recentemente</h3>
+          <ul class="lista in-recentes" id="inRecentes" aria-label="Baixados recentemente"></ul>
+          <p class="vazio" id="inRecentesVazio">Nada ainda. O que você baixar aparece aqui.</p>
+          <button class="txt" id="inHist">Ver o histórico todo</button>
+        </div>
+        <div class="cartao">
+          <h3 class="rotulo-bloco" style="margin-top:0">Celular</h3>
+          <p class="in-cel" id="inCel"><span class="ponto"></span><span id="inCelTxt">Não conectado</span></p>
+          <button class="btn" id="inCelBtn">Mandar para o celular</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="painel" id="p-links" role="tabpanel" aria-labelledby="aba-links" hidden>
       <h2>Baixar vídeos e músicas</h2>
       <p class="sub">YouTube, YouTube Music, Spotify ou o nome da música. Um por linha.</p>
       <div id="caixaLinks" class="cartao">
@@ -1782,7 +1886,14 @@
             <li>Abra a <b>câmera</b> do celular e aponte para o QR Code.</li>
             <li>Toque no link e <b>deixe a página aberta</b>. Dica: adicione à tela inicial.</li>
           </ol>
-          <p class="dica" id="celUrl" style="word-break:break-all"></p>
+          <div class="cel-curto" id="celCurto" hidden>
+            <span class="dica" style="margin:0">Sem câmera? No navegador do celular, digite</span>
+            <b id="celEnd"></b>
+            <span class="dica" style="margin:0">e depois o código</span>
+            <b id="celPin" class="cel-pin"></b>
+          </div>
+          <label class="cel-ip" id="celIpRot" hidden>Endereço do PC na rede <select id="celIp"></select></label>
+          <p class="dica" id="celIpDica" hidden style="margin-top:.3rem">O PC está em mais de uma rede. Se o celular não conectar, escolha outro endereço.</p>
           <p class="dica">Se o Windows perguntar sobre o <b>Firewall</b>, marque <b>Redes privadas</b> e clique em <b>Permitir</b>. Sem isso, o celular não acha o PC.</p>
           <div class="linha">
             <button class="btn" id="celNovo" title="O celular que já leu o código deixa de entrar">Gerar código novo</button>
@@ -1804,6 +1915,7 @@
           <div class="bloco">
             <h3>Chegou do celular</h3>
             <p class="dica" style="margin-top:0">Na página do celular, toque em <b>Escolher fotos ou arquivos</b>. Eles caem aqui, na pasta <span id="celPasta">Downloads\Do celular</span>.</p>
+            <div id="celRecebendo" hidden><span class="dica" id="celRecebendoTxt"></span><div class="barra" role="progressbar" aria-label="Recebendo do celular" aria-valuemin="0" aria-valuemax="100"><div></div></div></div>
             <ul class="lista cel-lista" id="celRecebidos" aria-label="Arquivos recebidos do celular"></ul>
             <p class="vazio" id="celRecebidosVazio">Nada recebido ainda.</p>
           </div>
@@ -1977,8 +2089,9 @@
     <div class="tabela-atalhos">
       <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span><span>Baixar / executar / converter</span>
       <span><kbd>Esc</kbd></span><span>Cancelar / fechar janela</span>
-      <span><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>9</kbd></span><span>Baixar, Cortar um trecho, Vídeo para redes, Converter, PDF, Mais ferramentas, Mandar para o celular, Design</span>
+      <span><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>9</kbd></span><span>Início, Baixar, Cortar um trecho, Vídeo para redes, Converter, PDF, Mais ferramentas, Mandar para o celular, Design</span>
       <span><kbd>Ctrl</kbd>+<kbd>,</kbd></span><span>Configurações (salvar em, histórico, tema)</span>
+      <span><kbd>Alt</kbd>+<kbd>←</kbd></span><span>Voltar para a tela anterior</span>
       <span><kbd>↑</kbd> <kbd>↓</kbd></span><span>Andar pela barra lateral</span>
       <span><kbd>←</kbd> <kbd>→</kbd></span><span>Trocar de ferramenta de PDF</span>
       <span><kbd>Ctrl</kbd>+<kbd>O</kbd></span><span>Escolher pasta / adicionar arquivos</span>
@@ -2021,8 +2134,8 @@ function aplicarZoom(z) {
 }
 
 /* =================================================================== seções (barra lateral) */
-const ABAS = ["links", "trecho", "formato", "conv", "pdf", "ferr", "celular", "design", "pasta", "hist", "geral"];
-const NAV = ["links", "trecho", "formato", "conv", "pdf", "ferr", "celular", "design"];   // barra lateral (Ctrl+1…8)
+const ABAS = ["inicio", "links", "trecho", "formato", "conv", "pdf", "ferr", "celular", "design", "pasta", "hist", "geral"];
+const NAV = ["inicio", "links", "trecho", "formato", "conv", "pdf", "ferr", "celular", "design"];   // barra lateral (Ctrl+1…9)
 const CFG = ["pasta", "hist", "geral"];                                       // dentro da engrenagem
 const PAINEL = { ferr: "pdf", formato: "pdf" };          // Ferramentas usa a mesma tela do PDF
 const BAIXAR = ["links", "trecho"];
@@ -2040,6 +2153,7 @@ function irAba(nome, focar = true) {
   if (nome === "hist") carregarHist();
   if (nome === "design") abrirDesign();
   if (nome === "celular") celAbrir(); else celParar();
+  if (nome === "inicio") inAbrir();
   if (BAIXAR.includes(nome)) conferirAreaTransferencia();
   $("#areaBaixar").hidden = !BAIXAR.includes(nome);
   if (nome === "links") {
@@ -2058,6 +2172,7 @@ function irAba(nome, focar = true) {
   marcarSubNav();
   if (nome === "trecho" || nome === "formato") abrirDobra("links", true);
   if (focar) $("#aba-" + nome).focus();
+  navMudou();
 }
 function abaAtual() { return ABAS.find(a => $("#aba-" + a).getAttribute("aria-selected") === "true") || "links"; }
 ABAS.forEach(a => $("#aba-" + a).onclick = () => {
@@ -2437,6 +2552,7 @@ async function soltarArquivos(arqs) {
   if (!arqs.length) return;
   let aba = abaAtual();
   if (aba === "formato") aba = "ferr";
+  if (aba === "inicio") { irAba(arqs.every(a => a.tipo === "pdf") ? "pdf" : "conv", false); soltarArquivos(arqs); return; }
   if (aba === "pdf" || aba === "ferr") {
     if (pdf.menu) {          // no menu: abre a ferramenta que aceita esses arquivos (a última usada, se servir)
       const serve = f => !f.semArquivos && arqs.some(a => (TIPOS_FERR[f.arquivo || "pdf"] || []).includes(a.tipo));
@@ -2767,6 +2883,7 @@ function mostrarMenuFerr(on, focar = true) {
     if (focar) (document.querySelector(".cartao-ferr.ultimo") || document.querySelector(".cartao-ferr")).focus();
   }
   window.scrollTo(0, 0);
+  navMudou();
 }
 $("#pdfVoltar").onclick = () => mostrarMenuFerr(true);
 var pdf = { atual: null, arquivos: [], ocupado: false, pags: [], kit: null };
@@ -2855,7 +2972,7 @@ function montarAbasPdf() {
   document.querySelectorAll("[data-ferr]").forEach(b => b.onclick = () => { abrirFerramenta(b.dataset.ferr); $("#pdfVoltar").focus(); });
 }
 function abrirFerramenta(id) {
-  const f = FERR[id]; pdf.atual = f;
+  const f = FERR[id]; pdf.atual = f; navMudou();
   mostrarMenuFerr(false, false);
   if (!f.semArquivos && pdf.arquivos.length && (pdf.arquivos[0].tipoArq || "pdf") !== (f.arquivo || "pdf")) pdf.arquivos = [];
   document.querySelectorAll("[data-ferr]").forEach(b => {
@@ -3230,7 +3347,12 @@ async function iniciarApp() {
     irAba("pdf", false); if (pdf.menu) abrirFerramenta("reorganizar"); pdfAdicionar(abrir); $("#pdfExecutar").focus();
   } else if (abrir.length) {
     irAba("conv", false); convAdicionar(abrir); $("#convExecutar").focus();
-  } else $("#links").focus();
+  } else { irAba("inicio", false); $("#inLink").focus(); }
+  setTimeout(() => { nav.pilha = []; nav.atual = navFoto(); $("#btnVoltar").hidden = true; }, 0);
+  if (ini.atualizado) {
+    $("#inAtualizado").hidden = false;
+    $("#inAtualizado").textContent = `✓ Atualizado para a versão ${ini.build ? "0." + ini.build : "nova"}. Veja o que mudou em Atualizar.`;
+  }
 }
 
 $("#btnTema").onclick = () => { const i = TEMAS.findIndex(t => t[0] === estado.tema); aplicarTema(TEMAS[(i + 1) % 3][0]); salvarPrefs(); };
@@ -3339,7 +3461,7 @@ document.addEventListener("keydown", e => {
     else if (BAIXAR.includes(aba) && estado.baixando) api().cancelar();
   }
   else if (ctrl && (e.key === "l" || e.key === "L")) { e.preventDefault(); irAba("links", false); $("#links").focus(); }
-  else if (ctrl && /^[1-8]$/.test(e.key)) { e.preventDefault(); irAba(NAV[+e.key - 1]); }
+  else if (ctrl && /^[1-9]$/.test(e.key)) { e.preventDefault(); irAba(NAV[+e.key - 1]); }
   else if (ctrl && e.key === ",") { e.preventDefault(); $("#btnConfig").click(); }
   else if (ctrl && (e.key === "o" || e.key === "O")) {
     e.preventDefault();
@@ -3858,6 +3980,105 @@ $("#ctVideo").addEventListener("timeupdate", () => {
 $("#ctMarcaIni").onclick = () => { $("#ctIni").value = $("#ctVideo").currentTime; ctParaCampos("ini"); };
 $("#ctMarcaFim").onclick = () => { $("#ctFim").value = $("#ctVideo").currentTime; ctParaCampos("fim"); };
 
+/* =================================================================== início */
+const IC = {
+  baixar: '<path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/>',
+  tesoura: '<circle cx="6.5" cy="7" r="2.6"/><circle cx="6.5" cy="17" r="2.6"/><path d="M8.6 8.6 19 17M8.6 15.4 19 7"/>',
+  redes: '<rect x="7.5" y="3" width="9" height="18" rx="2"/><path d="M11 18h2"/>',
+  conv: '<path d="M5 9h12l-3.5-3.5M19 15H7l3.5 3.5"/>',
+  juntar: '<path d="M6 3.5h7l4 4V20.5H6z"/><path d="M13 3.5v4h4M9 13h6M12 10v6"/>',
+  assinar: '<path d="M4 18c3-6 5-9 6.5-9S11 15 13 15s2.5-4 4-4 1.5 3 3 3M4 21h16"/>',
+  comprimir: '<path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5"/>',
+  legenda: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 14h4M13 14h4M7 11h10"/>',
+  fundo: '<path d="M4 4h4M4 4v4M20 4h-4M20 4v4M4 20h4M4 20v-4M20 20h-4M20 20v-4"/><circle cx="12" cy="10" r="2.6"/><path d="M7.5 17.5c.8-2.4 2.5-3.6 4.5-3.6s3.7 1.2 4.5 3.6"/>',
+  celular: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2M12 6.5v6m0 0-2.5-2.5M12 12.5l2.5-2.5"/>',
+  fontes: '<path d="M5 19 10.5 5h1L17 19M7.4 14h7.2"/>',
+  icones: '<path d="M12 4 14.3 9l5.2.5-4 3.5 1.2 5.2L12 15.5 7.3 18.2 8.5 13l-4-3.5L9.7 9z"/>',
+  cad: '<path d="M4 20V4h16v16zM4 13h7v7M11 4v5M16 13v7"/>',
+};
+const ATALHOS = [
+  ["links", "Baixar vídeos e músicas", "YouTube, Spotify e mais", "baixar"],
+  ["trecho", "Cortar um trecho", "só a parte que você quer", "tesoura"],
+  ["formato", "Vídeo para redes", "9:16 para Reels e TikTok", "redes"],
+  ["conv", "Converter arquivos", "imagem, vídeo, música, documento", "conv"],
+  ["f:juntar", "Juntar PDFs", "vários PDFs em um só", "juntar"],
+  ["f:assinar", "Assinar PDF", "desenhe e arraste a assinatura", "assinar"],
+  ["f:f_comprimir", "Comprimir arquivos", "deixar mais leve", "comprimir"],
+  ["f:f_legendar", "Legendar vídeo", "legenda automática com IA", "legenda"],
+  ["f:f_fundo", "Tirar o fundo", "recortar foto com IA", "fundo"],
+  ["celular", "Mandar para o celular", "pelo Wi-Fi de casa", "celular"],
+  ["d:fontes", "Fontes", "Google Fonts e do seu PC", "fontes"],
+  ["d:icones", "Ícones e fotos", "grátis, na cor que quiser", "icones"],
+  ["d:cadblocos", "Blocos de CAD", "DXF/DWG e imagem → DXF", "cad"],
+];
+function irAtalho(alvo) {
+  if (alvo.startsWith("f:")) { const id = alvo.slice(2); irAba(FERRAMENTAS_PDF.some(f => f.id === id) ? "pdf" : "ferr", false); abrirFerramenta(id); }
+  else if (alvo.startsWith("d:")) { irAba("design", false); irDz(alvo.slice(2)); }
+  else irAba(alvo);
+}
+$("#inAtalhos").innerHTML = ATALHOS.map(([a, n, d, i]) => `<button class="in-atalho" data-alvo="${a}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[i]}</svg><b>${esc(n)}</b><span>${esc(d)}</span></button>`).join("");
+$("#inAtalhos").querySelectorAll("[data-alvo]").forEach(b => b.onclick = () => irAtalho(b.dataset.alvo));
+$("#marcaInicio").onclick = () => irAba("inicio");
+$("#inHist").onclick = () => irAba("hist");
+$("#inCelBtn").onclick = () => irAba("celular");
+$("#inForm").onsubmit = e => {
+  e.preventDefault();
+  const t = $("#inLink").value.trim();
+  if (!t) { $("#inLink").focus(); return; }
+  const atual = $("#links").value.trim();
+  $("#links").value = atual ? atual + "\n" + t : t;
+  $("#links").dispatchEvent(new Event("input"));
+  $("#inLink").value = "";
+  irAba("links", false);
+  $("#btnBaixar").click();
+};
+async function inAbrir() {
+  const h = new Date().getHours();
+  $("#inTitulo").textContent = (h < 5 ? "Boa noite" : h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite") + "! O que vamos fazer?";
+  const [r, c] = await Promise.all([api().historico(""), api().celular_estado()]);
+  const itens = ((r && r.itens) || []).filter(e => e.existe).slice(0, 6);
+  $("#inRecentesVazio").hidden = itens.length > 0;
+  $("#inRecentes").innerHTML = itens.map((e, i) => `<li><span class="capa" aria-hidden="true">${capaHTML(e.miniatura, e.tipo)}</span>
+    <span class="nome" title="${esc(e.arquivo)}">${esc(e.titulo || nomeArquivo(e.arquivo))}</span>
+    <span class="in-acoes"><button class="btn" data-a="${i}">Abrir</button><button class="btn" data-p="${i}">Abrir pasta</button><button class="btn" data-c="${i}">No celular</button></span></li>`).join("");
+  $("#inRecentes").querySelectorAll("[data-a]").forEach(b => b.onclick = () => api().abrir_arquivo(itens[+b.dataset.a].arquivo));
+  $("#inRecentes").querySelectorAll("[data-p]").forEach(b => b.onclick = () => api().mostrar_arquivo(itens[+b.dataset.p].arquivo));
+  $("#inRecentes").querySelectorAll("[data-c]").forEach(b => b.onclick = () => celMandar([itens[+b.dataset.c].arquivo], b));
+  const con = c && c.ligado && c.conectado;
+  $("#inCel").classList.toggle("ok", !!con);
+  $("#inCelTxt").textContent = con ? `Conectado${c.aparelho && c.aparelho !== "celular" ? " (" + c.aparelho + ")" : ""}` : c && c.ligado ? "Esperando o celular" : "Não conectado";
+}
+
+/* =================================================================== voltar */
+const nav = { pilha: [], atual: null, voltando: false, t: null };
+function navFoto() {
+  const a = abaAtual();
+  return { aba: a, ferr: (a === "pdf" || a === "ferr") && !pdf.menu && pdf.atual ? pdf.atual.id : "", dz: a === "design" ? dz.aba : "" };
+}
+function navMudou() { clearTimeout(nav.t); nav.t = setTimeout(navRegistrar, 0); }
+function navRegistrar() {
+  if (nav.voltando) return;
+  const f = navFoto(), k = JSON.stringify(f);
+  if (nav.atual && JSON.stringify(nav.atual) !== k) { nav.pilha.push(nav.atual); if (nav.pilha.length > 60) nav.pilha.shift(); }
+  nav.atual = f;
+  $("#btnVoltar").hidden = !nav.pilha.length;
+}
+function navVoltar() {
+  const f = nav.pilha.pop(); if (!f) return;
+  nav.voltando = true;
+  irAba(f.aba, false);
+  if (f.aba === "pdf" || f.aba === "ferr") { if (f.ferr) abrirFerramenta(f.ferr); else mostrarMenuFerr(true, false); }
+  if (f.dz) irDz(f.dz);
+  setTimeout(() => {
+    nav.voltando = false; nav.atual = navFoto();
+    $("#btnVoltar").hidden = !nav.pilha.length;
+    if ($("#btnVoltar").hidden) $("#aba-" + f.aba).focus();
+  }, 0);
+}
+$("#btnVoltar").onclick = navVoltar;
+document.addEventListener("keydown", e => { if (e.altKey && e.key === "ArrowLeft" && !document.querySelector("dialog[open]")) { e.preventDefault(); navVoltar(); } });
+document.addEventListener("mouseup", e => { if (e.button === 3) { e.preventDefault(); navVoltar(); } });
+
 /* =================================================================== mandar para o celular */
 const cel = { timer: null, ligado: false, conectado: false };
 async function celAbrir() {
@@ -3865,15 +4086,32 @@ async function celAbrir() {
   if (r.erro) { $("#celQrMsg").textContent = "! Não consegui ligar: " + r.erro; $("#celQr").hidden = true; return; }
   celInfo(r);
   clearInterval(cel.timer);
-  cel.timer = setInterval(async () => celInfo(await api().celular_estado()), 2500);
+  celLaco();
 }
-function celParar() { clearInterval(cel.timer); cel.timer = null; }
+async function celLaco() {
+  clearTimeout(cel.timer);
+  if (abaAtual() !== "celular") return;
+  celInfo(await api().celular_estado());
+  cel.timer = setTimeout(celLaco, cel.rapido ? 600 : 2000);
+}
+function celParar() { clearTimeout(cel.timer); cel.timer = null; }
 function celInfo(r) {
   if (!r) return;
   cel.ligado = !!r.ligado; cel.conectado = !!r.conectado;
   if (r.qr) { $("#celQr").src = r.qr; $("#celQr").hidden = false; $("#celQrMsg").hidden = true; }
   if (!r.ligado) { $("#celQr").hidden = true; $("#celQrMsg").hidden = false; $("#celQrMsg").textContent = "Desligado. Clique em “Mandar para o celular” de novo para ligar."; }
-  if (r.url) $("#celUrl").textContent = "Ou digite no navegador do celular: " + r.url;
+  $("#celCurto").hidden = !r.curto;
+  if (r.curto) { $("#celEnd").textContent = r.curto; $("#celPin").textContent = r.pin || ""; }
+  const ips = r.ips || [];
+  $("#celIpRot").hidden = $("#celIpDica").hidden = ips.length < 2;
+  if (ips.length > 1 && $("#celIp").dataset.v !== ips.join() + r.ip) {
+    $("#celIp").dataset.v = ips.join() + r.ip;
+    $("#celIp").innerHTML = ips.map(ip => `<option${ip === r.ip ? " selected" : ""}>${esc(ip)}</option>`).join("");
+  }
+  const rec = r.recebendo;
+  $("#celRecebendo").hidden = !rec;
+  if (rec) { $("#celRecebendoTxt").textContent = `Recebendo ${rec.nome}…`; barra($("#celRecebendo .barra"), rec.total ? rec.feito * 100 / rec.total : null); }
+  cel.rapido = !!rec || (r.enviados || []).some(a => a.pct > 0 && a.pct < 100);
   $("#celAuto").checked = !!r.auto;
   if (r.pasta) $("#celPasta").textContent = r.pasta;
   $("#celEstado").classList.toggle("ok", cel.conectado);
@@ -3881,8 +4119,9 @@ function celInfo(r) {
   $("#r-celular").textContent = !r.ligado ? "pelo Wi-Fi de casa" : cel.conectado ? "celular conectado" : "esperando o celular";
   if (r.enviados) {
     $("#celEnviadosVazio").hidden = r.enviados.length > 0;
-    $("#celEnviados").innerHTML = r.enviados.map(a => `<li><span class="nome" title="${esc(a.caminho)}">${esc(a.nome)}</span>
-      <span class="meta">${tamanho(a.tamanho)} · ${a.baixado ? "✓ salvo no celular" : "esperando o celular"}</span>
+    $("#celEnviados").innerHTML = r.enviados.map(a => `<li><span class="cel-nb"><span class="nome" title="${esc(a.caminho)}">${esc(a.nome)}</span>
+      ${a.pct > 0 && a.pct < 100 ? `<span class="barra" role="progressbar" aria-label="Enviando ${esc(a.nome)}" aria-valuenow="${a.pct}"><span style="width:${a.pct}%"></span></span>` : ""}</span>
+      <span class="meta">${tamanho(a.tamanho)} · ${a.baixado ? "✓ salvo no celular" : a.pct > 0 ? `enviando ${a.pct}%` : "esperando o celular"}</span>
       <button class="mini" data-tirar="${a.id}" aria-label="Tirar ${esc(a.nome)} da página do celular" title="Tirar da página do celular">×</button></li>`).join("");
     $("#celEnviados").querySelectorAll("[data-tirar]").forEach(b => b.onclick = async () => { await api().celular_tirar(+b.dataset.tirar); celInfo(await api().celular_estado()); });
   }
@@ -3918,6 +4157,7 @@ $("#celEscolher").onclick = async () => {
   celInfo(await api().celular_estado());
 };
 $("#celAuto").onchange = e => api().celular_auto(e.target.checked);
+$("#celIp").onchange = async e => { const r = await api().celular_trocar_ip(e.target.value); if (!r.erro) { celInfo(r); log("Endereço trocado: leia o QR Code de novo no celular.", "ok"); } };
 $("#celDesligar").onclick = async () => { await api().celular_desligar(); celParar(); celInfo(await api().celular_estado()); };
 $("#celNovo").onclick = async () => { celInfo(await api().celular_novo_codigo()); log("Código novo criado: leia o QR Code de novo no celular.", "ok"); };
 
@@ -4066,6 +4306,7 @@ function atuTela(fase, o = {}) {
   $("#atuProcurar").hidden = fase === "baixando" || fase === "instalando" || fase === "erro";
   $("#atuFechar").hidden = fase === "instalando";
   $("#atuBarra").hidden = !(fase === "baixando" || fase === "instalando");
+  $("#dlgAtualizar").classList.toggle("so-barra", fase === "baixando" || fase === "instalando");
   if (o.texto != null) $("#atuTexto").textContent = o.texto;
 }
 async function atuProcurar(silencioso) {
@@ -4259,6 +4500,7 @@ function irDz(nome, focar) {
   if (nome === "icones") setTimeout(() => $("#icBusca").focus(), 50);
   if (nome === "fotos") setTimeout(() => $("#foBusca").focus(), 50);
   if (nome === "cadblocos") cbIniciar();
+  navMudou();
   resumoDesign();
 }
 

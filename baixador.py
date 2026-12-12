@@ -727,6 +727,7 @@ class Api:
                 "spotify_id": self._cfg.get("spotify_id", ""),
                 "celular_auto": bool(self._cfg.get("celular_auto")),
             },
+            "atualizado": "--atualizado" in sys.argv,
             "ffmpeg": bool(self._ffmpeg),
             "deno": bool(self._deno or shutil.which("node")),
             "windows": os.name == "nt",
@@ -1634,19 +1635,17 @@ class Api:
                     pass
                 self._emitir("atualizacao", fase="erro", texto=f"Não consegui baixar a atualização: {e}")
                 return
-            self._emitir("atualizacao", fase="instalando", texto="Instalando… o Baixador vai fechar e abrir de novo sozinho.")
+            self._emitir("atualizacao", fase="instalando", pct=100, texto="Instalando… o Baixador vai fechar e abrir de novo sozinho.")
+            # Instala sem janela nenhuma (/VERYSILENT). O app sai na hora, sem fechar a janela pelo .NET: fechar
+            # a janela enquanto o instalador "fecha os aplicativos" é o que mostrava o erro 'master'.
             try:
-                subprocess.Popen([destino, "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS"],
+                subprocess.Popen([destino, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"],
                                  creationflags=0x00000008 | 0x00000200, close_fds=True)   # DETACHED + NEW_PROCESS_GROUP
             except OSError as e:
                 self._emitir("atualizacao", fase="erro", texto=f"Não consegui abrir o instalador: {e}")
                 return
-            time.sleep(1.5)
-            try:
-                self._janela.destroy()
-            finally:
-                time.sleep(1)
-                os._exit(0)
+            time.sleep(0.6)
+            os._exit(0)
 
         threading.Thread(target=rodar, daemon=True).start()
         return {"ok": True}
@@ -2359,7 +2358,8 @@ class Api:
             dados = self._cfg.get("celular") or {}
             pasta = os.path.join(self._cfg.get("pasta") or os.path.join(os.path.expanduser("~"), "Downloads"),
                                  "Do celular")
-            self._celular = celular.Ponte(pasta, aviso=self._emitir, porta=dados.get("porta"), token=dados.get("token"))
+            self._celular = celular.Ponte(pasta, aviso=self._emitir, porta=dados.get("porta"), token=dados.get("token"),
+                                          pin=dados.get("pin"), ip=dados.get("ip"))
         return self._celular
 
     def celular_ligar(self):
@@ -2368,14 +2368,26 @@ class Api:
             info = p.ligar()
         except Exception as e:  # noqa: BLE001
             return {"erro": str(e)[:200]}
-        if self._cfg.get("celular") != {"porta": p.porta, "token": p.token}:
-            self._cfg["celular"] = {"porta": p.porta, "token": p.token}
-            salvar_config(self._cfg)
+        self._guardar_celular(p)
         diagnostico.passo(f"celular: ligado na porta {p.porta}")
         info["qr"] = self._qr_svg(info["url"])
         info["auto"] = bool(self._cfg.get("celular_auto"))
         info["pasta"] = p.pasta_recebidos
         return info
+
+    def _guardar_celular(self, p):
+        novo = {"porta": p.porta, "token": p.token, "pin": p.pin, "ip": p.ip_pedido}
+        if self._cfg.get("celular") != novo:
+            self._cfg["celular"] = novo
+            salvar_config(self._cfg)
+
+    def celular_trocar_ip(self, ip):
+        p = getattr(self, "_celular", None)
+        if not p or not p.ligado:
+            return {"erro": "Ligue primeiro."}
+        p.trocar_ip(ip)
+        self._guardar_celular(p)
+        return self.celular_ligar()
 
     def _qr_svg(self, texto):
         import base64
@@ -2408,7 +2420,9 @@ class Api:
         self._celular = None
         self._cfg.pop("celular", None)
         import secrets
-        self._cfg["celular"] = {"porta": (p.porta if p else None), "token": secrets.token_urlsafe(9)}
+        import celular
+        self._cfg["celular"] = {"porta": (p.porta if p else None), "token": secrets.token_urlsafe(9),
+                                "pin": celular.novo_pin(), "ip": (p.ip_pedido if p else None)}
         salvar_config(self._cfg)
         return self.celular_ligar()
 

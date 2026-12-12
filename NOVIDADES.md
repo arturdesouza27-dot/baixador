@@ -1,9 +1,9 @@
 ## Novidades
 
-- Legendar vídeo com IA: estilo Reels (palavra em destaque) ou clássico, vídeo legendado e .srt
-- Tirar o fundo de fotos com IA: transparente, de uma cor ou desfocado
-- Assinar PDF: desenhe ou use uma foto da assinatura e arraste até o lugar certo
-- Mandar para o celular pelo Wi-Fi: leia o QR uma vez e os arquivos chegam sozinhos
-- Design: ícones e fotos grátis, blocos de CAD grátis e Imagem → DXF
+- Página inicial: cole um link, atalhos para cada ferramenta e os baixados recentes
+- Botão Voltar no canto de cima (ou Alt + ←) e janela que se ajusta quando fica pequena
+- Celular: endereço curto + código de 4 números, escolha do endereço e barra de progresso
+- Atualização sem janelas: só a barra de progresso, e o app abre de novo sozinho
+- Corrigido o erro do .NET ("master") que aparecia ao atualizar
 
-As IAs de legenda e de fundo baixam o modelo só no primeiro uso. Seus arquivos, histórico e configurações continuam do jeito que estão.
+Na primeira vez, leia o QR do celular de novo: o endereço mudou. Seus arquivos, histórico e configurações continuam do jeito que estão.

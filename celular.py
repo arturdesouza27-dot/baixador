@@ -21,7 +21,11 @@ _MAX_LISTA = 60
 
 
 def ip_local():
-    """O endereço deste PC na rede de casa (não envia nada pela internet)."""
+    return ip_locais()[0]
+
+
+def ip_locais():
+    """Os endereços deste PC na rede de casa, o mais provável primeiro (não envia nada pela internet)."""
     candidatos = []
     for alvo in ("10.255.255.255", "192.168.255.255", "8.8.8.8"):
         try:
@@ -44,8 +48,8 @@ def ip_local():
         if re.match(r"172\.(1[6-9]|2\d|3[01])\.", ip):
             return 2
         return 9 if ip.startswith("127.") else 5
-    candidatos = sorted(set(candidatos), key=nota)
-    return candidatos[0] if candidatos else "127.0.0.1"
+    candidatos = sorted(set(c for c in candidatos if not c.startswith("169.254.")), key=nota)
+    return candidatos or ["127.0.0.1"]
 
 
 def _nome_seguro(nome):
@@ -67,13 +71,17 @@ def _livre(caminho):
 class Ponte:
     """O servidor. `aviso(tipo, **dados)` é chamado quando algo muda (para a tela do PC)."""
 
-    def __init__(self, pasta_recebidos, aviso=None, porta=None, token=None):
+    def __init__(self, pasta_recebidos, aviso=None, porta=None, token=None, pin=None, ip=None):
         self.pasta_recebidos = pasta_recebidos
         self.aviso = aviso or (lambda *a, **k: None)
         self.token = token or secrets.token_urlsafe(9)
+        self.pin = pin if pin and re.fullmatch(r"\d{4}", str(pin)) else novo_pin()
         self.porta_pedida = porta or PORTA_PADRAO
         self.porta = None
+        self.ip_pedido = ip
         self.ip = None
+        self._erros_pin = []      # horários das tentativas erradas (trava depois de muitas)
+        self.recebendo = None     # {"nome", "feito", "total"} enquanto o celular manda algo
         self._srv = None
         self._lista = []          # [{id, caminho, nome, tamanho, quando}]
         self._prox = 1
@@ -87,7 +95,8 @@ class Ponte:
         if self._srv:
             return self.info()
         ultimo = None
-        for porta in (self.porta_pedida, 0):
+        # a porta 80 deixa o endereço curto (sem ":48650"); se estiver ocupada, usa a de sempre
+        for porta in dict.fromkeys((80, self.porta_pedida, PORTA_PADRAO, 0)):
             try:
                 self._srv = ThreadingHTTPServer(("0.0.0.0", porta), self._tratador())
                 break
@@ -97,7 +106,8 @@ class Ponte:
             raise RuntimeError(f"Não consegui abrir a conexão: {ultimo}")
         self._srv.daemon_threads = True
         self.porta = self._srv.server_address[1]
-        self.ip = ip_local()
+        ips = ip_locais()
+        self.ip = self.ip_pedido if self.ip_pedido in ips else ips[0]
         threading.Thread(target=self._srv.serve_forever, daemon=True).start()
         return self.info()
 
@@ -115,20 +125,27 @@ class Ponte:
         return self._srv is not None
 
     def endereco(self):
-        return f"http://{self.ip}:{self.porta}/c/{self.token}/"
+        return f"{self.endereco_curto()}/c/{self.token}/"
+
+    def endereco_curto(self):
+        return f"http://{self.ip}" + ("" if self.porta == 80 else f":{self.porta}")
 
     def conectado(self):
         return time.monotonic() - self._visto < 9
 
     def info(self):
         return {"ligado": self.ligado, "url": self.endereco() if self.ligado else "",
+                "curto": self.endereco_curto().replace("http://", "") if self.ligado else "", "pin": self.pin,
+                "ip": self.ip, "ips": ip_locais() if self.ligado else [],
+                "recebendo": dict(self.recebendo) if self.recebendo else None,
                 "conectado": self.conectado(), "aparelho": self._aparelho,
                 "enviados": [self._publico(x) for x in self._lista][-20:][::-1],
                 "recebidos": self.recebidos[-20:][::-1]}
 
     @staticmethod
     def _publico(x):
-        return {k: x[k] for k in ("id", "nome", "tamanho", "quando", "caminho")} | {"baixado": x.get("baixado", False)}
+        return {k: x[k] for k in ("id", "nome", "tamanho", "quando", "caminho")} | {
+            "baixado": x.get("baixado", False), "pct": _pct(x)}
 
     # ------------------------------------------------------------------ mandar
     def mandar(self, caminhos):
@@ -151,6 +168,22 @@ class Ponte:
         with self._lock:
             self._lista = [x for x in self._lista if x["id"] != int(ident)]
 
+    def trocar_ip(self, ip):
+        if ip in ip_locais():
+            self.ip = self.ip_pedido = ip
+        return self.info()
+
+    def pin_certo(self, tentativa):
+        agora = time.monotonic()
+        self._erros_pin = [t for t in self._erros_pin if agora - t < 300]
+        if len(self._erros_pin) >= 8:
+            return None                                   # travado por 5 minutos
+        if secrets.compare_digest(str(tentativa or "").strip(), self.pin):
+            self._erros_pin.clear()
+            return True
+        self._erros_pin.append(agora)
+        return False
+
     # ------------------------------------------------------------------ HTTP
     def _tratador(self):
         ponte = self
@@ -165,6 +198,8 @@ class Ponte:
             def _rota(self):
                 partes = urllib.parse.urlsplit(self.path)
                 pedacos = [p for p in partes.path.split("/") if p]
+                if not pedacos or pedacos == ["pin"]:
+                    return "#" + "/".join(pedacos), {}
                 if len(pedacos) < 2 or pedacos[0] != "c" or not secrets.compare_digest(pedacos[1], ponte.token):
                     return None, {}
                 return "/".join(pedacos[2:]), urllib.parse.parse_qs(partes.query)
@@ -198,13 +233,16 @@ class Ponte:
                 rota, q = self._rota()
                 if rota is None:
                     return self._resp(404, "Endereço não encontrado. Leia o QR Code de novo no Baixador.")
+                if rota.startswith("#"):
+                    return self._resp(200, PAGINA_PIN, "text/html; charset=utf-8")
                 if rota == "":
                     return self._resp(200, PAGINA, "text/html; charset=utf-8")
                 if rota == "lista":
                     self._viu()
                     with ponte._lock:
                         lista = [{"id": x["id"], "nome": x["nome"], "tamanho": x["tamanho"], "quando": x["quando"],
-                                  "tipo": mimetypes.guess_type(x["nome"])[0] or ""} for x in ponte._lista]
+                                  "tipo": mimetypes.guess_type(x["nome"])[0] or "", "pct": _pct(x),
+                                  "baixado": x.get("baixado", False)} for x in ponte._lista]
                     return self._resp(200, json.dumps({"arquivos": lista}), "application/json")
                 m = re.fullmatch(r"arq/(\d+)(?:/.*)?", rota)
                 if m:
@@ -244,16 +282,19 @@ class Ponte:
                 self.end_headers()
                 if self.command == "HEAD":
                     return
+                x["total"] = tam
                 with open(x["caminho"], "rb") as f:
                     f.seek(ini)
                     falta = fim - ini + 1
                     while falta > 0:
-                        bloco = f.read(min(1 << 20, falta))
+                        bloco = f.read(min(1 << 18, falta))
                         if not bloco:
                             break
                         self.wfile.write(bloco)
                         falta -= len(bloco)
-                if baixar and ini == 0 and not x.get("baixado"):
+                        if baixar:
+                            x["enviado"] = max(x.get("enviado", 0), fim + 1 - falta)
+                if baixar and falta <= 0 and fim == tam - 1 and not x.get("baixado"):
                     x["baixado"] = True
                     ponte.aviso("celular", fase="baixou", nome=x["nome"], id=x["id"])
 
@@ -261,6 +302,18 @@ class Ponte:
                 rota, q = self._rota()
                 if rota is None:
                     return self._resp(404, "Endereço não encontrado.")
+                if rota == "#pin":
+                    try:
+                        tam = min(int(self.headers.get("Content-Length", "0")), 200)
+                    except ValueError:
+                        tam = 0
+                    tentativa = self.rfile.read(tam).decode("utf-8", "ignore") if tam else ""
+                    ok = ponte.pin_certo(tentativa)
+                    if ok is None:
+                        return self._resp(429, json.dumps({"erro": "Muitas tentativas erradas. Espere 5 minutos."}), "application/json")
+                    if not ok:
+                        return self._resp(403, json.dumps({"erro": "Código errado. Confira o número na tela do PC."}), "application/json")
+                    return self._resp(200, json.dumps({"url": f"/c/{ponte.token}/"}), "application/json")
                 if rota != "enviar":
                     return self._resp(404, "Não encontrado.")
                 self._viu()
@@ -272,15 +325,17 @@ class Ponte:
                 os.makedirs(ponte.pasta_recebidos, exist_ok=True)
                 destino = _livre(os.path.join(ponte.pasta_recebidos, nome))
                 temp = destino + ".parcial"
+                ponte.recebendo = {"nome": nome, "feito": 0, "total": tam}
                 try:
                     with open(temp, "wb") as f:
                         falta = tam
                         while falta > 0:
-                            bloco = self.rfile.read(min(1 << 20, falta))
+                            bloco = self.rfile.read(min(1 << 18, falta))
                             if not bloco:
                                 break
                             f.write(bloco)
                             falta -= len(bloco)
+                            ponte.recebendo["feito"] = tam - falta
                     if falta > 0:
                         raise OSError("envio interrompido")
                     os.replace(temp, destino)
@@ -290,6 +345,8 @@ class Ponte:
                     except OSError:
                         pass
                     return self._resp(500, f"Não consegui salvar: {e}")
+                finally:
+                    ponte.recebendo = None
                 item = {"nome": os.path.basename(destino), "caminho": destino, "tamanho": tam,
                         "pasta": os.path.dirname(destino), "quando": time.time()}
                 ponte.recebidos.append(item)
@@ -297,6 +354,51 @@ class Ponte:
                 return self._resp(200, json.dumps({"ok": True, "nome": item["nome"]}), "application/json")
 
         return T
+
+
+def _pct(x):
+    """Quanto do arquivo o celular já recebeu (0 a 100)."""
+    if x.get("baixado"):
+        return 100
+    tot = x.get("total") or x.get("tamanho") or 0
+    return round(min(99, x.get("enviado", 0) * 100 / tot)) if tot else 0
+
+
+def novo_pin():
+    return f"{secrets.randbelow(10000):04d}"
+
+
+# ---------------------------------------------------------------------- página do código (endereço curto)
+PAGINA_PIN = r"""<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>Baixador</title>
+<style>
+ :root{color-scheme:dark}
+ body{margin:0;min-height:100vh;display:grid;place-items:center;background:#000;color:#f2f2f2;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+ main{width:min(22rem,88vw);text-align:center}
+ h1{font:italic 600 2rem Georgia,serif;margin:0 0 .4rem}
+ p{color:#9a9a9a;margin:0 0 1.4rem}
+ input{width:100%;box-sizing:border-box;font:600 2.4rem/1 ui-monospace,Consolas,monospace;letter-spacing:.5em;text-align:center;padding:.6rem 0 .6rem .5em;background:#111;color:#fff;border:1px solid #444;border-radius:12px}
+ input:focus{outline:2px solid #fff;border-color:#fff}
+ button{margin-top:1rem;width:100%;font:inherit;font-weight:700;padding:.85rem;border:0;border-radius:12px;background:#fff;color:#000}
+ #erro{color:#ff8a8a;min-height:1.4em;margin-top:.8rem}
+</style></head><body><main>
+<h1>Baixador</h1>
+<p>Digite o código de 4 números que aparece no PC, em “Mandar para o celular”.</p>
+<form id="f"><input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" autofocus aria-label="Código">
+<button>Entrar</button></form><div id="erro" role="alert"></div>
+<script>
+document.getElementById("f").onsubmit = async e => {
+  e.preventDefault();
+  const r = await fetch("/pin", { method: "POST", body: document.getElementById("pin").value });
+  const d = await r.json().catch(() => ({}));
+  if (r.ok && d.url) { localStorage.setItem("bx_url", d.url); location.replace(d.url); }
+  else document.getElementById("erro").textContent = d.erro || "Não deu certo. Tente de novo.";
+};
+document.getElementById("pin").oninput = e => { if (e.target.value.length === 4) document.getElementById("f").requestSubmit(); };
+</script></main></body></html>"""
 
 
 # ---------------------------------------------------------------------- página do celular
@@ -330,6 +432,7 @@ PAGINA = r"""<!doctype html>
  label.sw{display:flex;gap:.6rem;align-items:center;font-size:.92rem;margin-top:.7rem}
  input[type=checkbox]{width:1.2rem;height:1.2rem}
  .barra{height:6px;background:#222;border-radius:3px;overflow:hidden;margin-top:.6rem}
+ li .barra{margin-top:.35rem;height:4px}
  .barra i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
  #aviso{position:fixed;left:1rem;right:1rem;bottom:max(1rem,env(safe-area-inset-bottom));background:#fff;color:#000;padding:.8rem 1rem;border-radius:12px;font-weight:600;transform:translateY(160%);transition:transform .25s}
  #aviso.on{transform:none}
@@ -375,7 +478,10 @@ function desenhar(arqs) {
   $("#lista").innerHTML = arqs.slice().reverse().map(a => {
     const img = /^image\//.test(a.tipo), ext = (a.nome.split(".").pop() || "").slice(0, 4);
     const mini = img ? `<img class="mini" src="${base}arq/${a.id}?ver=1" alt="" loading="lazy">` : `<span class="mini">${esc(ext)}</span>`;
-    return `<li data-id="${a.id}">${mini}<span class="txt"><div class="nome">${esc(a.nome)}</div><div class="det">${tam(a.tamanho)}</div></span>
+    const andando = a.pct > 0 && a.pct < 100;
+    return `<li data-id="${a.id}">${mini}<span class="txt"><div class="nome">${esc(a.nome)}</div>
+      <div class="det">${tam(a.tamanho)}${a.baixado ? " · ✓ salvo" : andando ? ` · baixando ${a.pct}%` : ""}</div>
+      ${andando ? `<div class="barra"><i style="width:${a.pct}%"></i></div>` : ""}</span>
       <a class="btn" href="${base}arq/${a.id}/${encodeURIComponent(a.nome)}" download="${esc(a.nome)}">Salvar</a></li>`;
   }).join("");
 }
@@ -396,10 +502,11 @@ async function olhar() {
       if ($("#auto").checked) novos.forEach((a, i) => setTimeout(() => baixar(a), i * 900));
     }
     primeira = false;
+    olhar.rapido = arquivos.some(a => a.pct > 0 && a.pct < 100);
   } catch (e) {
     if (++falhas > 1) { $("#estado").classList.remove("ok"); $("#estadoTxt").textContent = "Sem conexão com o PC. Ele está ligado e no mesmo Wi-Fi?"; }
   }
-  setTimeout(olhar, document.hidden ? 4000 : 2000);
+  setTimeout(olhar, document.hidden ? 4000 : olhar.rapido ? 700 : 2000);
 }
 olhar();
 document.addEventListener("visibilitychange", () => { if (!document.hidden && $("#acordado").checked) acordar(); });
