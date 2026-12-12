@@ -1991,11 +1991,20 @@ window.addEventListener("focus", () => setTimeout(conferirAreaTransferencia, 150
 /* ---------- arrastar e soltar ---------- */
 let arrastes = 0;
 const temArquivos = e => [...(e.dataTransfer && e.dataTransfer.types || [])].includes("Files");
-window.addEventListener("dragenter", e => { if (!temArquivos(e)) return; arrastes++; $("#soltarAviso").hidden = false; });
-window.addEventListener("dragleave", e => { if (!temArquivos(e)) return; if (--arrastes <= 0) { arrastes = 0; $("#soltarAviso").hidden = true; } });
-window.addEventListener("dragover", e => { if (temArquivos(e) || !(e.target.closest && e.target.closest("#reorgGrade"))) e.preventDefault(); });
+let fimArraste = 0;
+function esconderSoltar() { arrastes = 0; clearTimeout(fimArraste); $("#soltarAviso").hidden = true; }
+function mostrarSoltar() {   // some sozinho se o arraste sair da janela ou for cancelado sem aviso
+  $("#soltarAviso").hidden = false; clearTimeout(fimArraste); fimArraste = setTimeout(esconderSoltar, 700);
+}
+window.addEventListener("dragenter", e => { if (!temArquivos(e)) return; arrastes++; mostrarSoltar(); });
+window.addEventListener("dragleave", e => { if (!temArquivos(e)) return; if (--arrastes <= 0) esconderSoltar(); });
+window.addEventListener("dragover", e => { if (temArquivos(e)) mostrarSoltar();
+  if (temArquivos(e) || !(e.target.closest && e.target.closest("#reorgGrade"))) e.preventDefault(); });
+window.addEventListener("dragend", esconderSoltar);
+window.addEventListener("blur", esconderSoltar);
+window.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#soltarAviso").hidden) esconderSoltar(); });
 window.addEventListener("drop", e => {
-  arrastes = 0; $("#soltarAviso").hidden = true;
+  esconderSoltar();
   if (temArquivos(e)) { e.preventDefault(); return; }               // arquivos: o programa entrega o caminho
   if (e.target.closest && e.target.closest("#reorgGrade")) return;
   const t = (e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain") || "").trim();
@@ -2007,21 +2016,22 @@ window.addEventListener("drop", e => {
   detectar(); expandirSpotify(); if (BAIXAR.includes(abaAtual())) prepararPrevia();
   status(`${links.length} link(s) adicionado(s).`);
 });
-const TIPOS_FERR = { pdf: ["pdf"], imagem: ["imagem"], video: ["video"], midia: ["video", "audio"], foto_midia: ["imagem", "video", "audio"],
+const TIPOS_FERR = { pdf: ["pdf"], imagem: ["imagem"], video: ["video"], visual: ["imagem", "video"], midia: ["video", "audio"], foto_midia: ["imagem", "video", "audio"],
                     comprimivel: ["video", "audio", "imagem", "pdf", "documento", "planilha", "apresentacao", "ebook"] };
 async function soltarArquivos(arqs) {
+  esconderSoltar();
   if (!arqs.length) return;
   let aba = abaAtual();
   if (aba === "formato") aba = "ferr";
   if (aba === "pdf" || aba === "ferr") {
     if (pdf.menu) {          // no menu: abre a ferramenta que aceita esses arquivos (a última usada, se servir)
-      const serve = f => !f.semArquivos && arqs.some(a => TIPOS_FERR[f.arquivo || "pdf"].includes(a.tipo));
+      const serve = f => !f.semArquivos && arqs.some(a => (TIPOS_FERR[f.arquivo || "pdf"] || []).includes(a.tipo));
       const f = serve(pdf.atual) ? pdf.atual : LISTA.find(serve);
       if (f) abrirFerramenta(f.id);
     }
     const f = pdf.atual;
     if (f.semArquivos) { pdfStatus("Esta ferramenta não usa arquivos."); return; }
-    const aceitos = TIPOS_FERR[f.arquivo || "pdf"];
+    const aceitos = TIPOS_FERR[f.arquivo || "pdf"] || ["imagem", "video", "audio", "pdf"];
     const bons = arqs.filter(a => aceitos.includes(a.tipo));
     if (bons.length) pdfAdicionar(bons);
     if (bons.length < arqs.length) pdfStatus(`${bons.length} adicionado(s). ${arqs.length - bons.length} não serve(m) para “${f.titulo}”.`);
