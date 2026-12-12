@@ -61,6 +61,15 @@ O visual é em **blocos**: em tela larga, o conteúdo fica à esquerda e o cart�
 - **Lista de nomes:** escreva `Artista - Música`, uma por linha, ou importe um **CSV/TXT**
   pelo botão **Importar lista**. Funciona com CSVs do Exportify, TuneMyMusic e outros.
 
+## Sites dentro do app
+
+Quando algo só pode ser baixado no site (mockups, texturas do Unblast, sites de blocos de CAD,
+Exportify…), ele abre numa **janela do próprio Baixador**, não no navegador. Links que abririam uma
+nova guia ficam nessa mesma janela, e ela tem um botão **← Voltar** no canto de baixo (ou Alt + ←).
+Tudo o que você baixar lá vai **direto** para Downloads\Baixados de sites, sem perguntar onde
+salvar. Um quadro no canto do app mostra a barra de progresso e, no fim, **Abrir**, **Abrir pasta**
+e **No celular** (com "Mandar sozinho" ligado, vai para o celular sem clicar).
+
 ## Fila, histórico e avisos
 
 - **Fila:** cada vídeo ou música aparece numa lista com miniatura, nome e barra de progresso.
@@ -222,12 +231,12 @@ O Design tem três áreas, escolhidas no topo: **Design gráfico**, **Ambientes 
   4000 px, sem emenda (repetem sem aparecer a junta), com cor, intensidade e tamanho dos detalhes.
   Granulado, retícula, poeira e grunge saem em PNG com fundo transparente, para pôr por cima da
   arte. "Outra variação" gera outra versão. Ficam em Downloads\Texturas\Design gráfico. Em
-  **Da internet** tem as texturas grátis do **Unblast** (o botão abre o site para baixar).
+  **Da internet** tem as texturas grátis do **Unblast** (o botão abre o site numa janela do app).
 - **Mockups:** escolha (ou arraste / cole) a sua arte e veja num **pôster na parede**, **quadro com
   moldura**, **cartões de visita**, **tela de celular**, **capa de livro** ou **post no feed**, com a
   cor de fundo que quiser. Salva em alta (3200 px) em Downloads\Mockups, sem Photoshop. Em
   **Mockups prontos (PSD)** tem milhares de mockups grátis do **Unblast** e do **Mockups Design**
-  (caneca, camiseta, embalagem, sacola, outdoor…). O botão abre o site, onde fica o download.
+  (caneca, camiseta, embalagem, sacola, outdoor…). O botão abre o site numa janela do app.
 
 - **Fontes:** as mais de 1.800 fontes grátis do Google Fonts (pode usar até em trabalho
   comercial) e as fontes do seu PC, com o seu próprio texto de exemplo, tamanho, estilo

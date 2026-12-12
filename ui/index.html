@@ -862,6 +862,21 @@
     #btnVoltar { left: 1rem; }
     main { padding: 3.7rem 1.1rem 2.5rem; }
   }
+
+  /* downloads feitos na janela de site */
+  .sb-painel { position: fixed; right: 1rem; bottom: 1rem; z-index: 60; width: min(24rem, calc(100vw - 2rem)); max-height: 50vh; overflow: auto;
+               background: var(--fundo); border: 1px solid var(--linha2); border-radius: var(--raio); box-shadow: 0 12px 40px rgba(0,0,0,.35); padding: .8rem 1rem; }
+  .sb-topo { display: flex; align-items: center; justify-content: space-between; margin-bottom: .4rem; }
+  .sb-painel ul { list-style: none; margin: 0; padding: 0; }
+  .sb-painel li { padding: .55rem 0; border-top: 1px solid var(--linha); display: grid; gap: .35rem; }
+  .sb-painel .nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sb-painel .meta { color: var(--fraco); font-size: .84rem; font-style: italic; }
+  .sb-painel .barra { height: 6px; border-radius: 99px; background: var(--linha); overflow: hidden; }
+  .sb-painel .barra span { display: block; height: 100%; width: 0; background: var(--texto); transition: width .2s; }
+  .sb-painel .barra.indef span { width: 35%; animation: sbIr 1.1s linear infinite; }
+  @keyframes sbIr { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+  .sb-painel .linha { gap: .4rem; flex-wrap: wrap; }
+  .sb-painel .btn { padding: .2rem .65rem; font-size: .86rem; }
 </style>
 </head>
 <body>
@@ -908,6 +923,10 @@
   </aside>
 
   <main>
+    <section id="sbPainel" class="sb-painel" hidden aria-label="Baixados de sites">
+      <div class="sb-topo"><b>Baixados de sites</b><button class="mini" id="sbFechar" aria-label="Fechar" title="Fechar">×</button></div>
+      <ul id="sbLista"></ul>
+    </section>
     <button class="engrenagem" id="btnVoltar" hidden aria-label="Voltar" title="Voltar (Alt + ←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="engrenagem" id="btnConfig" aria-label="Configurações" title="Configurações: salvar em, histórico, tema, atualizar…" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M10.3 2.8h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9-2.6-.5v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8z"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
     <div class="cfg-topo" id="cfgTopo" hidden>
@@ -1779,7 +1798,7 @@
         <ul class="resultados" id="cbResultados" aria-label="Arquivos criados"></ul>
         <div id="cbLista"></div>
         <details class="cartao" style="margin-top:1rem"><summary>Mais blocos em sites grátis</summary>
-          <p class="dica">Estes sites têm milhares de blocos prontos (abrem no navegador):</p>
+          <p class="dica">Estes sites têm milhares de blocos prontos. Eles abrem numa janela do Baixador, e o que você baixar lá vai direto para Downloads\Baixados de sites.</p>
           <div class="linha" id="cbSites"></div>
         </details>
       </div>
@@ -1983,7 +2002,7 @@
     </div>
     <div class="opcao">
       <h3>Usar chaves da API do Spotify <span class="selo">opcional</span></h3>
-      <p>Para colar só o link da playlist, de qualquer tamanho. Crie um app gratuito em <a href="#" data-link="https://developer.spotify.com/dashboard">developer.spotify.com</a> (Redirect URI: <kbd>http://127.0.0.1:8888/callback</kbd>, marque “Web API”) e cole o Client ID e o Client Secret.</p>
+      <p>Para colar só o link da playlist, de qualquer tamanho. Crie um app gratuito em <a href="#" data-fora data-link="https://developer.spotify.com/dashboard">developer.spotify.com</a> (Redirect URI: <kbd>http://127.0.0.1:8888/callback</kbd>, marque “Web API”) e cole o Client ID e o Client Secret.</p>
       <div class="campo"><label for="spId">Client ID</label><input type="text" id="spId" autocomplete="off"></div>
       <div class="campo"><label for="spSec">Client Secret</label><input type="text" id="spSec" autocomplete="off" placeholder="(mantém o atual se ficar vazio)" style="-webkit-text-security:disc"></div>
       <div class="resultado" id="spRes" role="status"></div>
@@ -3287,6 +3306,7 @@ $("#menuLigar").onclick = async () => {
 /* =================================================================== eventos vindos do Python */
 window.app = {
   evento(e) {
+    if (e.tipo === "site_baixa") { sbEvento(e); return; }
     if (e.tipo === "textura") { texEvento(e); return; }
     if (e.tipo === "hdri") { hdriEvento(e); return; }
     if (e.tipo === "log") log(e.texto, e.nivel);
@@ -3433,7 +3453,7 @@ $("#seg").addEventListener("keydown", e => {
     document.querySelector(`#seg button[data-tipo="${novo}"]`).focus();
   }
 });
-document.querySelectorAll("[data-link]").forEach(a => a.onclick = e => { e.preventDefault(); api().abrir_link(a.dataset.link); });
+document.querySelectorAll("[data-link]").forEach(a => a.onclick = e => { e.preventDefault(); api().abrir_link(a.dataset.link, a.hasAttribute("data-fora")); });
 $("#spTestar").onclick = async () => {
   $("#spRes").textContent = "Testando…";
   const r = await api().testar_spotify($("#spId").value, $("#spSec").value);
@@ -4326,7 +4346,7 @@ function atuAbrir() {
 }
 $("#btnAtualizar").onclick = () => { if (!atu.ocupado) atuProcurar(false); atuAbrir(); };
 $("#atuProcurar").onclick = () => { if (!atu.ocupado) atuProcurar(false); };
-$("#atuPagina").onclick = () => atu.info && atu.info.pagina && api().abrir_link(atu.info.pagina);
+$("#atuPagina").onclick = () => atu.info && atu.info.pagina && api().abrir_link(atu.info.pagina, true);
 $("#atuFechar").onclick = () => $("#dlgAtualizar").close();
 $("#dlgAtualizar").addEventListener("cancel", e => { if (atu.fase === "instalando") e.preventDefault(); });
 $("#dlgAtualizar").addEventListener("close", () => atuFundo(false));
@@ -4334,7 +4354,7 @@ $("#atuInstalar").onclick = async () => {
   const f = atu.fase;
   if (f === "ok") { $("#dlgAtualizar").close(); return; }
   if (f === "erro") { atuProcurar(false); return; }
-  if (f === "dev" || (f === "nova" && !(atu.info || {}).windows)) { atu.info && atu.info.pagina && api().abrir_link(atu.info.pagina); return; }
+  if (f === "dev" || (f === "nova" && !(atu.info || {}).windows)) { atu.info && atu.info.pagina && api().abrir_link(atu.info.pagina, true); return; }
   if (f !== "nova") return;
   const r = await api().atualizacao_instalar();
   if (r.erro) { $("#atuTexto").textContent = r.erro; return; }
@@ -4788,12 +4808,12 @@ async function galeria(qual, mais) {
   if (r.erro) { info.textContent = r.erro; return; }
   g.itens += r.itens.length;
   const site = qual === "tg" || g.site === "unblast" ? "Unblast" : "Mockups Design";
-  info.textContent = r.total ? `${r.total.toLocaleString("pt-BR")} no ${site}. Grátis: o botão abre a página do site, onde fica o download (veja a licença lá).` : `Nada encontrado no ${site}.`;
+  info.textContent = r.total ? `${r.total.toLocaleString("pt-BR")} no ${site}. Grátis: “Baixar” abre o site numa janela do Baixador; clique no download de lá e o arquivo vai direto para Downloads\\Baixados de sites (veja a licença no site).` : `Nada encontrado no ${site}.`;
   for (const it of r.itens) {
     const li = document.createElement("li");
     li.innerHTML = `<button type="button" class="tex-img" data-ver aria-label="Abrir ${esc(it.nome)} no site"><img loading="lazy" alt="" src="${esc(it.miniatura)}"></button>
       <div class="tex-info"><b title="${esc(it.nome)}">${esc(it.nome)}</b></div>
-      <div class="tex-acoes"><button class="btn" data-ver>Abrir para baixar</button></div>`;
+      <div class="tex-acoes"><button class="btn" data-ver>Baixar</button></div>`;
     li.querySelectorAll("[data-ver]").forEach(b => b.onclick = () => api().abrir_link(it.pagina));
     lista.appendChild(li);
   }
@@ -5728,6 +5748,37 @@ usarKit("pdf");
 irAba("links", false);
 if (window.pywebview && window.pywebview.api && window.pywebview.api.estado_inicial) iniciarApp();
 else window.addEventListener("pywebviewready", iniciarApp);
+
+/* =================================================================== baixados de sites (janela de site) */
+const sb = new Map();
+function sbEvento(e) {
+  const painel = $("#sbPainel"); painel.hidden = false;
+  let li = sb.get(e.id);
+  if (!li) {
+    li = document.createElement("li"); sb.set(e.id, li); $("#sbLista").prepend(li);
+    li.innerHTML = `<div class="nome"></div><div class="barra"><span></span></div><div class="meta" role="status"></div><div class="linha" hidden>
+      <button class="btn" data-a="abrir">Abrir</button><button class="btn" data-a="pasta">Abrir pasta</button><button class="btn" data-a="cel">No celular</button></div>`;
+    li.querySelector(".linha").onclick = ev => {
+      const b = ev.target.closest("[data-a]"); if (!b || !li.dataset.arq) return;
+      if (b.dataset.a === "abrir") api().abrir_arquivo(li.dataset.arq);
+      else if (b.dataset.a === "pasta") api().mostrar_arquivo(li.dataset.arq);
+      else celMandar([li.dataset.arq]);
+    };
+  }
+  li.querySelector(".nome").textContent = e.nome || "arquivo"; li.querySelector(".nome").title = e.nome || "";
+  const barra = li.querySelector(".barra"), meta = li.querySelector(".meta");
+  if (e.fase === "baixando") {
+    barra.hidden = false; barra.classList.toggle("indef", e.pct == null);
+    barra.firstElementChild.style.width = (e.pct || 0) + "%";
+    meta.textContent = e.pct == null ? `Baixando… ${e.feito ? tamanho(e.feito) : ""}` : `Baixando… ${e.pct}%${e.total ? " de " + tamanho(e.total) : ""}`;
+  } else if (e.fase === "pronto") {
+    barra.hidden = true; li.dataset.arq = e.arquivo; li.querySelector(".linha").hidden = false;
+    meta.textContent = "✓ Salvo em Downloads\\Baixados de sites";
+  } else if (e.fase === "erro") {
+    barra.hidden = true; meta.textContent = e.erro || "Não deu certo.";
+  }
+}
+$("#sbFechar").onclick = () => { $("#sbPainel").hidden = true; for (const [k, li] of sb) if (li.dataset.arq || li.querySelector(".barra").hidden) { li.remove(); sb.delete(k); } };
 </script>
 </body>
 </html>

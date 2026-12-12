@@ -764,9 +764,109 @@ class Api:
         except OSError as e:
             return str(e)
 
-    def abrir_link(self, url):
-        if url.startswith("https://"):
-            webbrowser.open(url)
+    def abrir_link(self, url, fora=False):
+        """Sites abrem numa janela do próprio app; o que for baixado nela vai direto para a pasta."""
+        if not str(url or "").startswith("https://"):
+            return
+        if not fora and self._janela:
+            try:
+                self._abrir_site(url)
+                return
+            except Exception as e:  # noqa: BLE001
+                diagnostico.passo(f"janela de site falhou: {e}")
+        webbrowser.open(url)
+
+    def _abrir_site(self, url):
+        import webview
+        j = getattr(self, "_site", None)
+        if j is not None:
+            try:
+                j.load_url(url)
+                j.restore()
+                j.show()
+                return
+            except Exception:  # noqa: BLE001
+                self._site = None
+        j = webview.create_window(f"{APP_NOME} · site", url=url, width=1180, height=860, min_size=(600, 480),
+                                  background_color="#0f0f0f", text_select=True)
+        self._site = j
+
+        def carregou():
+            try:
+                j.evaluate_js(JS_SITE)
+            except Exception:  # noqa: BLE001
+                pass
+        j.events.loaded += carregou
+
+        def fechou():
+            self._site = None
+        j.events.closed += fechou
+
+    def _pasta_sites(self):
+        import design
+        pasta = os.path.join(design.pasta_downloads(), "Baixados de sites")
+        os.makedirs(pasta, exist_ok=True)
+        return pasta
+
+    def _emitir_fora(self, tipo, **dados):
+        """Avisa a tela por outra linha: os eventos do WebView2 chegam na linha da janela, e
+        evaluate_js chamado de lá travaria esperando a própria janela."""
+        if not getattr(self, "_fila_fora", None):
+            self._fila_fora = queue.Queue()
+
+            def laco():
+                while True:
+                    t, d = self._fila_fora.get()
+                    self._emitir(t, **d)
+            threading.Thread(target=laco, daemon=True).start()
+        self._fila_fora.put((tipo, dados))
+
+    def _download_de_site(self, args):
+        """Chamado pelo WebView2 quando um site começa um download: salva direto, sem perguntar."""
+        nome = os.path.basename(str(args.ResultFilePath or "")) or "arquivo"
+        nome = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", nome).strip(" .") or "arquivo"
+        base, ext = os.path.splitext(nome)
+        pasta = self._pasta_sites()
+        destino, n = os.path.join(pasta, nome), 2
+        while os.path.exists(destino):
+            destino = os.path.join(pasta, f"{base} ({n}){ext}")
+            n += 1
+        args.ResultFilePath = destino
+        try:
+            args.Handled = True                     # sem a janelinha de downloads do Edge
+        except Exception:  # noqa: BLE001
+            pass
+        self._n_site = getattr(self, "_n_site", 0) + 1
+        ident, op, ultimo = self._n_site, args.DownloadOperation, [0.0]
+        self._emitir_fora("site_baixa", id=ident, nome=os.path.basename(destino), fase="baixando", pct=None, feito=0, total=0)
+
+        def progresso(*_):
+            try:
+                agora = time.monotonic()
+                if agora - ultimo[0] < 0.25:
+                    return
+                ultimo[0] = agora
+                total = int(op.TotalBytesToReceive or 0)
+                feito = int(op.BytesReceived or 0)
+                self._emitir_fora("site_baixa", id=ident, nome=os.path.basename(destino), fase="baixando",
+                             pct=round(feito * 100 / total) if total else None, feito=feito, total=total)
+            except Exception:  # noqa: BLE001
+                pass
+
+        def estado(*_):
+            try:
+                st = str(op.State)
+                if st.endswith("Completed"):
+                    final = str(op.ResultFilePath or destino)
+                    self._emitir_fora("site_baixa", id=ident, nome=os.path.basename(final), fase="pronto", pct=100,
+                                 arquivo=final, pasta=os.path.dirname(final))
+                elif st.endswith("Interrupted"):
+                    self._emitir_fora("site_baixa", id=ident, nome=os.path.basename(destino), fase="erro",
+                                 erro="O download foi interrompido pelo site.")
+            except Exception:  # noqa: BLE001
+                pass
+        op.BytesReceivedChanged += progresso
+        op.StateChanged += estado
 
     def importar_lista(self):
         import webview
@@ -2343,6 +2443,8 @@ class Api:
             caminhos = []
             if tipo == "item" and dados.get("estado") == "pronto" and dados.get("arquivo"):
                 caminhos = [dados["arquivo"]]
+            elif tipo == "site_baixa" and dados.get("fase") == "pronto" and dados.get("arquivo"):
+                caminhos = [dados["arquivo"]]
             elif tipo in ("pdf_fim", "conv_fim") and dados.get("arquivos"):
                 caminhos = [a["caminho"] for a in dados["arquivos"]]
             if caminhos:
@@ -2876,8 +2978,41 @@ def icone_janela():
     return recurso("icone.ico")
 
 
+JS_SITE = r"""(() => {
+  if (window.__bxVoltar) return; window.__bxVoltar = 1;
+  const b = document.createElement("button");
+  b.textContent = "\u2190 Voltar"; b.title = "Voltar (Alt + \u2190)";
+  b.style.cssText = "position:fixed;left:12px;bottom:12px;z-index:2147483647;font:600 14px system-ui,sans-serif;" +
+    "padding:8px 14px;border-radius:999px;border:1px solid #444;background:#111;color:#fff;cursor:pointer;opacity:.9;box-shadow:0 4px 16px rgba(0,0,0,.35)";
+  b.onclick = () => history.back();
+  (document.body || document.documentElement).appendChild(b);
+  addEventListener("keydown", e => { if (e.altKey && e.key === "ArrowLeft") { e.preventDefault(); history.back(); } });
+})();"""
+
+
+def ligar_downloads(api):
+    """Downloads feitos na janela de site vão direto para Downloads/Baixados de sites, sem perguntar."""
+    ec = sys.modules.get("webview.platforms.edgechromium")
+    if not ec or not hasattr(ec, "EdgeChrome") or getattr(ec.EdgeChrome, "_baixador", False):
+        return
+    original = ec.EdgeChrome.on_download_starting
+
+    def baixando(self, sender, args):
+        try:
+            api._download_de_site(args)
+        except Exception as e:  # noqa: BLE001
+            diagnostico.passo(f"download de site: {e}")
+            original(self, sender, args)
+    ec.EdgeChrome.on_download_starting = baixando
+    ec.EdgeChrome._baixador = True
+
+
 def ligar_soltar(janela, api):
     """Arrastar arquivos para dentro da janela: o pywebview entrega o caminho completo."""
+    try:
+        ligar_downloads(api)
+    except Exception as e:  # noqa: BLE001
+        diagnostico.passo(f"downloads de site indisponíveis: {e}")
     try:
         from webview.dom import DOMEventHandler
     except Exception:  # noqa: BLE001
@@ -2916,6 +3051,11 @@ def main():
     diagnostico.passo(f"tela: {html}")
     if not html:
         raise RuntimeError("A pasta 'ui' não foi encontrada junto do programa.")
+    try:   # links de "nova guia" ficam dentro do app; downloads permitidos (salvos direto, ver ligar_downloads)
+        webview.settings["ALLOW_DOWNLOADS"] = True
+        webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = False
+    except Exception:  # noqa: BLE001
+        pass
     janela = webview.create_window(
         APP_NOME, url=html, js_api=api, width=1000, height=880, min_size=(720, 640),
         background_color="#0f0f0f", text_select=True)
