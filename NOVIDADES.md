@@ -1,9 +1,9 @@
 ## Novidades
 
-- Mockups: Mockups Design primeiro (com as fotos); no Unblast, um quadro no lugar da imagem quebrada
-- Atualizar baixa direto a versão mais nova, sem passar pelas do meio
-- O Baixador abre de novo sozinho quando a atualização termina
-- "Salvar em" agora fica dentro de Configurações → Geral
-- CAD: 71 blocos com medidas em centímetros do seu jeito
+- Mais sites de mockups: Mockup Den, PSFiles, Free Mockup Zone, GraphicBurger e Freebiesbug
+- Todo download pergunta onde salvar (dá para desligar em Configurações → Geral)
+- Novas ferramentas de texto: contar palavras, corrigir, maiúsculas, limpar e comparar textos
+- Referência ABNT pronta e salvar texto em Word ou PDF com margens ABNT
+- Transcrever áudio ou vídeo para um texto em Word
 
 Seus arquivos, histórico e configurações continuam do jeito que estão.

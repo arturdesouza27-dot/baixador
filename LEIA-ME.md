@@ -66,8 +66,8 @@ O visual é em **blocos**: em tela larga, o conteúdo fica à esquerda e o cart�
 Quando algo só pode ser baixado no site (mockups, texturas do Unblast, sites de blocos de CAD,
 Exportify…), ele abre numa **janela do próprio Baixador**, não no navegador. Links que abririam uma
 nova guia ficam nessa mesma janela, e ela tem um botão **← Voltar** no canto de baixo (ou Alt + ←).
-Tudo o que você baixar lá vai **direto** para Downloads\Baixados de sites, sem perguntar onde
-salvar. Um quadro no canto do app mostra a barra de progresso e, no fim, **Abrir**, **Abrir pasta**
+Ao baixar algo lá, o Windows pergunta **onde salvar** (com "Perguntar onde salvar" desligado, vai
+direto para Downloads\Baixados de sites). Um quadro no canto do app mostra a barra de progresso e, no fim, **Abrir**, **Abrir pasta**
 e **No celular** (com "Mandar sozinho" ligado, vai para o celular sem clicar).
 
 ## Fila, histórico e avisos
@@ -138,6 +138,12 @@ Mantendo a qualidade:
 - Converter não melhora um arquivo que já perdeu qualidade antes (ex.: MP3 → FLAC fica do
   mesmo jeito, só maior).
 
+## Perguntar onde salvar
+
+Em Configurações → Geral, **Perguntar onde salvar** vem ligado: todo download (vídeos, músicas, fontes,
+fotos, ícones, texturas, blocos de CAD, arquivos de sites e textos) pergunta a pasta antes. A janela já
+abre na última pasta que você usou. Desligado, tudo vai para a pasta de **Salvar em**.
+
 ## Mais ferramentas
 
 Ferramentas do dia a dia, todas feitas no seu computador (o original nunca é alterado):
@@ -187,6 +193,25 @@ recorte andando; Imagens → PDF mostra as páginas.
   (PNG), de uma cor, ou a própria foto desfocada; com prévia de antes e depois. O modelo (180 MB) é
   baixado só na primeira vez.
 
+### Texto (para trabalhos e redações)
+
+O texto fica guardado mesmo se você trocar de ferramenta ou fechar o app.
+
+- **Contar palavras:** palavras, caracteres (com e sem espaço), frases, parágrafos, tempo de leitura
+  e de fala, palavras que você mais repetiu e aviso de frases longas demais.
+- **Corrigir ortografia e gramática:** usa o LanguageTool (português, inglês, espanhol). Mostra cada
+  erro com a sugestão — um clique troca. **Atenção:** o texto vai para o serviço deles pela internet,
+  só quando você clica em Corrigir.
+- **Maiúsculas e minúsculas:** TUDO MAIÚSCULO, minúsculo, Cada Palavra, só o começo das frases ou
+  título. Selecione um pedaço para mudar só ele.
+- **Limpar texto copiado:** junta linhas quebradas (texto de PDF), palavras cortadas com hífen,
+  espaços e linhas vazias sobrando; tem **Desfazer**.
+- **Comparar dois textos:** mostra palavra por palavra o que saiu (vermelho) e o que entrou (verde).
+- **Referência ABNT:** monta a referência (NBR 6023) de livro, capítulo, artigo ou site.
+- **Salvar como Word/PDF:** Word, PDF (margens ABNT, fonte 12, espaço 1,5) ou .txt.
+- **Transcrever áudio para texto:** áudio ou vídeo (ou link) vira um Word/.txt com parágrafos,
+  com marcas de tempo se quiser. Funciona sem internet.
+
 ## Mandar para o celular
 
 Manda arquivos do PC para o celular (e do celular para o PC) **pelo Wi-Fi de casa**, sem cabo,
@@ -235,7 +260,8 @@ O Design tem três áreas, escolhidas no topo: **Design gráfico**, **Ambientes 
 - **Mockups:** escolha (ou arraste / cole) a sua arte e veja num **pôster na parede**, **quadro com
   moldura**, **cartões de visita**, **tela de celular**, **capa de livro** ou **post no feed**, com a
   cor de fundo que quiser. Salva em alta (3200 px) em Downloads\Mockups, sem Photoshop. Em
-  **Mockups prontos (PSD)** tem milhares de mockups grátis do **Mockups Design** e do **Unblast**
+  **Mockups prontos (PSD)** tem milhares de mockups grátis do **Mockups Design**, **Mockup Den**, **PSFiles**,
+  **Free Mockup Zone**, **GraphicBurger**, **Freebiesbug** e **Unblast** — escolha o site na lista
   (caneca, camiseta, embalagem, sacola, outdoor…). O botão abre o site numa janela do app. O Unblast
   não deixa outros apps mostrarem as fotos dele: lá aparece "Prévia só no site" (clique para ver).
 

@@ -641,7 +641,17 @@ def salvar(img, pasta, nome, formato="png"):
 GALERIAS = {
     "unblast": {"nome": "Unblast", "api": "https://unblast.com/wp-json/wp/v2/posts"},
     "mockupsdesign": {"nome": "Mockups Design", "api": "https://mockups-design.com/wp-json/wp/v2/posts"},
+    # os outros não têm categorias iguais: a categoria vira busca (em inglês). "so_mockup": o site tem
+    # outras coisas além de mockups, então a busca sempre leva "mockup".
+    "mockupden": {"nome": "Mockup Den", "api": "https://mockupden.com/wp-json/wp/v2/posts"},
+    "psfiles": {"nome": "PSFiles", "api": "https://psfiles.com/wp-json/wp/v2/posts", "so_mockup": True},
+    "freemockupzone": {"nome": "Free Mockup Zone", "api": "https://freemockupzone.com/wp-json/wp/v2/posts"},
+    "graphicburger": {"nome": "GraphicBurger", "api": "https://graphicburger.com/wp-json/wp/v2/posts", "so_mockup": True},
+    "freebiesbug": {"nome": "Freebiesbug", "api": "https://freebiesbug.com/wp-json/wp/v2/posts", "so_mockup": True},
 }
+BUSCA_CAT = {"cartao": "business card", "poster": "poster", "livro": "book", "celular": "iphone", "roupa": "t-shirt",
+             "embalagem": "packaging", "placa": "billboard", "caneca": "mug", "sacola": "bag", "papelaria": "stationery",
+             "flyer": "flyer", "notebook": "laptop"}
 CAT_MOCKUP = {   # categoria do app -> (id no Unblast, id no Mockups Design)
     "": (24, None), "cartao": (31, 3), "poster": (26, 532), "livro": (95, 235), "celular": (117, 550),
     "roupa": (27, 588), "embalagem": (35, 212), "placa": (75, 7), "caneca": (52, 541), "sacola": (76, 545),
@@ -659,13 +669,19 @@ def galeria(site, tipo="mockup", categoria="", busca="", pagina=1):
         if site != "unblast":
             raise ErroGrafico("Texturas só no Unblast.")
         q["categories"] = CAT_TEX_ONLINE.get(categoria, 33)
-    else:
+    elif site in ("unblast", "mockupsdesign"):
         ids = CAT_MOCKUP.get(categoria, CAT_MOCKUP[""])
         cid = ids[0] if site == "unblast" else ids[1]
         if cid:
             q["categories"] = cid
         elif site == "mockupsdesign" and categoria:
             q["search"] = {"notebook": "laptop"}.get(categoria, categoria)
+    else:
+        termos = [BUSCA_CAT.get(categoria, "")]
+        if GALERIAS[site].get("so_mockup"):
+            termos.append("mockup")
+        if any(termos):
+            q["search"] = " ".join(t for t in termos if t)
     if busca:
         q["search"] = (q.get("search", "") + " " + busca).strip()
     url = GALERIAS[site]["api"] + "?" + urllib.parse.urlencode(q)
@@ -685,7 +701,7 @@ def galeria(site, tipo="mockup", categoria="", busca="", pagina=1):
     for p in dados:
         fm = ((p.get("_embedded") or {}).get("wp:featuredmedia") or [{}])[0] or {}
         tam = (fm.get("media_details") or {}).get("sizes") or {}
-        mini = next((tam[k]["source_url"] for k in ("uncode_woocommerce_nav_thumbnail_crop", "medium_large", "medium", "full")
+        mini = next((tam[k]["source_url"] for k in ("uncode_woocommerce_nav_thumbnail_crop", "medium_large", "medium", "large", "full")
                      if k in tam), fm.get("source_url", ""))
         titulo = html.unescape(re.sub(r"<[^>]+>", "", (p.get("title") or {}).get("rendered", ""))).strip()
         itens.append({"id": p.get("id"), "nome": titulo, "miniatura": mini, "pagina": p.get("link", "")})

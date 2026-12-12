@@ -893,7 +893,16 @@ FERRAMENTAS = {
     "f_comprimir": comprimir, "f_cortar": cortar, "f_imagens_menores": imagens_menores,
     "f_aumentar": aumentar, "f_formato_video": reenquadrar, "f_qrcode": qrcode,
     "f_gif": gif, "f_figurinha": figurinha, "f_legendar": lambda *a: _legendar(*a), "f_fundo": lambda *a: _fundo(*a),
+    "f_transcrever": lambda *a: _transcrever(*a),
 }
+
+
+def _transcrever(arquivos, op, destino, progresso, cancelado):
+    import texto
+    try:
+        return texto.transcrever_arquivos(arquivos, op, destino, progresso, cancelado)
+    except texto.ErroTexto as e:
+        raise ErroFerramenta(str(e)) from e
 
 
 def _legendar(arquivos, op, destino, progresso, cancelado):

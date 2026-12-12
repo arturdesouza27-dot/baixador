@@ -149,6 +149,7 @@ taskkill /im Baixador.exe /f >nul 2>nul
   --hidden-import celular ^
   --hidden-import recursos ^
   --hidden-import cad ^
+  --hidden-import texto ^
   --collect-all faster_whisper ^
   --collect-all ctranslate2 ^
   --collect-all onnxruntime ^

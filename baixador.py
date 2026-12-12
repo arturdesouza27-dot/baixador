@@ -74,7 +74,7 @@ if len(sys.argv) >= 3 and sys.argv[1] == "--ver":
 # no programa. Escreve o resultado no arquivo pedido e sai com 0 (tudo certo) ou 1.
 if len(sys.argv) >= 3 and sys.argv[1] == "--testar-partes":
     _linhas, _ok = [], True
-    for _m in ("legendas", "fundo", "celular", "recursos", "cad", "faster_whisper", "ctranslate2", "onnxruntime",
+    for _m in ("legendas", "fundo", "celular", "recursos", "cad", "texto", "faster_whisper", "ctranslate2", "onnxruntime",
                "ezdxf", "ezdxf.addons.odafc", "segno", "cv2"):
         try:
             __import__(_m)
@@ -727,6 +727,7 @@ class Api:
                 "spotify_ok": bool(self._cfg.get("spotify_id") and self._cfg.get("spotify_secret")),
                 "spotify_id": self._cfg.get("spotify_id", ""),
                 "celular_auto": bool(self._cfg.get("celular_auto")),
+                "perguntar_pasta": bool(self._cfg.get("perguntar_pasta", True)),
             },
             "atualizado": "--atualizado" in sys.argv,
             "ffmpeg": bool(self._ffmpeg),
@@ -741,6 +742,26 @@ class Api:
         for k in ("pasta", "tipo", "formato", "tema", "zoom", "paralelos", "tela"):
             if k in prefs:
                 self._cfg[k] = prefs[k]
+        salvar_config(self._cfg)
+        return True
+
+    def _onde_salvar(self, sugestao):
+        """Com "Perguntar onde salvar" ligado (padrão), abre a janela de escolher pasta antes de cada download.
+        Devolve a pasta escolhida, ou None se a pessoa cancelar."""
+        if not self._cfg.get("perguntar_pasta", True) or not self._janela:
+            return sugestao
+        inicio = self._cfg.get("ultima_pasta") or sugestao
+        while inicio and not os.path.isdir(inicio):
+            inicio = os.path.dirname(inicio)
+        escolha = self.escolher_pasta(inicio or "")
+        if not escolha:
+            return None
+        self._cfg["ultima_pasta"] = escolha
+        salvar_config(self._cfg)
+        return escolha
+
+    def perguntar_pasta(self, ligar):
+        self._cfg["perguntar_pasta"] = bool(ligar)
         salvar_config(self._cfg)
         return True
 
@@ -822,17 +843,21 @@ class Api:
             threading.Thread(target=laco, daemon=True).start()
         self._fila_fora.put((tipo, dados))
 
-    def _download_de_site(self, args):
-        """Chamado pelo WebView2 quando um site começa um download: salva direto, sem perguntar."""
-        nome = os.path.basename(str(args.ResultFilePath or "")) or "arquivo"
-        nome = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", nome).strip(" .") or "arquivo"
-        base, ext = os.path.splitext(nome)
-        pasta = self._pasta_sites()
-        destino, n = os.path.join(pasta, nome), 2
-        while os.path.exists(destino):
-            destino = os.path.join(pasta, f"{base} ({n}){ext}")
-            n += 1
-        args.ResultFilePath = destino
+    def _download_de_site(self, args, escolhido=False):
+        """Chamado pelo WebView2 quando um site começa um download. Se a pessoa já escolheu onde salvar
+        (janela "Salvar como"), usa esse lugar; senão salva direto em Downloads/Baixados de sites."""
+        if escolhido:
+            destino = str(args.ResultFilePath)
+        else:
+            nome = os.path.basename(str(args.ResultFilePath or "")) or "arquivo"
+            nome = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", nome).strip(" .") or "arquivo"
+            base, ext = os.path.splitext(nome)
+            pasta = self._pasta_sites()
+            destino, n = os.path.join(pasta, nome), 2
+            while os.path.exists(destino):
+                destino = os.path.join(pasta, f"{base} ({n}){ext}")
+                n += 1
+            args.ResultFilePath = destino
         try:
             args.Handled = True                     # sem a janelinha de downloads do Edge
         except Exception:  # noqa: BLE001
@@ -1140,6 +1165,11 @@ class Api:
         if not linhas:
             return {"erro": "Cole pelo menos um link ou o nome de uma música."}
         pasta = p.get("pasta") or ""
+        padrao = pasta
+        if self._cfg.get("perguntar_pasta", True):
+            pasta = self._onde_salvar(pasta)
+            if not pasta:
+                return {"erro": "Cancelado: nenhuma pasta escolhida.", "cancelado": True}
         try:
             os.makedirs(pasta, exist_ok=True)
         except OSError as e:
@@ -1164,7 +1194,7 @@ class Api:
             paralelos = max(1, min(3, int(p.get("paralelos") or self._cfg.get("paralelos") or 2)))
         except (TypeError, ValueError):
             paralelos = 2
-        self._cfg.update({"pasta": pasta, "tipo": tipo, "formato": formato, "paralelos": paralelos})
+        self._cfg.update({"pasta": padrao or pasta, "tipo": tipo, "formato": formato, "paralelos": paralelos})
         salvar_config(self._cfg)
 
         # monta a fila de trabalhos
@@ -1812,7 +1842,10 @@ class Api:
     def design_baixar_fonte(self, familia):
         import design
         try:
-            pasta = os.path.join(design.pasta_downloads(), "Fontes", re.sub(r'[<>:"/\\|?*]', "_", familia))
+            base = self._onde_salvar(os.path.join(design.pasta_downloads(), "Fontes"))
+            if not base:
+                return {"erro": "Cancelado: nenhuma pasta escolhida.", "cancelado": True}
+            pasta = os.path.join(base, re.sub(r'[<>:"/\\|?*]', "_", familia))
             arqs = design.baixar_familia(familia, pasta)
             return {"ok": True, "pasta": pasta, "n": len(arqs)}
         except design.ErroDesign as e:
@@ -1855,8 +1888,10 @@ class Api:
     def design_baixar_site(self, site, ident, nome=""):
         import design
         try:
-            pasta = os.path.join(design.pasta_downloads(), "Fontes",
-                                 re.sub(r'[<>:"/\\|?*]', "_", nome or ident).strip(". ") or ident)
+            base = self._onde_salvar(os.path.join(design.pasta_downloads(), "Fontes"))
+            if not base:
+                return {"erro": "Cancelado: nenhuma pasta escolhida.", "cancelado": True}
+            pasta = os.path.join(base, re.sub(r'[<>:"/\\|?*]', "_", nome or ident).strip(". ") or ident)
             arqs = design.baixar_fonte_site(site, ident, pasta, nome)
             return {"ok": True, "pasta": pasta, "n": len(arqs)}
         except design.ErroDesign as e:
@@ -1882,6 +1917,30 @@ class Api:
             return {"erro": f"Não consegui carregar as texturas: {str(e)[:150]}"}
 
     # ---------------------------------------------------------------- CAD: blocos e imagem -> DXF
+    # ---------------------------------------------------------------- texto
+    def texto_corrigir(self, txt, idioma="pt-BR"):
+        import texto
+        try:
+            return {"achados": texto.corrigir(txt, idioma)}
+        except texto.ErroTexto as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui corrigir: {str(e)[:150]}"}
+
+    def texto_salvar(self, txt, formato="docx", nome=""):
+        import design
+        import texto
+        pasta = self._onde_salvar(os.path.join(design.pasta_downloads(), "Textos"))
+        if not pasta:
+            return {"erro": "Cancelado: nenhuma pasta escolhida.", "cancelado": True}
+        try:
+            c = texto.salvar(txt, formato, pasta, nome)
+            return {"arquivos": self._resultado([c])}
+        except texto.ErroTexto as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui salvar: {str(e)[:150]}"}
+
     def cad_blocos(self):
         import cad
         return {"itens": cad.lista(), "dwg": cad.odafc_instalado(), "instalavel": os.name == "nt"}
@@ -1911,7 +1970,10 @@ class Api:
         import cad
         import design
         try:
-            criados = cad.salvar_blocos(list(ids or []), os.path.join(design.pasta_downloads(), "Blocos CAD"),
+            pasta = self._onde_salvar(os.path.join(design.pasta_downloads(), "Blocos CAD"))
+            if not pasta:
+                return {"erro": "Cancelado: nenhuma pasta escolhida.", "cancelado": True}
+            criados = cad.salvar_blocos(list(ids or []), pasta,
                                         unidade, formato, bool(juntos), dict(medidas or {}))
             return {"arquivos": self._resultado(criados)}
         except cad.ErroCAD as e:
@@ -1945,7 +2007,10 @@ class Api:
         import design
         import recursos
         try:
-            c = recursos.baixar_icone(ident, formato, cor, tamanho, os.path.join(design.pasta_downloads(), "Ícones"))
+            pasta = self._onde_salvar(os.path.join(design.pasta_downloads(), "Ícones"))
+            if not pasta:
+                return {"erro": "Cancelado: nenhuma pasta escolhida.", "cancelado": True}
+            c = recursos.baixar_icone(ident, formato, cor, tamanho, pasta)
             return {"caminho": c, "nome": os.path.basename(c), "pasta": os.path.dirname(c)}
         except recursos.ErroRecurso as e:
             return {"erro": str(e)}
@@ -1965,7 +2030,10 @@ class Api:
         import design
         import recursos
         try:
-            c = recursos.baixar_foto(item or {}, os.path.join(design.pasta_downloads(), "Fotos grátis"))
+            pasta = self._onde_salvar(os.path.join(design.pasta_downloads(), "Fotos grátis"))
+            if not pasta:
+                return {"erro": "Cancelado: nenhuma pasta escolhida.", "cancelado": True}
+            c = recursos.baixar_foto(item or {}, pasta)
             return {"caminho": c, "nome": os.path.basename(c), "pasta": os.path.dirname(c)}
         except recursos.ErroRecurso as e:
             return {"erro": str(e)}
@@ -1976,7 +2044,10 @@ class Api:
         """Baixa para Downloads/Texturas/<nome> (resolução). Avisa o andamento pelo evento "textura"."""
         import design
         nome_p = re.sub(r'[<>:"/\\|?*]', "_", nome or ident).strip(". ") or ident
-        pasta = os.path.join(design.pasta_downloads(), "Texturas", f"{nome_p} ({resolucao})")
+        base = self._onde_salvar(os.path.join(design.pasta_downloads(), "Texturas"))
+        if not base:
+            return {"erro": "Cancelado: nenhuma pasta escolhida.", "cancelado": True}
+        pasta = os.path.join(base, f"{nome_p} ({resolucao})")
         feito = [0, 0.0]
 
         def prog(n):
@@ -2204,7 +2275,10 @@ class Api:
                 feito[1] = time.time()
                 self._emitir("hdri", id=ident, mb=round(feito[0] / 1048576, 1))
         try:
-            pasta = self._pasta_saida("Texturas", "Céus (HDRI)", re.sub(r'[<>:"/\\|?*]', "_", nome or ident))
+            base = self._onde_salvar(self._pasta_saida("Texturas", "Céus (HDRI)"))
+            if not base:
+                return {"erro": "Cancelado: nenhuma pasta escolhida.", "cancelado": True}
+            pasta = os.path.join(base, re.sub(r'[<>:"/\\|?*]', "_", nome or ident))
             arqs = a.baixar_hdri(ident, resolucao, pasta, bool(fundos), prog)
             return {"ok": True, "pasta": pasta, "arquivos": arqs, "mb": round(feito[0] / 1048576, 1)}
         except Exception as e:  # noqa: BLE001
@@ -3042,6 +3116,12 @@ def ligar_downloads(api):
 
     def baixando(self, sender, args):
         try:
+            if api._cfg.get("perguntar_pasta", True):
+                original(self, sender, args)            # janela "Salvar como" (começa em Downloads)
+                if args.Cancel:
+                    return
+                api._download_de_site(args, escolhido=True)
+                return
             api._download_de_site(args)
         except Exception as e:  # noqa: BLE001
             diagnostico.passo(f"download de site: {e}")

@@ -505,6 +505,28 @@
   /* ---- Ferramentas, PDF e Formato: arquivos e prévia à esquerda, opções e botão à direita */
   .ferr-grade { display: flex; flex-direction: column; }
   .ferr-esq, .ferr-dir { display: contents; }
+  .ferr-grade.so-texto { grid-template-columns: minmax(0, 1fr); }
+  .ft-topo { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-bottom: .5rem; }
+  .ft-topo label { font-weight: 600; }
+  #ftTexto, #ftTexto2 { width: 100%; min-height: 14rem; resize: vertical; font: inherit; line-height: 1.55; padding: .8rem; box-sizing: border-box; }
+  #ftTexto2 { min-height: 9rem; } #ftComp { margin-top: .8rem; }
+  .ft-stats { font-size: .88rem; opacity: .85; margin: .4rem 0 .8rem; }
+  .ft-ctrl { margin: .4rem 0; } .ft-botoes { flex-wrap: wrap; gap: .5rem; }
+  .ft-opcoes { display: grid; gap: .5rem; }
+  .ft-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 100%), 1fr)); gap: .6rem; }
+  .ft-cartoes div { border: 1px solid var(--linha); border-radius: .6rem; padding: .6rem .7rem; display: flex; flex-direction: column; }
+  .ft-cartoes b { font-size: 1.25rem; } .ft-cartoes span { font-size: .82rem; opacity: .8; }
+  .ft-rep { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .ft-rep span { border: 1px solid var(--linha); border-radius: 99px; padding: .2rem .65rem; font-size: .88rem; }
+  .ft-achados { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; }
+  .ft-achados li { border: 1px solid var(--linha); border-left: 4px solid #e0a13a; border-radius: .5rem; padding: .6rem .8rem; }
+  .ft-achados li.ft-ortografia { border-left-color: #e5534b; } .ft-achados li.ft-estilo { border-left-color: #5b8def; }
+  .ft-ctx { font-size: .92rem; overflow-wrap: anywhere; } .ft-ctx mark { cursor: pointer; border-radius: 3px; padding: 0 2px; }
+  .ft-msg { font-size: .88rem; margin: .35rem 0; } .ft-msg .tag { font-size: .75rem; text-transform: uppercase; opacity: .75; }
+  .ft-sug { flex-wrap: wrap; gap: .4rem; }
+  .ft-diff { white-space: pre-wrap; line-height: 1.6; border: 1px solid var(--linha); border-radius: .5rem; padding: .8rem; overflow-wrap: anywhere; }
+  .ft-diff del { background: rgba(229,83,75,.25); text-decoration: line-through; } .ft-diff ins { background: rgba(70,180,90,.28); text-decoration: none; }
+  .ft-ref { border: 1px dashed var(--linha); border-radius: .5rem; padding: .8rem; margin: .8rem 0; line-height: 1.5; }
   #pdfBlocoArq { order: 1; } #pfBloco, #pvBloco { order: 2; } #pdfCartaoOp { order: 3; } #pdfReorg { order: 4; }
   .ferr-dir .barra-acao { order: 5; } #pdfResultados { order: 6; }
   @media (min-width: 1180px) {
@@ -899,6 +921,8 @@
   .cfg-pasta .linha { flex-wrap: wrap; gap: .5rem; }
   .cfg-pasta input { flex: 1 1 16rem; min-width: 0; }
 
+  .mk-site { display: flex; align-items: center; gap: .5rem; white-space: nowrap; }
+  .mk-site select { width: auto; }
   .sem-previa { font-family: var(--serifa); width: 100%; height: 100%; display: grid; place-content: center; justify-items: center; gap: .3rem; color: var(--fraco);
                 background: linear-gradient(135deg, var(--fundo2), var(--linha)); font-size: .85rem; text-align: center; }
   .sem-previa svg { width: 2.4rem; height: 2.4rem; opacity: .8; }
@@ -972,6 +996,7 @@
           <button class="btn" id="btnPasta" aria-keyshortcuts="Control+O">Escolher</button>
           <button class="btn" id="btnAbrir">Abrir pasta</button>
         </div>
+        <label class="interruptor"><input type="checkbox" id="cfgPerguntar" role="switch" checked><span class="trilho" aria-hidden="true"></span>Perguntar onde salvar a cada download (vídeos, músicas, fontes, ícones, fotos, texturas, blocos, sites…)</label>
       </div>
       <div class="cfg-lista">
         <div class="cartao cfg-linha"><div><b>Tema</b><small>Escuro, claro ou alto contraste.</small></div>
@@ -1252,6 +1277,25 @@
           <p class="dica" id="pvMsg" role="status" aria-live="polite"></p>
         </div>
 
+        <div class="bloco" id="ftBloco" hidden>
+          <div class="ft-topo">
+            <label for="ftTexto" id="ftRot">Seu texto</label>
+            <span class="cresce"></span>
+            <button class="btn" id="ftColar">Colar</button>
+            <button class="btn" id="ftCopiar">Copiar</button>
+            <button class="btn" id="ftLimparTudo">Apagar</button>
+          </div>
+          <textarea id="ftTexto" spellcheck="true" lang="pt-BR" placeholder="Escreva ou cole o texto aqui. Ele fica guardado mesmo se você trocar de ferramenta."></textarea>
+          <div class="ft-stats" id="ftStats" aria-live="polite"></div>
+          <div id="ftComp" hidden>
+            <label for="ftTexto2">Texto novo (para comparar com o de cima)</label>
+            <textarea id="ftTexto2" spellcheck="false" placeholder="Cole aqui a outra versão do texto."></textarea>
+          </div>
+          <div id="ftCtrl" class="ft-ctrl"></div>
+          <p class="dica" id="ftMsg" role="status" aria-live="polite"></p>
+          <div id="ftSaida" class="ft-saida"></div>
+          <ul class="resultados" id="ftResultados" aria-label="Arquivos criados"></ul>
+        </div>
         <div class="bloco" id="pdfAssinar" hidden>
           <h3>Assinatura</h3>
           <div class="as-grade">
@@ -1505,10 +1549,15 @@
         <div id="mkNet" hidden>
           <div class="cartao fontes-filtros">
             <div class="fontes-topo">
-              <div class="segmentos" role="radiogroup" aria-label="Site" id="mkSite">
-                <button type="button" role="radio" aria-checked="true" data-v="mockupsdesign">Mockups Design</button>
-                <button type="button" role="radio" aria-checked="false" data-v="unblast" tabindex="-1">Unblast</button>
-              </div>
+              <label class="mk-site">Site <select id="mkSite">
+                <option value="mockupsdesign">Mockups Design</option>
+                <option value="mockupden">Mockup Den</option>
+                <option value="psfiles">PSFiles</option>
+                <option value="freemockupzone">Free Mockup Zone</option>
+                <option value="graphicburger">GraphicBurger</option>
+                <option value="freebiesbug">Freebiesbug</option>
+                <option value="unblast">Unblast (prévia só no site)</option>
+              </select></label>
               <input type="search" id="mkBusca" placeholder="Procurar em inglês (bottle, box, hoodie…)" autocomplete="off">
             </div>
             <fieldset class="radios fonte-cat" id="mkCat" aria-label="Tipo de mockup">
@@ -2899,6 +2948,26 @@ const FERRAMENTAS_EXTRA = [
     campos: [{ id: "fundo", tipo: "radio", rotulo: "Fundo", padrao: "transparente", largo: true, opcoes: [["transparente", "Transparente", "PNG"], ["cor", "Uma cor", "branco, azul…"], ["desfocado", "Desfocado", "como modo retrato"]] },
              { id: "cor", tipo: "cor", rotulo: "Cor do fundo", padrao: "#ffffff", se: ["fundo", "cor"] },
              { id: "recortar", tipo: "switch", rotulo: "Recortar no objeto (tira as sobras)", padrao: false }] },
+  { id: "f_t_contar", nome: "Contar palavras", titulo: "Contar palavras e caracteres", semArquivos: true, texto: "contar",
+    d: "Palavras, caracteres (com e sem espaço), frases, parágrafos, tempo de leitura e de fala, e as palavras que você mais repetiu. Ótimo para redação, TCC, legenda e limite de caracteres." },
+  { id: "f_t_corrigir", nome: "Corrigir texto", titulo: "Corrigir ortografia e gramática", semArquivos: true, texto: "corrigir",
+    d: "Acha erros de ortografia, gramática, pontuação e estilo, com sugestões para trocar com um clique. Usa o LanguageTool: o texto é enviado ao serviço deles só quando você clica em Corrigir." },
+  { id: "f_t_caixa", nome: "Maiúsculas e minúsculas", titulo: "Maiúsculas e minúsculas", semArquivos: true, texto: "caixa",
+    d: "Troca o texto (ou só a parte selecionada) para MAIÚSCULAS, minúsculas, Cada Palavra Com Maiúscula ou só o começo das frases." },
+  { id: "f_t_limpar", nome: "Limpar texto colado", titulo: "Limpar texto colado", semArquivos: true, texto: "limpar",
+    d: "Arruma texto copiado de PDF, site ou WhatsApp: junta linhas quebradas no meio da frase, tira espaços e linhas vazias a mais, palavras cortadas com hífen e mais." },
+  { id: "f_t_comparar", nome: "Comparar textos", titulo: "Comparar dois textos", semArquivos: true, texto: "comparar",
+    d: "Mostra o que mudou entre duas versões: o que saiu fica riscado em vermelho e o que entrou, em verde." },
+  { id: "f_t_abnt", nome: "Referência ABNT", titulo: "Gerar referência ABNT", semArquivos: true, texto: "abnt",
+    d: "Preencha os dados do livro, site ou artigo e o app monta a referência no padrão ABNT (NBR 6023), pronta para copiar." },
+  { id: "f_t_salvar", nome: "Salvar como Word/PDF", titulo: "Salvar o texto como Word, PDF ou TXT", semArquivos: true, texto: "salvar",
+    d: "Transforma o texto em arquivo do Word (.docx), PDF (margens ABNT, fonte 12, espaço 1,5) ou texto simples (.txt)." },
+  { id: "f_transcrever", nome: "Transcrever áudio", titulo: "Transcrever áudio em texto", arquivo: "midia", botao: "Transcrever", link: true,
+    d: "A IA escuta o áudio ou vídeo (aula, reunião, entrevista, mensagem de voz) e escreve tudo, no seu PC. Sai em Word e/ou .txt. Na primeira vez a IA é baixada (uma vez só).",
+    campos: [{ id: "saida", tipo: "select", rotulo: "Salvar como", padrao: "docx", opcoes: [["docx", "Word (.docx)"], ["txt", "Texto (.txt)"], ["os_dois", "Word + .txt"]] },
+             { id: "idioma", tipo: "select", rotulo: "Idioma da fala", padrao: "auto", opcoes: [["auto", "Descobrir sozinho"], ["pt", "Português"], ["en", "Inglês"], ["es", "Espanhol"], ["fr", "Francês"], ["it", "Italiano"], ["de", "Alemão"]] },
+             { id: "qualidade", tipo: "select", rotulo: "Precisão da IA", padrao: "bom", opcoes: [["rapido", "Rápida (download de 145 MB)"], ["bom", "Boa: recomendada (485 MB)"], ["melhor", "Máxima, mais lenta (1,5 GB)"]] },
+             { id: "tempos", tipo: "switch", rotulo: "Marcar o tempo de cada fala [0:42]", padrao: false }] },
   { id: "f_qrcode", nome: "QR Code", titulo: "Criar QR Code", semArquivos: true, botao: "Criar QR Code",
     d: "Crie um QR Code de um link, de um texto ou da senha do Wi-Fi (as visitas só apontam a câmera para entrar na rede).",
     campos: [{ id: "tipo", tipo: "radio", rotulo: "O que vai no QR Code", padrao: "link", largo: true, opcoes: [["link", "Link"], ["texto", "Texto"], ["wifi", "Wi-Fi"]] },
@@ -3002,13 +3071,18 @@ const GRUPOS_FERR = {
         ["Senha", ["proteger", "desproteger"]]],
   ferr: [["Vídeo", ["f_formato_video", "f_legendar", "f_gif"]],
          ["Imagem", ["f_fundo", "f_aumentar", "f_imagens_menores"]],
+         ["Texto", ["f_t_corrigir", "f_t_contar", "f_t_caixa", "f_t_limpar", "f_t_comparar", "f_t_abnt", "f_t_salvar", "f_transcrever"]],
          ["Qualquer arquivo", ["f_comprimir", "f_qrcode"]]],
 };
 const CURTA = { f_legendar: "A IA escreve a legenda sozinha; pode gravar no vídeo, estilo Reels.",
   f_fundo: "Tira o fundo de fotos com IA: PNG transparente, cor ou desfocado.", f_comprimir: "Deixa vídeos, músicas, fotos, PDFs e Office mais leves, no mesmo formato.",
   f_imagens_menores: "Reduz o tamanho (em pixels e em MB) de várias fotos.",
   f_aumentar: "Aumenta 2x ou 4x e deixa a imagem mais nítida (IA).", f_formato_video: "Vira 9:16, 16:9, 1:1 ou 4:5 seguindo o principal.",
-  f_qrcode: "Cria um QR Code de link, texto ou Wi-Fi.", f_gif: "Transforma um vídeo em GIF animado, com cores boas." };
+  f_qrcode: "Cria um QR Code de link, texto ou Wi-Fi.",
+  f_t_contar: "Palavras, caracteres, tempo de leitura e repetições.", f_t_corrigir: "Ortografia, gramática e estilo, com sugestões.",
+  f_t_caixa: "MAIÚSCULAS, minúsculas, Cada Palavra…", f_t_limpar: "Arruma texto copiado de PDF ou site.",
+  f_t_comparar: "Mostra o que mudou entre duas versões.", f_t_abnt: "Monta a referência de livro, site ou artigo.",
+  f_t_salvar: "Vira Word, PDF (ABNT) ou TXT.", f_transcrever: "Áudio ou vídeo vira texto (IA, no seu PC).", f_gif: "Transforma um vídeo em GIF animado, com cores boas." };
 function montarAbasPdf() {
   const grupos = GRUPOS_FERR[pdf.kit] || [["", LISTA.map(f => f.id)]];
   const usados = new Set(grupos.flatMap(g => g[1]));
@@ -3042,6 +3116,7 @@ function abrirFerramenta(id) {
   $("#pdfCartaoOp").hidden = !campos.length;
   $("#pdfReorg").hidden = !f.reorg;
   $("#pdfAssinar").hidden = !f.assinar; if (f.assinar) asIniciar();
+  $("#ftBloco").hidden = !f.texto; $("#pdfPainel .ferr-dir").hidden = !!f.texto; $("#pdfPainel .ferr-grade").classList.toggle("so-texto", !!f.texto); if (f.texto) ftAbrir(f.texto);
   $("#pdfOpcoes").innerHTML = campos.map(campoHTML).join("");
   $("#pdfOpcoes").querySelectorAll("input, select").forEach(el => el.addEventListener("input", () => { atualizarCondicoes(); memorizarOp(); pvOpcoesMudaram(el); }));
   $("#pdfOpcoes").querySelectorAll("input[type=range]").forEach(el => el.addEventListener("input", () => {
@@ -3394,6 +3469,7 @@ async function iniciarApp() {
       "ffmpeg não encontrado: MP3, alta qualidade, cortes e conversão de vídeo não vão funcionar.", ini.ffmpeg ? "ok" : "aviso");
   if (!ini.deno) log("Deno não encontrado: alguns formatos do YouTube podem faltar.", "aviso");
   resumos();
+  $("#cfgPerguntar").checked = ini.cfg.perguntar_pasta !== false;
   if (ini.cfg.celular_auto) api().celular_ligar().then(r => { if (r && !r.erro) celInfo(r); });
   const abrir = ini.abrir || [];
   if (abrir.length && abrir.every(a => a.tipo === "pdf")) {
@@ -3503,7 +3579,8 @@ document.addEventListener("keydown", e => {
   const aberto = document.querySelector("dialog[open]");
   if (ctrl && e.key === "Enter") {
     e.preventDefault();
-    if (aba === "pdf" || aba === "ferr" || aba === "formato") executarPdf(); else if (aba === "conv") converter();
+    if (aba === "ferr" && !$("#ftBloco").hidden) { if (ft.modo === "corrigir") ftCorrigir(); else if (ft.modo === "comparar") ftComparar(); else if (ft.modo === "limpar") ftLimpar(); }
+    else if (aba === "pdf" || aba === "ferr" || aba === "formato") executarPdf(); else if (aba === "conv") converter();
     else if (aba === "design") { if (dz.aba === "achar") acharFonte(); }
     else baixar();
   }
@@ -4210,6 +4287,7 @@ $("#celEscolher").onclick = async () => {
   celInfo(await api().celular_estado());
 };
 $("#celAuto").onchange = e => api().celular_auto(e.target.checked);
+$("#cfgPerguntar").onchange = e => api().perguntar_pasta(e.target.checked);
 $("#celIp").onchange = async e => { const r = await api().celular_trocar_ip(e.target.value); if (!r.erro) { celInfo(r); log("Endereço trocado: leia o QR Code de novo no celular.", "ok"); } };
 $("#celDesligar").onclick = async () => { await api().celular_desligar(); celParar(); celInfo(await api().celular_estado()); };
 $("#celNovo").onclick = async () => { celInfo(await api().celular_novo_codigo()); log("Código novo criado: leia o QR Code de novo no celular.", "ok"); };
@@ -4778,7 +4856,7 @@ $("#cbSalvar").onclick = async () => {
   const r = await api().cad_salvar_blocos(ids, $("#cbUni").value, $("#cbFormato").value, $("#cbJuntos").checked, med);
   $("#cbSalvar").disabled = false;
   if (r.erro) { $("#cbInfo").textContent = "! " + r.erro; return; }
-  $("#cbInfo").textContent = `✓ Pronto: ${r.arquivos.length} arquivo(s) na pasta Downloads\\Blocos CAD.`;
+  $("#cbInfo").textContent = `✓ Pronto: ${r.arquivos.length} arquivo(s) salvo(s).`;
   listaResultados($("#cbResultados"), r.arquivos);
 };
 $("#cbDwgInstalar").onclick = async () => {
@@ -4900,8 +4978,8 @@ async function galeria(qual, mais) {
   if (meu !== g.pedido) return;
   if (r.erro) { info.textContent = r.erro; return; }
   g.itens += r.itens.length;
-  const site = qual === "tg" || g.site === "unblast" ? "Unblast" : "Mockups Design";
-  info.textContent = r.total ? `${r.total.toLocaleString("pt-BR")} no ${site}. Grátis: “Baixar” abre o site numa janela do Baixador; clique no download de lá e o arquivo vai direto para Downloads\\Baixados de sites (veja a licença no site).` : `Nada encontrado no ${site}.`;
+  const site = qual === "tg" ? "Unblast" : $("#mkSite").selectedOptions[0].textContent.replace(/\s*\(.*\)$/, "");
+  info.textContent = r.total ? `${r.total.toLocaleString("pt-BR")} no ${site}. Grátis: “Baixar” abre o site numa janela do Baixador; clique no download de lá e escolha onde salvar (veja a licença no site).` : `Nada encontrado no ${site}.`;
   for (const it of r.itens) {
     const li = document.createElement("li");
     li.innerHTML = `<button type="button" class="tex-img" data-ver aria-label="Abrir ${esc(it.nome)} no site"><img loading="lazy" alt="" referrerpolicy="no-referrer" src="${esc(it.miniatura)}"></button>
@@ -4919,7 +4997,7 @@ $("#tgNetBusca").addEventListener("input", () => { clearTimeout(galEsp); galEsp 
 $("#mkBusca").addEventListener("input", () => { clearTimeout(galEsp); galEsp = setTimeout(() => galeria("mk"), 500); });
 $("#tgNetMais").onclick = () => { gr.net.tg.pagina++; galeria("tg", true); };
 $("#mkNetMais").onclick = () => { gr.net.mk.pagina++; galeria("mk", true); };
-segmento("#mkSite", v => { gr.net.mk.site = v; galeria("mk"); });
+$("#mkSite").addEventListener("change", e => { gr.net.mk.site = e.target.value; galeria("mk"); });
 /* mockups */
 segmento("#mkModo", v => { $("#mkMinha").hidden = v !== "minha"; $("#mkNet").hidden = v !== "net"; if (v === "net" && !gr.net.mk.feito) { gr.net.mk.feito = true; galeria("mk"); } });
 function mkArte(r) {
@@ -5866,7 +5944,7 @@ function sbEvento(e) {
     meta.textContent = e.pct == null ? `Baixando… ${e.feito ? tamanho(e.feito) : ""}` : `Baixando… ${e.pct}%${e.total ? " de " + tamanho(e.total) : ""}`;
   } else if (e.fase === "pronto") {
     barra.hidden = true; li.dataset.arq = e.arquivo; li.querySelector(".linha").hidden = false;
-    meta.textContent = "✓ Salvo em Downloads\\Baixados de sites";
+    meta.textContent = "✓ Salvo em " + (e.pasta || "").split(/[\\/]/).slice(-2).join("\\");
   } else if (e.fase === "erro") {
     barra.hidden = true; meta.textContent = e.erro || "Não deu certo.";
   }
@@ -5882,6 +5960,216 @@ document.addEventListener("error", e => {
   div.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m4 18 5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Prévia só no site</span><small>clique para ver</small>`;
   img.replaceWith(div);
 }, true);
+
+/* =================================================================== ferramentas de texto */
+const ft = { modo: "", achados: [], t: 0 };
+const PARADAS = new Set(("a o e é de da do das dos em no na nos nas um uma uns umas que se por para com sem como mas ou ao aos à às " +
+  "mais menos muito muita muitos muitas seu sua seus suas ele ela eles elas eu tu você vocês nós isso isto esse essa esses essas este esta " +
+  "estes estas aquele aquela aquilo há ser ter foi era são está estão também já não sim quando onde porque pois pelo pela pelos pelas " +
+  "entre sobre até depois antes cada todo toda todos todas outro outra outros outras me te lhe nos vos the and of to in is it").split(" "));
+function ftTexto() { return $("#ftTexto").value; }
+function ftPor(v) { const ta = $("#ftTexto"); ta.value = v; ftGuardar(); ftStats(); }
+function ftGuardar() { try { localStorage.setItem("bx_texto", ftTexto()); } catch (e) {} }
+function ftPalavras(t) { return t.match(/[\p{L}\p{N}]+(?:[-'’][\p{L}\p{N}]+)*/gu) || []; }
+function ftMin(seg) { seg = Math.round(seg); return seg < 60 ? `${seg} s` : `${Math.floor(seg / 60)} min${seg % 60 ? " " + (seg % 60) + " s" : ""}`; }
+function ftContas(t) {
+  const pal = ftPalavras(t);
+  const frases = (t.match(/[^.!?…]+[.!?…]+|[^.!?…]+$/g) || []).filter(f => ftPalavras(f).length);
+  const pars = t.split(/\n\s*\n|\n/).filter(p => p.trim());
+  return { pal: pal.length, car: t.length, semEsp: t.replace(/\s/g, "").length, frases: frases.length, pars: pars.length,
+           leitura: pal.length / 230 * 60, fala: pal.length / 150 * 60, lista: pal, listaFrases: frases };
+}
+function ftStats() {
+  const c = ftContas(ftTexto());
+  $("#ftStats").innerHTML = `<b>${c.pal.toLocaleString("pt-BR")}</b> palavras · <b>${c.car.toLocaleString("pt-BR")}</b> caracteres` +
+    ` · <b>${c.semEsp.toLocaleString("pt-BR")}</b> sem espaços · leitura ${ftMin(c.leitura)}`;
+  if (ft.modo === "contar") { clearTimeout(ft.t); ft.t = setTimeout(ftContarDetalhe, 200); }
+}
+function ftAbrir(modo) {
+  ft.modo = modo;
+  if (!$("#ftTexto").dataset.ok) {
+    $("#ftTexto").dataset.ok = 1;
+    try { $("#ftTexto").value = localStorage.getItem("bx_texto") || ""; } catch (e) {}
+  }
+  $("#ftComp").hidden = modo !== "comparar";
+  $("#ftRot").textContent = modo === "comparar" ? "Texto antigo" : "Seu texto";
+  $("#ftMsg").textContent = ""; $("#ftSaida").innerHTML = ""; $("#ftResultados").innerHTML = "";
+  const C = $("#ftCtrl");
+  if (modo === "contar") C.innerHTML = "";
+  else if (modo === "corrigir") C.innerHTML = `<div class="linha"><label>Idioma <select id="ftIdioma" style="width:auto">
+      <option value="pt-BR">Português (Brasil)</option><option value="pt-PT">Português (Portugal)</option><option value="en-US">Inglês</option><option value="es">Espanhol</option></select></label>
+      <button class="btn-principal" id="ftCorrigir" style="flex:none">Corrigir</button><button class="btn" id="ftTodas" hidden>Aceitar todas as sugestões</button></div>`;
+  else if (modo === "caixa") C.innerHTML = `<div class="linha ft-botoes">
+      <button class="btn" data-cx="mai">MAIÚSCULAS</button><button class="btn" data-cx="min">minúsculas</button>
+      <button class="btn" data-cx="pal">Cada Palavra Com Maiúscula</button><button class="btn" data-cx="fra">Só o começo das frases</button>
+      <button class="btn" data-cx="tit">Título (sem “de”, “e”…)</button></div><p class="dica">Selecione um pedaço do texto para mudar só ele.</p>`;
+  else if (modo === "limpar") C.innerHTML = `<div class="ft-opcoes">
+      ${[["linhas", "Juntar linhas quebradas no meio da frase (texto de PDF)", 1], ["hifen", "Juntar palavras cortadas com hífen no fim da linha", 1],
+         ["espacos", "Tirar espaços repetidos e no fim das linhas", 1], ["vazias", "Deixar só uma linha vazia entre parágrafos", 1],
+         ["aspas", "Trocar aspas e apóstrofos curvos por retos", 0], ["marcas", "Tirar marcadores (•, -, *) do começo das linhas", 0],
+         ["emoji", "Tirar emojis", 0]].map(([k, t, on]) => `<label class="interruptor"><input type="checkbox" data-lp="${k}" role="switch" ${on ? "checked" : ""}><span class="trilho" aria-hidden="true"></span>${t}</label>`).join("")}
+      </div><div class="acoes" style="margin-top:.6rem"><button class="btn-principal" id="ftLimpar">Limpar o texto</button><button class="btn" id="ftDesfazer" hidden>Desfazer</button></div>`;
+  else if (modo === "comparar") C.innerHTML = `<div class="acoes"><button class="btn-principal" id="ftComparar">Comparar</button></div>`;
+  else if (modo === "abnt") C.innerHTML = `<div class="linha"><label>É um <select id="abTipo" style="width:auto"><option value="livro">Livro</option><option value="site">Site / página da internet</option><option value="artigo">Artigo de revista</option><option value="cap">Capítulo de livro</option></select></label></div>
+      <div class="campos-op ft-abnt" id="abCampos"></div>
+      <div class="ft-ref" id="abRef" aria-live="polite"></div>
+      <div class="acoes"><button class="btn-principal" id="abCopiar">Copiar referência</button><button class="btn" id="abPor">Pôr no fim do texto</button></div>`;
+  else if (modo === "salvar") C.innerHTML = `<div class="linha"><label class="cresce">Nome do arquivo <input type="text" id="ftNome" placeholder="(usa a primeira linha do texto)"></label></div>
+      <div class="acoes"><button class="btn-principal" data-fmt="docx">Salvar em Word</button><button class="btn" data-fmt="pdf">Salvar em PDF</button><button class="btn" data-fmt="txt">Salvar em .txt</button></div>`;
+  ftLigar(modo);
+  ftStats();
+}
+function ftLigar(modo) {
+  if (modo === "corrigir") { $("#ftCorrigir").onclick = ftCorrigir; $("#ftTodas").onclick = ftAceitarTodas; }
+  if (modo === "caixa") $("#ftCtrl").querySelectorAll("[data-cx]").forEach(b => b.onclick = () => ftCaixa(b.dataset.cx));
+  if (modo === "limpar") { $("#ftLimpar").onclick = ftLimpar; $("#ftDesfazer").onclick = () => { ftPor(ft.antes); $("#ftDesfazer").hidden = true; $("#ftMsg").textContent = "Desfeito."; }; }
+  if (modo === "comparar") $("#ftComparar").onclick = ftComparar;
+  if (modo === "abnt") { $("#abTipo").onchange = abCampos; abCampos(); $("#abCopiar").onclick = () => { navigator.clipboard.writeText($("#abRef").innerText); $("#ftMsg").textContent = "✓ Referência copiada."; };
+    $("#abPor").onclick = () => { const t = ftTexto().replace(/\s+$/, ""); ftPor((t ? t + "\n\n" : "") + $("#abRef").innerText); $("#ftMsg").textContent = "✓ Referência colocada no fim do texto."; }; }
+  if (modo === "salvar") $("#ftCtrl").querySelectorAll("[data-fmt]").forEach(b => b.onclick = async () => {
+    $("#ftMsg").textContent = "Salvando…";
+    const r = await api().texto_salvar(ftTexto(), b.dataset.fmt, $("#ftNome").value.trim());
+    if (r.erro) { $("#ftMsg").textContent = r.cancelado ? "" : "! " + r.erro; return; }
+    $("#ftMsg").textContent = "✓ Pronto."; listaResultados($("#ftResultados"), r.arquivos);
+  });
+}
+/* contar */
+function ftContarDetalhe() {
+  const c = ftContas(ftTexto());
+  const freq = new Map();
+  for (const p of c.lista) { const k = p.toLowerCase(); if (k.length < 3 || PARADAS.has(k) || /^\d+$/.test(k)) continue; freq.set(k, (freq.get(k) || 0) + 1); }
+  const top = [...freq].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 15);
+  const longas = c.listaFrases.filter(f => ftPalavras(f).length > 35).length;
+  const media = c.frases ? (c.pal / c.frases).toFixed(1).replace(".", ",") : "0";
+  $("#ftSaida").innerHTML = `<div class="ft-cartoes">${[["Palavras", c.pal], ["Caracteres", c.car], ["Sem espaços", c.semEsp], ["Frases", c.frases], ["Parágrafos", c.pars],
+      ["Leitura", ftMin(c.leitura)], ["Falando", ftMin(c.fala)], ["Palavras por frase", media]].map(([t, v]) => `<div><b>${typeof v === "number" ? v.toLocaleString("pt-BR") : v}</b><span>${t}</span></div>`).join("")}</div>
+    ${longas ? `<p class="dica">⚠ ${longas} frase(s) com mais de 35 palavras: talvez fique melhor dividir.</p>` : ""}
+    ${top.length ? `<h3 class="rotulo-bloco" style="margin-top:1rem">Palavras que você mais repetiu</h3><div class="ft-rep">${top.map(([p, n]) => `<span>${esc(p)} <b>${n}×</b></span>`).join("")}</div>` : ""}`;
+}
+/* corrigir */
+async function ftCorrigir() {
+  const t = ftTexto(); if (!t.trim()) { $("#ftMsg").textContent = "Escreva ou cole um texto primeiro."; return; }
+  $("#ftCorrigir").disabled = true; $("#ftMsg").textContent = "Corrigindo…"; $("#ftSaida").innerHTML = "";
+  const r = await api().texto_corrigir(t, $("#ftIdioma").value);
+  $("#ftCorrigir").disabled = false;
+  if (r.erro) { $("#ftMsg").textContent = "! " + r.erro; return; }
+  ft.achados = r.achados.map(a => ({ ...a, feito: false })); ft.base = t;
+  ftDesenharAchados();
+}
+function ftDesenharAchados() {
+  const pend = ft.achados.filter(a => !a.feito);
+  $("#ftMsg").textContent = pend.length ? `${pend.length} coisa(s) para ver. Clique numa sugestão para trocar.` : "✓ Nenhum erro encontrado.";
+  $("#ftTodas").hidden = !pend.some(a => a.sugestoes.length && a.tipo !== "estilo");
+  const t = ftTexto();
+  $("#ftSaida").innerHTML = `<ul class="ft-achados">${ft.achados.map((a, i) => a.feito ? "" : `<li data-i="${i}" class="ft-${a.tipo.normalize("NFD").replace(/[^a-z]/g, "")}">
+      <div class="ft-ctx">${esc(t.slice(Math.max(0, a.ini - 35), a.ini))}<mark>${esc(t.slice(a.ini, a.ini + a.tam)) || "␣"}</mark>${esc(t.slice(a.ini + a.tam, a.ini + a.tam + 35))}</div>
+      <div class="ft-msg"><span class="tag">${esc(a.tipo)}</span> ${esc(a.msg)}</div>
+      <div class="linha ft-sug">${a.sugestoes.map((s, k) => `<button class="btn" data-s="${k}">${esc(s) || "(apagar)"}</button>`).join("")}<button class="mini" data-ign title="Ignorar">Ignorar</button></div></li>`).join("")}</ul>`;
+  $("#ftSaida").querySelectorAll("li").forEach(li => {
+    const i = +li.dataset.i;
+    li.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { ftAplicar(i, ft.achados[i].sugestoes[+b.dataset.s]); ftDesenharAchados(); });
+    li.querySelector("[data-ign]").onclick = () => { ft.achados[i].feito = true; ftDesenharAchados(); };
+    li.querySelector("mark").onclick = () => { const ta = $("#ftTexto"); ta.focus(); ta.setSelectionRange(ft.achados[i].ini, ft.achados[i].ini + ft.achados[i].tam); };
+  });
+}
+function ftAplicar(i, troca) {
+  const a = ft.achados[i], t = ftTexto();
+  ftPor(t.slice(0, a.ini) + troca + t.slice(a.ini + a.tam));
+  const delta = troca.length - a.tam; a.feito = true;
+  for (const b of ft.achados) if (!b.feito && b.ini >= a.ini + a.tam) b.ini += delta;
+  else if (!b.feito && b.ini + b.tam > a.ini && b.ini < a.ini + a.tam) b.feito = true;     // se sobrepunha, sai da lista
+}
+function ftAceitarTodas() {
+  const ordem = ft.achados.map((a, i) => [a, i]).filter(([a]) => !a.feito && a.sugestoes.length && a.tipo !== "estilo").sort((x, y) => y[0].ini - x[0].ini);
+  for (const [a, i] of ordem) if (!a.feito) ftAplicar(i, a.sugestoes[0]);
+  ftDesenharAchados();
+}
+/* maiúsculas */
+const MINUSC = new Set("a o as os e de da do das dos em no na nos nas um uma por para com sem ao à às ou".split(" "));
+function ftCaixa(tipo) {
+  const ta = $("#ftTexto"); let [i, f] = [ta.selectionStart, ta.selectionEnd]; if (i === f) { i = 0; f = ta.value.length; }
+  let s = ta.value.slice(i, f);
+  const cap = w => w.charAt(0).toLocaleUpperCase("pt-BR") + w.slice(1).toLocaleLowerCase("pt-BR");
+  if (tipo === "mai") s = s.toLocaleUpperCase("pt-BR");
+  else if (tipo === "min") s = s.toLocaleLowerCase("pt-BR");
+  else if (tipo === "pal") s = s.replace(/[\p{L}\p{N}]+/gu, cap);
+  else if (tipo === "tit") { let n = 0; s = s.replace(/[\p{L}\p{N}]+/gu, w => (n++ && MINUSC.has(w.toLowerCase())) ? w.toLowerCase() : cap(w)); }
+  else s = s.toLocaleLowerCase("pt-BR").replace(/(^\s*|[.!?…]\s+|\n\s*)(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase("pt-BR"));
+  ftPor(ta.value.slice(0, i) + s + ta.value.slice(f)); ta.setSelectionRange(i, i + s.length); ta.focus();
+  $("#ftMsg").textContent = "✓ Pronto.";
+}
+/* limpar */
+function ftLimpar() {
+  const on = k => $(`[data-lp="${k}"]`).checked;
+  let t = ftTexto(); ft.antes = t; const antes = t.length;
+  t = t.replace(/\r\n?/g, "\n");
+  if (on("hifen")) t = t.replace(/(\p{L})-\n(\p{Ll})/gu, "$1$2");
+  if (on("marcas")) t = t.replace(/^[ \t]*[•·▪◦\-*–][ \t]+/gm, "");
+  if (on("linhas")) t = t.replace(/([^\n.!?:;…"”)\]])\n(?=[ \t]*[\p{Ll}\d(,])/gu, "$1 ");
+  if (on("aspas")) t = t.replace(/[“”«»„]/g, '"').replace(/[‘’‚]/g, "'");
+  if (on("emoji")) t = t.replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, "");
+  if (on("espacos")) t = t.replace(/[ \t ]+/g, " ").replace(/ +\n/g, "\n").replace(/\n +/g, "\n").trim();
+  if (on("vazias")) t = t.replace(/\n{3,}/g, "\n\n");
+  ftPor(t); $("#ftDesfazer").hidden = false;
+  $("#ftMsg").textContent = `✓ Pronto. ${antes - t.length > 0 ? (antes - t.length).toLocaleString("pt-BR") + " caractere(s) a menos." : ""}`;
+}
+/* comparar (palavra por palavra) */
+function ftComparar() {
+  const tok = s => s.match(/\s+|[\p{L}\p{N}]+|[^\s\p{L}\p{N}]/gu) || [];
+  const A = tok(ftTexto()), B = tok($("#ftTexto2").value);
+  if (A.length * B.length > 36e6) { $("#ftMsg").textContent = "Textos grandes demais para comparar de uma vez (máx. ~6 mil palavras cada)."; return; }
+  const n = A.length, m = B.length, L = new Uint16Array((n + 1) * (m + 1)), W = m + 1;
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+    L[i * W + j] = A[i] === B[j] ? L[(i + 1) * W + j + 1] + 1 : Math.max(L[(i + 1) * W + j], L[i * W + j + 1]);
+  let i = 0, j = 0, out = "", tir = 0, pos = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && A[i] === B[j]) { out += esc(A[i]); i++; j++; }
+    else if (j < m && (i >= n || L[i * W + j + 1] >= L[(i + 1) * W + j])) { out += `<ins>${esc(B[j])}</ins>`; j++; }
+    else { out += `<del>${esc(A[i])}</del>`; i++; }
+  }
+  out = out.replace(/<\/ins><ins>/g, "").replace(/<\/del><del>/g, "").replace(/<\/del>(\s+)<del>/g, "$1").replace(/<\/ins>(\s+)<ins>/g, "$1");
+  tir = (out.match(/<del>/g) || []).length; pos = (out.match(/<ins>/g) || []).length;
+  $("#ftSaida").innerHTML = `<div class="ft-diff">${out}</div>`;
+  $("#ftMsg").textContent = tir || pos ? `${tir} trecho(s) saíram (vermelho), ${pos} entraram (verde).` : "✓ Os dois textos são iguais.";
+}
+/* ABNT */
+const AB_CAMPOS = {
+  livro: [["autor", "Autor(es): Nome Sobrenome; separe com ;"], ["titulo", "Título"], ["subtitulo", "Subtítulo (se tiver)"], ["edicao", "Edição (ex.: 3)"], ["local", "Cidade"], ["editora", "Editora"], ["ano", "Ano"]],
+  site: [["autor", "Autor(es) ou empresa"], ["titulo", "Título da página"], ["site", "Nome do site"], ["ano", "Ano"], ["url", "Endereço (link)"], ["acesso", "Data de acesso (vazio = hoje)"]],
+  artigo: [["autor", "Autor(es)"], ["titulo", "Título do artigo"], ["revista", "Nome da revista"], ["local", "Cidade"], ["volume", "Volume"], ["numero", "Número"], ["paginas", "Páginas (ex.: 10-25)"], ["ano", "Ano"]],
+  cap: [["autor", "Autor(es) do capítulo"], ["titulo", "Título do capítulo"], ["org", "Organizador(es) do livro"], ["livro", "Título do livro"], ["local", "Cidade"], ["editora", "Editora"], ["ano", "Ano"], ["paginas", "Páginas (ex.: 10-25)"]],
+};
+const ab = {};
+function abCampos() {
+  const tipo = $("#abTipo").value;
+  $("#abCampos").innerHTML = AB_CAMPOS[tipo].map(([k, r]) => `<label>${esc(r)}<input type="text" data-ab="${k}" value="${esc(ab[k] || "")}"></label>`).join("");
+  $("#abCampos").querySelectorAll("[data-ab]").forEach(i => i.oninput = () => { ab[i.dataset.ab] = i.value; abMontar(); });
+  abMontar();
+}
+function abAutor(s) {
+  const nomes = (s || "").split(/;|\s+e\s+/).map(x => x.trim()).filter(Boolean);
+  if (!nomes.length) return "";
+  const um = n => { const p = n.split(/\s+/); if (p.length === 1) return p[0].toLocaleUpperCase("pt-BR");
+    const sob = p.pop(); return `${sob.toLocaleUpperCase("pt-BR")}, ${p.join(" ")}`; };
+  return nomes.length > 3 ? um(nomes[0]) + " et al." : nomes.map(um).join("; ");
+}
+function abMontar() {
+  const t = $("#abTipo").value, v = k => (ab[k] || "").trim(), b = x => `<b>${esc(x)}</b>`;
+  const MES = ["jan.", "fev.", "mar.", "abr.", "maio", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
+  const hoje = new Date(), acesso = v("acesso") || `${hoje.getDate()} ${MES[hoje.getMonth()]} ${hoje.getFullYear()}`;
+  const aut = abAutor(v("autor")), A = aut ? esc(aut.replace(/\.$/, "")) + ". " : "";
+  const loc = `${esc(v("local") || "[S. l.]")}: ${esc(v("editora") || "[s. n.]")}, ${esc(v("ano") || "[s. d.]")}.`;
+  let r = "";
+  if (t === "livro") r = `${A}${b(v("titulo") || "Título")}${v("subtitulo") ? ": " + esc(v("subtitulo")) : ""}. ${v("edicao") ? esc(v("edicao").replace(/\D/g, "")) + ". ed. " : ""}${loc}`;
+  else if (t === "site") r = `${A}${b(v("titulo") || "Título")}. ${v("site") ? esc(v("site")) + ", " : ""}${esc(v("ano") || "[s. d.]")}. Disponível em: ${esc(v("url") || "link")}. Acesso em: ${esc(acesso)}.`;
+  else if (t === "artigo") r = `${A}${esc(v("titulo") || "Título")}. ${b(v("revista") || "Revista")}, ${esc(v("local") || "[S. l.]")}${v("volume") ? ", v. " + esc(v("volume")) : ""}${v("numero") ? ", n. " + esc(v("numero")) : ""}${v("paginas") ? ", p. " + esc(v("paginas")) : ""}, ${esc(v("ano") || "[s. d.]")}.`;
+  else r = `${A}${esc(v("titulo") || "Título")}. In: ${esc(abAutor(v("org")) || "SOBRENOME, Nome")} (org.). ${b(v("livro") || "Livro")}. ${loc.replace(/\.$/, "")}${v("paginas") ? ". p. " + esc(v("paginas")) : ""}.`;
+  $("#abRef").innerHTML = r;
+}
+$("#ftTexto").addEventListener("input", () => { ftGuardar(); ftStats(); if (ft.modo === "corrigir" && ft.achados.length && !ft.aviso) { ft.aviso = 1; } });
+$("#ftColar").onclick = async () => { try { const t = await api().area_transferencia(); if (t) { ftPor(ftTexto() ? ftTexto() + "\n" + t : t); } } catch (e) {} };
+$("#ftCopiar").onclick = () => { navigator.clipboard.writeText(ftTexto()); $("#ftMsg").textContent = "✓ Texto copiado."; };
+$("#ftLimparTudo").onclick = () => { if (!ftTexto() || confirm("Apagar o texto?")) { ftPor(""); $("#ftSaida").innerHTML = ""; ft.achados = []; } };
 </script>
 </body>
 </html>
