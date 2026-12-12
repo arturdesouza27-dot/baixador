@@ -1,3 +1,11 @@
 rosto_yunet.onnx — detector de rostos YuNet (face_detection_yunet_2023mar.onnx),
 do OpenCV Model Zoo (github.com/opencv/opencv_zoo). Licença MIT.
 Usado por "Formato do vídeo > Seguir o elemento principal" para achar rostos no vídeo.
+
+sinonimos.json.gz: lista de sinônimos usada em "Parafrasear". Feita a partir do dicionário de
+sinônimos do Português do Brasil do LibreOffice (projeto VERO), licença LGPLv3 / MPL.
+Versão MODIFICADA: só palavras simples e no máximo 6 sinônimos por palavra.
+Original: https://cgit.freedesktop.org/libreoffice/dictionaries/tree/pt_BR
+Para escolher palavras comuns, a lista também usa a posição de cada palavra na lista de frequência
+FrequencyWords (Hermit Dave, github.com/hermitdave/FrequencyWords, pt_br, licença CC BY-SA 4.0 para os dados).
+Por isso o arquivo sinonimos.json.gz (versão modificada dos dois) também é distribuído sob a CC BY-SA 4.0.

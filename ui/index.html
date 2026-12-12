@@ -526,6 +526,12 @@
   .ft-sug { flex-wrap: wrap; gap: .4rem; }
   .ft-diff { white-space: pre-wrap; line-height: 1.6; border: 1px solid var(--linha); border-radius: .5rem; padding: .8rem; overflow-wrap: anywhere; }
   .ft-diff del { background: rgba(229,83,75,.25); text-decoration: line-through; } .ft-diff ins { background: rgba(70,180,90,.28); text-decoration: none; }
+  .ft-saida { position: relative; }
+  .ft-pf { line-height: 1.9; }
+  .pf-p { font: inherit; color: inherit; background: none; border: 0; padding: 0 1px; cursor: pointer; border-bottom: 1px dotted currentColor; border-radius: 3px; }
+  .pf-p.troca { background: rgba(70,180,90,.22); border-bottom: 2px solid #3fa35a; }
+  .pf-p:hover, .pf-p:focus-visible { background: rgba(91,141,239,.22); }
+  .pf-menu { position: absolute; z-index: 5; display: flex; flex-wrap: wrap; gap: .3rem; max-width: 22rem; padding: .45rem; border: 1px solid var(--linha); border-radius: .6rem; background: var(--fundo, #1b1b1b); box-shadow: 0 8px 24px rgba(0,0,0,.25); }
   .ft-ref { border: 1px dashed var(--linha); border-radius: .5rem; padding: .8rem; margin: .8rem 0; line-height: 1.5; }
   #pdfBlocoArq { order: 1; } #pfBloco, #pvBloco { order: 2; } #pdfCartaoOp { order: 3; } #pdfReorg { order: 4; }
   .ferr-dir .barra-acao { order: 5; } #pdfResultados { order: 6; }
@@ -860,6 +866,41 @@
   .in-cel { display: flex; align-items: center; gap: .5rem; margin: 0 0 .8rem; }
   .in-cel .ponto { width: .65rem; height: .65rem; border-radius: 50%; background: var(--fraco); }
   .in-cel.ok .ponto { background: #30a46c; }
+  /* ---- animações: entrada do Início, troca de tela e de ferramenta */
+  .item-fg[aria-current="page"] { background: var(--fundo2); box-shadow: inset 0 0 0 1px var(--linha2); }
+  .item-fg[aria-current="page"] b { font-weight: 650; }
+  .item, .sub-item, .item-fg { transition: background-color .2s ease, box-shadow .2s ease, color .2s ease; }
+  .item[aria-selected="true"], .item-fg[aria-current="page"], .sub-item[aria-current] { animation: marcar .35s cubic-bezier(.2,.8,.2,1); }
+  @keyframes marcar { from { transform: scale(.96); } 60% { transform: scale(1.015); } to { transform: none; } }
+  .sub-nav:not([hidden]) { animation: abrirSub .25s ease both; }
+  @keyframes abrirSub { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  @keyframes entrar { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+  @keyframes surgir { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
+  .painel.abrindo { animation: surgir .32s cubic-bezier(.2,.8,.2,1) both; }
+  #p-inicio.entrando > * { animation: entrar .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+  #p-inicio.entrando .in-atalho { animation: entrar .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(250ms + var(--j, 0) * 40ms); }
+  #p-inicio.entrando .in-atalho svg { animation: icone .7s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(350ms + var(--j, 0) * 40ms); }
+  @keyframes icone { from { transform: scale(.4) rotate(-20deg); opacity: 0; } 70% { transform: scale(1.1); } to { transform: none; opacity: 1; } }
+  #inTitulo { background: linear-gradient(90deg, var(--texto) 0 40%, var(--suave) 50%, var(--texto) 60% 100%); background-size: 250% 100%;
+              -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #p-inicio.entrando #inTitulo { animation: entrar .6s cubic-bezier(.2,.8,.2,1) both, brilho 1.6s .4s ease both; }
+  @keyframes brilho { from { background-position: 100% 0; } to { background-position: 0 0; } }
+  #abasPdf.entrando .cartao-ferr { animation: entrar .4s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--j, 0) * 30ms); }
+  #pdfPainel.abrindo { animation: surgir .35s cubic-bezier(.2,.8,.2,1) both; }
+  #pdfPainel.abrindo #pdfTitulo { animation: entrar .45s .05s cubic-bezier(.2,.8,.2,1) both; }
+  #pdfPainel.abrindo .bloco:not([hidden]) { animation: entrar .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: .1s; }
+  .cartao-ferr, .in-atalho { transition: border-color .15s, transform .15s, box-shadow .15s; }
+  .cartao-ferr:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,.12); }
+  .cartao-ferr:active, .in-atalho:active, .item:active, .sub-item:active { transform: scale(.97); }
+  .in-usadas .in-atalho { border-color: var(--linha2); }
+  .in-usadas .in-atalho .vezes { grid-column: 2; font-style: normal; font-size: .72rem; color: var(--fraco); }
+  #verTodas { margin-top: .4rem; padding-left: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .painel.abrindo, #p-inicio.entrando > *, #p-inicio.entrando .in-atalho, #p-inicio.entrando .in-atalho svg, #p-inicio.entrando #inTitulo,
+    #abasPdf.entrando .cartao-ferr, #pdfPainel.abrindo, #pdfPainel.abrindo #pdfTitulo, #pdfPainel.abrindo .bloco:not([hidden]),
+    .item[aria-selected="true"], .item-fg[aria-current="page"], .sub-item[aria-current], .sub-nav:not([hidden]) { animation: none; }
+    .cartao-ferr:hover, .cartao-ferr:active, .in-atalho:active, .item:active, .sub-item:active { transform: none; }
+  }
   /* voltar */
   #btnVoltar { position: fixed; top: .9rem; left: calc(14rem + 1.1rem); z-index: 40; background: var(--fundo); border-color: var(--linha2); }
   #btnVoltar:hover svg { transform: translateX(-2px); }
@@ -955,12 +996,13 @@
         <button class="seta" data-dobra="pdf" aria-expanded="false" aria-controls="sub-pdf" aria-label="Mostrar as ferramentas de PDF" title="Mostrar as ferramentas de PDF"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
       <div class="sub-nav" id="sub-pdf" hidden></div>
-      <div class="item-dobra">
-        <button class="item" role="tab" id="aba-ferr" aria-controls="p-pdf" aria-selected="false" tabindex="-1"><b>Mais ferramentas</b><small id="r-ferr">comprimir, GIF, QR Code…</small></button>
-        <button class="seta" data-dobra="ferr" aria-expanded="false" aria-controls="sub-ferr" aria-label="Mostrar as outras ferramentas" title="Mostrar as outras ferramentas"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      </div>
-      <div class="sub-nav" id="sub-ferr" hidden></div>
+      <button class="item" role="tab" id="aba-ferr" aria-controls="p-pdf" aria-selected="false" tabindex="-1" hidden><b>Ferramentas</b><small id="r-ferr"></small></button>
+      <div id="navFg-arq"></div>
       <button class="item" role="tab" id="aba-celular" aria-controls="p-celular" aria-selected="false" tabindex="-1"><b>Mandar para o celular</b><small id="r-celular">pelo Wi-Fi de casa</small></button>
+      <div class="grupo-nav" aria-hidden="true">Vídeo e imagem</div>
+      <div id="navFg-vi"></div>
+      <div class="grupo-nav" aria-hidden="true">Texto</div>
+      <div id="navFg-tx"></div>
       <div class="grupo-nav" aria-hidden="true">Design</div>
       <div class="item-dobra">
         <button class="item" role="tab" id="aba-design" aria-controls="p-design" aria-selected="false" tabindex="-1"><b>Design</b><small id="r-design">fontes, mockups, SketchUp…</small></button>
@@ -1023,6 +1065,8 @@
         <button class="btn-principal" id="inBaixar" type="submit">Baixar</button>
       </form>
       <div class="in-soltar" aria-hidden="true">ou arraste arquivos para cá: PDFs vão para o PDF, o resto para Converter</div>
+      <h3 class="rotulo-bloco in-rot" id="inUsadasRot" hidden>Mais usadas por você</h3>
+      <div class="in-atalhos in-usadas" id="inUsadas" hidden></div>
       <h3 class="rotulo-bloco in-rot">Atalhos</h3>
       <div class="in-atalhos" id="inAtalhos"></div>
       <div class="in-baixo">
@@ -2235,7 +2279,7 @@ function aplicarZoom(z) {
 
 /* =================================================================== seções (barra lateral) */
 const ABAS = ["inicio", "links", "trecho", "formato", "conv", "pdf", "ferr", "celular", "design", "geral", "hist"];
-const NAV = ["inicio", "links", "trecho", "formato", "conv", "pdf", "ferr", "celular", "design"];   // barra lateral (Ctrl+1…9)
+const NAV = ["inicio", "links", "trecho", "formato", "conv", "pdf", "celular", "design"];   // barra lateral (Ctrl+1…9)
 const CFG = ["geral", "hist"];                                       // dentro da engrenagem
 const PAINEL = { ferr: "pdf", formato: "pdf" };          // Ferramentas usa a mesma tela do PDF
 const BAIXAR = ["links", "trecho"];
@@ -2246,6 +2290,7 @@ function irAba(nome, focar = true) {
     $("#p-" + (PAINEL[a] || a)).hidden = true;
   }
   $("#p-" + (PAINEL[nome] || nome)).hidden = false;
+  animar($("#p-" + (PAINEL[nome] || nome)), "abrindo");
   $("#p-pdf").setAttribute("aria-labelledby", "aba-" + (nome === "ferr" || nome === "formato" ? nome : "pdf"));
   if (nome === "pdf" || nome === "ferr") usarKit(nome);
   if (nome === "formato") { usarKit("ferr"); abrirFerramenta("f_formato_video"); setTimeout(formatoAutomatico, 100); }
@@ -2271,8 +2316,12 @@ function irAba(nome, focar = true) {
   if (CFG.includes(nome)) estado.cfgUltima = nome;
   marcarSubNav();
   if (nome === "trecho" || nome === "formato") abrirDobra("links", true);
-  if (focar) $("#aba-" + nome).focus();
+  if (focar) (nome === "ferr" ? document.querySelector('.item-fg[aria-current="page"]') || $("#fg-0") : $("#aba-" + nome)).focus();
   navMudou();
+}
+function animar(el, cls, ms = 700) {
+  if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+  clearTimeout(el["_t" + cls]); el["_t" + cls] = setTimeout(() => el.classList.remove(cls), ms);
 }
 function abaAtual() { return ABAS.find(a => $("#aba-" + a).getAttribute("aria-selected") === "true") || "links"; }
 ABAS.forEach(a => $("#aba-" + a).onclick = () => {
@@ -2308,7 +2357,16 @@ function abrirDobra(k, abrir) {
 }
 document.querySelectorAll("[data-dobra]").forEach(b => b.onclick = () => abrirDobra(b.dataset.dobra));
 function montarSubNav() {
-  for (const k of ["pdf", "ferr"]) {
+  const SETA = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  GRUPOS_FERR.ferr.forEach(([g, ids], i) => {
+    const [lugar, desc] = NAV_FG[g] || ["arq", ""];
+    $("#navFg-" + lugar).insertAdjacentHTML("beforeend", `<div class="item-dobra"><button class="item item-fg" data-fg="${esc(g)}" id="fg-${i}"><b>${esc(g)}</b><small data-fgr="${esc(g)}">${esc(desc)}</small></button>
+      <button class="seta" data-dobra="fg${i}" aria-expanded="false" aria-controls="sub-fg${i}" aria-label="Mostrar: ${esc(g)}" title="${esc(desc)}">${SETA}</button></div>
+      <div class="sub-nav" id="sub-fg${i}" hidden>${ids.filter(id => FERR[id]).map(id => `<button class="sub-item" data-sub="ferr" data-id="${id}">${esc(FERR[id].nome)}</button>`).join("")}</div>`);
+  });
+  document.querySelectorAll(".item-fg").forEach(b => b.onclick = () => abrirGrupoFerr(b.dataset.fg));
+  document.querySelectorAll("[data-dobra^=fg]").forEach(b => b.onclick = () => abrirDobra(b.dataset.dobra));
+  for (const k of ["pdf"]) {
     $("#sub-" + k).innerHTML = GRUPOS_FERR[k].map(([g, ids]) => `<div class="sub-grupo">${esc(g)}</div>` +
       ids.filter(id => FERR[id]).map(id => `<button class="sub-item" data-sub="${k}" data-id="${id}">${esc(FERR[id].nome)}</button>`).join("")).join("");
   }
@@ -2331,6 +2389,13 @@ function marcarSubNav() {
     else on = window.pdf && aba === b.dataset.sub && !pdf.menu && pdf.atual && pdf.atual.id === b.dataset.id;
     b.toggleAttribute("aria-current", !!on);
   });
+  const gAtual = window.pdf && aba === "ferr" ? (pdf.menu ? pdf.filtro : grupoDe(pdf.atual && pdf.atual.id)) : null;
+  document.querySelectorAll(".item-fg").forEach(b => b.setAttribute("aria-current", b.dataset.fg === gAtual ? "page" : "false"));
+}
+function abrirGrupoFerr(g) {
+  if (abaAtual() !== "ferr") irAba("ferr", false);
+  pdf.filtro = g; mostrarMenuFerr(true, false);
+  const i = GRUPOS_FERR.ferr.findIndex(x => x[0] === g); if (i >= 0) abrirDobra("fg" + i, true);
 }
 $("#btnProximo").onclick = () => irAba("trecho");
 $("#btnIrFormato").onclick = $("#btnAjustarTela").onclick = () => irAba("formato");
@@ -2378,6 +2443,7 @@ function resumos() {
   $("#r-formato").textContent = estado.tela && estado.tipo === "Vídeo" ? `${estado.tela} · ${NOME_MODO[opTela().modo] || ""}` : "original · com prévia";
   $("#r-trecho").textContent = $("#cortar").checked ? `${$("#inicio").value || "0:00"} – ${$("#fim").value || "fim"}` : "vídeo inteiro";
   if (window.pdf && pdf.atual) $(pdf.kit === "ferr" ? "#r-ferr" : "#r-pdf").textContent = pdf.atual.titulo + (pdf.arquivos.length && !pdf.atual.semArquivos ? ` · ${pdf.arquivos.length}` : "");
+  if (window.pdf && pdf.atual && pdf.kit === "ferr") document.querySelectorAll("[data-fgr]").forEach(sm => sm.textContent = sm.dataset.fgr === grupoDe(pdf.atual.id) ? pdf.atual.nome : NAV_FG[sm.dataset.fgr][1]);
   if (window.conv) $("#r-conv").textContent = conv.itens.length ? `${conv.itens.length} arquivo${conv.itens.length > 1 ? "s" : ""}` : "qualquer arquivo";
 }
 
@@ -2950,6 +3016,10 @@ const FERRAMENTAS_EXTRA = [
              { id: "recortar", tipo: "switch", rotulo: "Recortar no objeto (tira as sobras)", padrao: false }] },
   { id: "f_t_contar", nome: "Contar palavras", titulo: "Contar palavras e caracteres", semArquivos: true, texto: "contar",
     d: "Palavras, caracteres (com e sem espaço), frases, parágrafos, tempo de leitura e de fala, e as palavras que você mais repetiu. Ótimo para redação, TCC, legenda e limite de caracteres." },
+  { id: "f_t_resumir", nome: "Resumir texto", titulo: "Resumir um texto", semArquivos: true, texto: "resumir",
+    d: "Escolhe as frases mais importantes do texto e monta um resumo curto, médio ou longo, em parágrafo ou em tópicos. Também mostra as palavras-chave. Funciona sem internet." },
+  { id: "f_t_parafrasear", nome: "Parafrasear", titulo: "Parafrasear (reescrever com outras palavras)", semArquivos: true, texto: "parafrasear",
+    d: "Troca palavras e conectivos por sinônimos (porém → contudo, usar → utilizar…). As trocas ficam em verde: clique numa palavra para escolher outra opção ou voltar à original. Palavras sublinhadas também podem ser trocadas. Funciona sem internet; sempre releia o resultado." },
   { id: "f_t_corrigir", nome: "Corrigir texto", titulo: "Corrigir ortografia e gramática", semArquivos: true, texto: "corrigir",
     d: "Acha erros de ortografia, gramática, pontuação e estilo, com sugestões para trocar com um clique. Usa o LanguageTool: o texto é enviado ao serviço deles só quando você clica em Corrigir." },
   { id: "f_t_caixa", nome: "Maiúsculas e minúsculas", titulo: "Maiúsculas e minúsculas", semArquivos: true, texto: "caixa",
@@ -2996,6 +3066,15 @@ function usarKit(k) {
 }
 function mostrarMenuFerr(on, focar = true) {
   pdf.menu = on; setTimeout(marcarSubNav);
+  if (on) {
+    const f = pdf.kit === "ferr" && pdf.filtro;
+    document.querySelectorAll("#abasPdf section.grupo").forEach(sc => sc.hidden = !!f && sc.dataset.g !== f);
+    const h = $("#abasPdf h2"); if (h) h.textContent = pdf.kit === "ferr" ? (f || "Ferramentas") : "PDF";
+    $("#abasPdf").classList.toggle("filtrado", !!f);
+    if ($("#verTodas")) $("#verTodas").hidden = !f;
+    let j = 0; document.querySelectorAll("#abasPdf section.grupo:not([hidden]) .cartao-ferr").forEach(b => b.style.setProperty("--j", j++));
+    animar($("#abasPdf"), "entrando", 900);
+  }
   $("#abasPdf").hidden = !on; $("#pdfPainel").hidden = on;
   if (on) {
     document.querySelectorAll(".cartao-ferr").forEach(b => b.classList.toggle("ultimo", b.dataset.ferr === (pdf.atual && pdf.atual.id)));
@@ -3071,14 +3150,21 @@ const GRUPOS_FERR = {
         ["Senha", ["proteger", "desproteger"]]],
   ferr: [["Vídeo", ["f_formato_video", "f_legendar", "f_gif"]],
          ["Imagem", ["f_fundo", "f_aumentar", "f_imagens_menores"]],
-         ["Texto", ["f_t_corrigir", "f_t_contar", "f_t_caixa", "f_t_limpar", "f_t_comparar", "f_t_abnt", "f_t_salvar", "f_transcrever"]],
-         ["Qualquer arquivo", ["f_comprimir", "f_qrcode"]]],
+         ["Revisar texto", ["f_t_corrigir", "f_t_parafrasear", "f_t_resumir", "f_t_contar", "f_t_caixa", "f_t_limpar", "f_t_comparar"]],
+         ["Trabalhos e documentos", ["f_t_abnt", "f_t_salvar", "f_transcrever"]],
+         ["Comprimir e QR Code", ["f_comprimir", "f_qrcode"]]],
 };
+/* na barra lateral, cada grupo de "ferramentas" fica junto do que é parecido */
+const NAV_FG = { "Vídeo": ["vi", "legendar, GIF, vídeo para redes"], "Imagem": ["vi", "tirar o fundo, aumentar, diminuir"],
+  "Revisar texto": ["tx", "corrigir, parafrasear, resumir…"], "Trabalhos e documentos": ["tx", "ABNT, Word e PDF, transcrever"],
+  "Comprimir e QR Code": ["arq", "deixar leve, criar QR Code"] };
+function grupoDe(id) { const g = GRUPOS_FERR.ferr.find(([, ids]) => ids.includes(id)); return g ? g[0] : ""; }
 const CURTA = { f_legendar: "A IA escreve a legenda sozinha; pode gravar no vídeo, estilo Reels.",
   f_fundo: "Tira o fundo de fotos com IA: PNG transparente, cor ou desfocado.", f_comprimir: "Deixa vídeos, músicas, fotos, PDFs e Office mais leves, no mesmo formato.",
   f_imagens_menores: "Reduz o tamanho (em pixels e em MB) de várias fotos.",
   f_aumentar: "Aumenta 2x ou 4x e deixa a imagem mais nítida (IA).", f_formato_video: "Vira 9:16, 16:9, 1:1 ou 4:5 seguindo o principal.",
   f_qrcode: "Cria um QR Code de link, texto ou Wi-Fi.",
+  f_t_resumir: "As frases principais, curto ou em tópicos.", f_t_parafrasear: "Reescreve com sinônimos; você escolhe as trocas.",
   f_t_contar: "Palavras, caracteres, tempo de leitura e repetições.", f_t_corrigir: "Ortografia, gramática e estilo, com sugestões.",
   f_t_caixa: "MAIÚSCULAS, minúsculas, Cada Palavra…", f_t_limpar: "Arruma texto copiado de PDF ou site.",
   f_t_comparar: "Mostra o que mudou entre duas versões.", f_t_abnt: "Monta a referência de livro, site ou artigo.",
@@ -3091,13 +3177,16 @@ function montarAbasPdf() {
   const titulo = pdf.kit === "ferr" ? "Ferramentas" : "PDF";
   const sub = pdf.kit === "ferr" ? "Escolha o que fazer. Vídeos e imagens mostram uma prévia antes de salvar."
                                  : "Escolha o que fazer com seus PDFs. Nada é enviado para a internet.";
-  $("#abasPdf").innerHTML = `<div><h2>${titulo}</h2><p class="sub" style="margin-bottom:0">${sub}</p></div>` +
-    grupos.map(([nome, ids]) => `<section class="grupo"><h3>${esc(nome)}</h3><div class="cartoes">${ids.filter(id => FERR[id]).map(id =>
+  $("#abasPdf").innerHTML = `<div><h2>${titulo}</h2><p class="sub" style="margin-bottom:0">${sub}</p>${pdf.kit === "ferr" ? '<button class="txt" id="verTodas" hidden>Ver todas as ferramentas</button>' : ""}</div>` +
+    grupos.map(([nome, ids]) => `<section class="grupo" data-g="${esc(nome)}"><h3>${esc(nome)}</h3><div class="cartoes">${ids.filter(id => FERR[id]).map(id =>
       `<button class="cartao-ferr" id="fer-${id}" data-ferr="${id}"><b>${esc(FERR[id].nome)}</b><span>${esc(CURTA[id] || FERR[id].d || "")}</span></button>`).join("")}</div></section>`).join("");
   document.querySelectorAll("[data-ferr]").forEach(b => b.onclick = () => { abrirFerramenta(b.dataset.ferr); $("#pdfVoltar").focus(); });
+  if ($("#verTodas")) $("#verTodas").onclick = () => { pdf.filtro = ""; mostrarMenuFerr(true); };
 }
 function abrirFerramenta(id) {
-  const f = FERR[id]; pdf.atual = f; navMudou();
+  const f = FERR[id]; pdf.atual = f; navMudou(); animar($("#pdfPainel"), "abrindo");
+  if (pdf.kit === "ferr" && grupoDe(id)) pdf.filtro = grupoDe(id);
+  $("#pdfVoltar").textContent = "← " + (pdf.kit === "ferr" && pdf.filtro ? pdf.filtro : pdf.kit === "ferr" ? "Todas as ferramentas" : "Ferramentas de PDF");
   mostrarMenuFerr(false, false);
   if (!f.semArquivos && pdf.arquivos.length && (pdf.arquivos[0].tipoArq || "pdf") !== (f.arquivo || "pdf")) pdf.arquivos = [];
   document.querySelectorAll("[data-ferr]").forEach(b => {
@@ -4125,6 +4214,12 @@ const IC = {
   fontes: '<path d="M5 19 10.5 5h1L17 19M7.4 14h7.2"/>',
   icones: '<path d="M12 4 14.3 9l5.2.5-4 3.5 1.2 5.2L12 15.5 7.3 18.2 8.5 13l-4-3.5L9.7 9z"/>',
   cad: '<path d="M4 20V4h16v16zM4 13h7v7M11 4v5M16 13v7"/>',
+  texto: '<path d="M5 6h14M5 10h14M5 14h9M5 18h6"/><path d="m15.5 19 4.5-4.5-1.8-1.8-4.5 4.5-.4 2.2z"/>',
+  livro: '<path d="M4 5.5C6 4.5 9 4.5 12 6c3-1.5 6-1.5 8-.5V19c-2-1-5-1-8 .5-3-1.5-6-1.5-8-.5z"/><path d="M12 6v13.5"/>',
+  imagem: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5"/>',
+  video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10.5 5-3v9l-5-3"/>',
+  qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/>',
+  pdf: '<path d="M6 3.5h8l4 4V20.5H6z"/><path d="M14 3.5v4h4"/>',
 };
 const ATALHOS = [
   ["links", "Baixar vídeos e músicas", "YouTube, Spotify e mais", "baixar"],
@@ -4136,6 +4231,9 @@ const ATALHOS = [
   ["f:f_comprimir", "Comprimir arquivos", "deixar mais leve", "comprimir"],
   ["f:f_legendar", "Legendar vídeo", "legenda automática com IA", "legenda"],
   ["f:f_fundo", "Tirar o fundo", "recortar foto com IA", "fundo"],
+  ["f:f_t_corrigir", "Corrigir texto", "ortografia e gramática", "texto"],
+  ["f:f_t_parafrasear", "Parafrasear", "reescrever com outras palavras", "texto"],
+  ["f:f_t_abnt", "Referência ABNT", "livro, site, artigo", "livro"],
   ["celular", "Mandar para o celular", "pelo Wi-Fi de casa", "celular"],
   ["d:fontes", "Fontes", "Google Fonts e do seu PC", "fontes"],
   ["d:icones", "Ícones e fotos", "grátis, na cor que quiser", "icones"],
@@ -4162,7 +4260,37 @@ $("#inForm").onsubmit = e => {
   irAba("links", false);
   $("#btnBaixar").click();
 };
+function lerUso() { try { return JSON.parse(localStorage.getItem("bx_uso") || "{}"); } catch (e) { return {}; } }
+function contarUso(f) {
+  const k = f.ferr ? "f:" + f.ferr : f.dz ? "d:" + f.dz : f.aba;
+  if (!k || ["inicio", "geral", "hist", "pdf", "ferr", "design"].includes(k)) return;
+  const u = lerUso(); u[k] = (u[k] || 0) + 1; try { localStorage.setItem("bx_uso", JSON.stringify(u)); } catch (e) {}
+}
+function infoAlvo(k) {
+  const a = ATALHOS.find(x => x[0] === k); if (a) return { n: a[1], d: a[2], i: a[3] };
+  if (k.startsWith("f:") && FERR[k.slice(2)]) {
+    const id = k.slice(2), f = FERR[id], g = grupoDe(id);
+    return { n: f.nome, d: CURTA[id] || "", i: id.startsWith("f_t_") ? "texto" : g === "Imagem" ? "imagem" : g === "Vídeo" ? "video" : id === "f_qrcode" ? "qr" : f.texto ? "texto" : FERRAMENTAS_PDF.some(x => x.id === id) ? "pdf" : "comprimir" };
+  }
+  if (k.startsWith("d:")) { const b = $("#dzb-" + k.slice(2)); return b ? { n: b.textContent.trim(), d: "Design", i: "icones" } : null; }
+  const nomes = { celular: ["Mandar para o celular", "pelo Wi-Fi de casa", "celular"], conv: ["Converter arquivos", "qualquer arquivo", "conv"] };
+  return nomes[k] ? { n: nomes[k][0], d: nomes[k][1], i: nomes[k][2] } : null;
+}
+function inUsadas() {
+  const u = lerUso(), top = Object.entries(u).filter(([k]) => infoAlvo(k)).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  $("#inUsadasRot").hidden = $("#inUsadas").hidden = !top.length;
+  $("#inUsadas").innerHTML = top.map(([k, n]) => { const x = infoAlvo(k);
+    return `<button class="in-atalho" data-alvo="${esc(k)}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[x.i] || IC.conv}</svg><b>${esc(x.n)}</b><span>${esc(x.d)}</span></button>`; }).join("");
+  $("#inUsadas").querySelectorAll("[data-alvo]").forEach(b => b.onclick = () => irAtalho(b.dataset.alvo));
+}
+function inAnimar() {
+  const p = $("#p-inicio"); [...p.children].forEach((c, i) => c.style.setProperty("--i", i));
+  p.querySelectorAll(".in-atalho").forEach((b, j) => b.style.setProperty("--j", j));
+  p.classList.remove("entrando"); void p.offsetWidth; p.classList.add("entrando");
+  clearTimeout(inAnimar.t); inAnimar.t = setTimeout(() => p.classList.remove("entrando"), 2400);
+}
 async function inAbrir() {
+  inUsadas(); inAnimar();
   const h = new Date().getHours();
   $("#inTitulo").textContent = (h < 5 ? "Boa noite" : h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite") + "! O que vamos fazer?";
   const [r, c] = await Promise.all([api().historico(""), api().celular_estado()]);
@@ -4190,6 +4318,7 @@ function navRegistrar() {
   if (nav.voltando) return;
   const f = navFoto(), k = JSON.stringify(f);
   if (nav.atual && JSON.stringify(nav.atual) !== k) { nav.pilha.push(nav.atual); if (nav.pilha.length > 60) nav.pilha.shift(); }
+  if (!nav.atual || JSON.stringify(nav.atual) !== k) contarUso(f);
   nav.atual = f;
   $("#btnVoltar").hidden = !nav.pilha.length;
 }
@@ -5999,6 +6128,11 @@ function ftAbrir(modo) {
   else if (modo === "corrigir") C.innerHTML = `<div class="linha"><label>Idioma <select id="ftIdioma" style="width:auto">
       <option value="pt-BR">Português (Brasil)</option><option value="pt-PT">Português (Portugal)</option><option value="en-US">Inglês</option><option value="es">Espanhol</option></select></label>
       <button class="btn-principal" id="ftCorrigir" style="flex:none">Corrigir</button><button class="btn" id="ftTodas" hidden>Aceitar todas as sugestões</button></div>`;
+  else if (modo === "resumir") C.innerHTML = `<div class="linha"><label>Tamanho <select id="rsTam" style="width:auto"><option value="0.2">Curto (1/5)</option><option value="0.35" selected>Médio (1/3)</option><option value="0.5">Longo (metade)</option></select></label>
+      <label class="interruptor"><input type="checkbox" id="rsTopicos" role="switch"><span class="trilho" aria-hidden="true"></span>Em tópicos</label>
+      <button class="btn-principal" id="rsIr" style="flex:none">Resumir</button></div>`;
+  else if (modo === "parafrasear") C.innerHTML = `<div class="linha"><label>Quanto mudar <select id="pfForca" style="width:auto"><option value="leve">Pouco</option><option value="media" selected>Médio</option><option value="forte">Bastante</option></select></label>
+      <button class="btn-principal" id="pfIr" style="flex:none">Parafrasear</button></div>`;
   else if (modo === "caixa") C.innerHTML = `<div class="linha ft-botoes">
       <button class="btn" data-cx="mai">MAIÚSCULAS</button><button class="btn" data-cx="min">minúsculas</button>
       <button class="btn" data-cx="pal">Cada Palavra Com Maiúscula</button><button class="btn" data-cx="fra">Só o começo das frases</button>
@@ -6021,6 +6155,8 @@ function ftAbrir(modo) {
 }
 function ftLigar(modo) {
   if (modo === "corrigir") { $("#ftCorrigir").onclick = ftCorrigir; $("#ftTodas").onclick = ftAceitarTodas; }
+  if (modo === "resumir") $("#rsIr").onclick = ftResumir;
+  if (modo === "parafrasear") $("#pfIr").onclick = ftParafrasear;
   if (modo === "caixa") $("#ftCtrl").querySelectorAll("[data-cx]").forEach(b => b.onclick = () => ftCaixa(b.dataset.cx));
   if (modo === "limpar") { $("#ftLimpar").onclick = ftLimpar; $("#ftDesfazer").onclick = () => { ftPor(ft.antes); $("#ftDesfazer").hidden = true; $("#ftMsg").textContent = "Desfeito."; }; }
   if (modo === "comparar") $("#ftComparar").onclick = ftComparar;
@@ -6084,6 +6220,62 @@ function ftAceitarTodas() {
   for (const [a, i] of ordem) if (!a.feito) ftAplicar(i, a.sugestoes[0]);
   ftDesenharAchados();
 }
+/* resumir: as frases com as palavras mais frequentes do texto (sem internet) */
+function ftResumir() {
+  const t = ftTexto().trim(); if (!t) { $("#ftMsg").textContent = "Escreva ou cole um texto primeiro."; return; }
+  const frases = [];
+  t.split(/\n\s*\n|\n/).forEach((par, pi) => (par.match(/[^.!?…]+[.!?…]+["”)]*|[^.!?…]+$/g) || []).forEach((f, fi) => { f = f.trim(); if (ftPalavras(f).length >= 3) frases.push({ f, pi, fi }); }));
+  if (frases.length < 3) { $("#ftMsg").textContent = "O texto é curto demais para resumir (precisa de pelo menos 3 frases)."; return; }
+  const raiz = w => w.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/(s|es|mente)$/, "").slice(0, 7);
+  const freq = new Map();
+  for (const w of ftPalavras(t)) { const k = w.toLowerCase(); if (k.length < 3 || PARADAS.has(k) || /^\d+$/.test(k)) continue; const r = raiz(k); freq.set(r, (freq.get(r) || 0) + 1); }
+  const max = Math.max(1, ...freq.values());
+  frases.forEach((x, i) => {
+    const ws = ftPalavras(x.f).map(w => w.toLowerCase()).filter(k => k.length >= 3 && !PARADAS.has(k));
+    let sc = ws.reduce((a, k) => a + (freq.get(raiz(k)) || 0) / max, 0) / Math.max(4, Math.sqrt(ws.length) * 2.2);
+    if (x.fi === 0) sc *= 1.25; if (i === 0) sc *= 1.3; if (ws.length > 45) sc *= 0.8;
+    x.sc = sc; x.i = i;
+  });
+  const n = Math.max(2, Math.round(frases.length * +$("#rsTam").value));
+  const esc2 = [...frases].sort((a, b) => b.sc - a.sc).slice(0, n).sort((a, b) => a.i - b.i);
+  const res = $("#rsTopicos").checked ? esc2.map(x => "• " + x.f).join("\n") : esc2.map(x => x.f).join(" ");
+  const chaves = [...freq].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([r]) => ftPalavras(t).find(w => raiz(w) === r) || r);
+  ft.resumo = res;
+  $("#ftSaida").innerHTML = `<div class="ft-ref ft-res">${esc(res).replace(/\n/g, "<br>")}</div>
+    <p class="dica">Palavras-chave: ${chaves.map(w => `<b>${esc(w.toLowerCase())}</b>`).join(", ")}</p>
+    <div class="acoes"><button class="btn-principal" id="rsCopiar">Copiar resumo</button><button class="btn" id="rsTrocar">Pôr no lugar do texto</button></div>`;
+  $("#ftMsg").textContent = `✓ ${esc2.length} de ${frases.length} frases · ${ftPalavras(res).length} palavras (antes ${ftPalavras(t).length}).`;
+  $("#rsCopiar").onclick = () => { navigator.clipboard.writeText(res); $("#ftMsg").textContent = "✓ Resumo copiado."; };
+  $("#rsTrocar").onclick = () => { ft.antes = ftTexto(); ftPor(res); $("#ftMsg").innerHTML = '✓ Pronto. <button class="mini" id="ftVolta">Desfazer</button>'; $("#ftVolta").onclick = () => { ftPor(ft.antes); $("#ftMsg").textContent = "Desfeito."; }; };
+}
+/* parafrasear: trocas com sinônimos; o usuário escolhe clicando */
+async function ftParafrasear() {
+  const t = ftTexto(); if (!t.trim()) { $("#ftMsg").textContent = "Escreva ou cole um texto primeiro."; return; }
+  $("#pfIr").disabled = true; $("#ftMsg").textContent = "Reescrevendo…";
+  const r = await api().texto_parafrasear(t, $("#pfForca").value);
+  $("#pfIr").disabled = false;
+  if (r.erro) { $("#ftMsg").textContent = "! " + r.erro; return; }
+  ft.pf = r.pedacos; ftDesenharPf();
+}
+function ftPfTexto() { return ft.pf.map(x => x.t).join(""); }
+function ftDesenharPf() {
+  const trocas = ft.pf.filter(x => x.o && x.o !== x.t).length;
+  $("#ftSaida").innerHTML = `<div class="ft-ref ft-pf">${ft.pf.map((x, i) => x.alt ? `<button class="pf-p${x.o && x.o !== x.t ? " troca" : ""}" data-i="${i}" title="${x.o && x.o !== x.t ? "Antes: " + esc(x.o) + " · clique para outras opções" : "Clique para ver sinônimos"}">${esc(x.t)}</button>` : esc(x.t).replace(/\n/g, "<br>")).join("")}</div>
+    <div class="pf-menu" id="pfMenu" hidden></div>
+    <div class="acoes"><button class="btn-principal" id="pfCopiar">Copiar texto novo</button><button class="btn" id="pfTrocar">Pôr no lugar do texto</button></div>`;
+  $("#ftMsg").textContent = `✓ ${trocas} troca(s) em verde. Palavras sublinhadas também podem ser trocadas: clique nelas. Releia antes de usar.`;
+  $("#ftSaida").querySelectorAll(".pf-p").forEach(b => b.onclick = e => {
+    const x = ft.pf[+b.dataset.i], m = $("#pfMenu"), ops = [...new Set([...(x.o && x.o !== x.t ? [x.o] : []), ...x.alt])].filter(o => o !== x.t);
+    m.innerHTML = ops.map(o => `<button class="mini" data-o="${esc(o)}">${o === x.o ? "↺ " : ""}${esc(o)}</button>`).join("");
+    m.hidden = false; const rb = b.getBoundingClientRect(), rs = $("#ftSaida").getBoundingClientRect();
+    m.style.left = Math.max(0, rb.left - rs.left) + "px"; m.style.top = (rb.bottom - rs.top + 4) + "px";
+    m.querySelectorAll("[data-o]").forEach(o => o.onclick = () => { if (!x.o) x.o = x.t; x.t = o.dataset.o; ftDesenharPf(); });
+    e.stopPropagation();
+  });
+  $("#pfCopiar").onclick = () => { navigator.clipboard.writeText(ftPfTexto()); $("#ftMsg").textContent = "✓ Texto copiado."; };
+  $("#pfTrocar").onclick = () => { ft.antes = ftTexto(); ftPor(ftPfTexto()); ft.pf = null; $("#ftSaida").innerHTML = ""; $("#ftMsg").innerHTML = '✓ Pronto. <button class="mini" id="ftVolta">Desfazer</button>'; $("#ftVolta").onclick = () => { ftPor(ft.antes); $("#ftMsg").textContent = "Desfeito."; }; };
+}
+document.addEventListener("click", e => { const m = $("#pfMenu"); if (m && !m.hidden && !m.contains(e.target)) m.hidden = true; });
 /* maiúsculas */
 const MINUSC = new Set("a o as os e de da do das dos em no na nos nas um uma por para com sem ao à às ou".split(" "));
 function ftCaixa(tipo) {

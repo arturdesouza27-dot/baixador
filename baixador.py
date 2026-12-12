@@ -1927,6 +1927,15 @@ class Api:
         except Exception as e:  # noqa: BLE001
             return {"erro": f"Não consegui corrigir: {str(e)[:150]}"}
 
+    def texto_parafrasear(self, txt, forca="media"):
+        import texto
+        try:
+            return {"pedacos": texto.parafrasear(txt, forca)}
+        except texto.ErroTexto as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui reescrever: {str(e)[:150]}"}
+
     def texto_salvar(self, txt, formato="docx", nome=""):
         import design
         import texto

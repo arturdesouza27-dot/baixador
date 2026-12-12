@@ -6,8 +6,9 @@ nenhum programa pesado. Tudo num app só, com as seções numa barra lateral.
 
 ## O que ele faz
 
-O app abre no **Início**: cole um link e clique em **Baixar**, escolha um dos **atalhos** (cada
-ferramenta em um clique), veja os **baixados recentemente** (com Abrir, Abrir pasta e No celular) e
+O app abre no **Início** (com uma animação de entrada): cole um link e clique em **Baixar**, use
+as **Mais usadas por você** (as ferramentas que você mais abre aparecem no topo), escolha um dos
+**atalhos** (cada ferramenta em um clique), veja os **baixados recentemente** (com Abrir, Abrir pasta e No celular) e
 se o celular está conectado. Arrastar arquivos para o Início manda PDFs para o PDF e o resto para
 Converter. Clicar em **Baixador**, no alto da barra lateral, volta para o Início.
 
@@ -17,13 +18,19 @@ volta para a tela anterior, como num navegador.
 A janela pode ficar pequena: os botões descem para baixo do nome em vez de sumir, e abaixo de uns
 560 pixels de largura a barra lateral vai para o alto.
 
-A barra lateral tem três grupos:
+A barra lateral junta o que é parecido:
 
 - **Baixar da internet:** **Vídeos e músicas**. A setinha ao lado abre **Cortar um trecho** e
   **Vídeo para redes** (9:16, 16:9, 1:1, 4:5).
-- **Arquivos:** **Converter arquivos**, **PDF**, **Mais ferramentas** e **Mandar para o celular**. A
-  **setinha** ao lado de PDF e de Mais ferramentas abre a lista de todas as ferramentas, para ir
-  direto na que quer.
+- **Arquivos:** **Converter arquivos**, **PDF**, **Comprimir e QR Code** e **Mandar para o celular**.
+- **Vídeo e imagem:** **Vídeo** (legendar, GIF, vídeo para redes) e **Imagem** (tirar o fundo,
+  aumentar, diminuir).
+- **Texto:** **Revisar texto** (corrigir, parafrasear, resumir, contar, maiúsculas, limpar, comparar)
+  e **Trabalhos e documentos** (referência ABNT, salvar em Word/PDF, transcrever áudio).
+
+  Clicar no nome mostra os cartões só daquele grupo; a **setinha** ao lado abre a lista das
+  ferramentas para ir direto na que quer. Cada tela e ferramenta abre com uma animação curta (se o
+  Windows estiver com "mostrar animações" desligado, elas não aparecem).
 - **Design:** a setinha mostra **Design gráfico**, **Ambientes e SketchUp** e **CAD (DWG/DXF)**.
 
 A **engrenagem**, no canto de cima à direita (ou Ctrl + vírgula), abre as **Configurações**:
@@ -144,11 +151,12 @@ Em Configurações → Geral, **Perguntar onde salvar** vem ligado: todo downloa
 fotos, ícones, texturas, blocos de CAD, arquivos de sites e textos) pergunta a pasta antes. A janela já
 abre na última pasta que você usou. Desligado, tudo vai para a pasta de **Salvar em**.
 
-## Mais ferramentas
+## Ferramentas (vídeo, imagem, texto, comprimir)
 
 Ferramentas do dia a dia, todas feitas no seu computador (o original nunca é alterado):
 
-Ao entrar em **PDF** ou **Mais ferramentas** aparece um menu com cartões; clique de novo no nome da aba
+Ao entrar em **PDF** ou num grupo de ferramentas aparece um menu com cartões ("Ver todas as
+ferramentas" mostra todos os grupos); clique de novo no nome da aba
 (ou em "← Todas as ferramentas") para voltar a ele. O botão principal fica sempre visível no pé da tela.
 
 **Prévias:** Comprimir (fotos e vídeos), Diminuir imagens e Aumentar imagem mostram um *antes e
@@ -197,6 +205,13 @@ recorte andando; Imagens → PDF mostra as páginas.
 
 O texto fica guardado mesmo se você trocar de ferramenta ou fechar o app.
 
+- **Parafrasear:** reescreve com outras palavras: troca conectivos (porém → contudo, além disso →
+  ademais) e palavras comuns de redação (usar → utilizar, problema → desafio), mantendo o gênero e o
+  plural. As trocas ficam em verde; clique numa palavra para escolher outra opção ou voltar à
+  original (as sublinhadas também têm sinônimos). Sem internet. **Sempre releia**: não é uma IA, é
+  uma lista de sinônimos, então pode escolher um sentido errado.
+- **Resumir texto:** escolhe as frases mais importantes (curto, médio ou longo; em parágrafo ou em
+  tópicos) e mostra as palavras-chave. Sem internet; ele não reescreve, só seleciona frases.
 - **Contar palavras:** palavras, caracteres (com e sem espaço), frases, parágrafos, tempo de leitura
   e de fala, palavras que você mais repetiu e aviso de frases longas demais.
 - **Corrigir ortografia e gramática:** usa o LanguageTool (português, inglês, espanhol). Mostra cada
