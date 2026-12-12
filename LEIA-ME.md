@@ -6,8 +6,20 @@ nenhum programa pesado. Tudo num app só, com as seções numa barra lateral.
 
 ## O que ele faz
 
-A caixa de links e o **formato** (Vídeo/Música e qualidade) aparecem tanto em **Links** quanto
-em **Trecho**. A pasta fica na seção **Salvar em**.
+A barra lateral tem três grupos:
+
+- **Baixar da internet:** **Vídeos e músicas**, **Cortar um trecho** e **Vídeo para redes**
+  (9:16, 16:9, 1:1, 4:5).
+- **Arquivos:** **Converter arquivos**, **PDF** e **Mais ferramentas**. A **setinha** ao lado de
+  PDF e de Mais ferramentas abre a lista de todas as ferramentas, para ir direto na que quer.
+- **Design:** a setinha mostra **Design gráfico** e **Ambientes e SketchUp**.
+
+A **engrenagem** no alto da barra (ou Ctrl + vírgula) abre as **Configurações**: **Salvar em**
+(a pasta dos downloads), **Histórico** e **Geral** (tema, tamanho do texto, Spotify, botão direito
+do Windows, atualizar e ajuda). Uma bolinha vermelha na engrenagem avisa que tem versão nova.
+
+A caixa de links e o **formato** (Vídeo/Música e qualidade) aparecem tanto em **Vídeos e músicas**
+quanto em **Cortar um trecho**.
 
 O visual é em **blocos**: em tela larga, o conteúdo fica à esquerda e o cartão **Como baixar**
 (ou as opções da ferramenta, com o botão principal) fica fixo à direita, usando a tela toda.
@@ -15,15 +27,15 @@ O visual é em **blocos**: em tela larga, o conteúdo fica à esquerda e o cart�
 
 - **YouTube / YouTube Music:** vídeo ou playlist inteira.
   - **Vídeo:** MP4 (melhor, 4K, 1440p, 1080p, 720p, 480p, 360p), WEBM, MKV e **GIF animado**
-    (sem som; o botão **Figurinha** da fila manda o GIF pronto para o WhatsApp)
+    (sem som)
   - **Música:** MP3 320/192/128 kbps, M4A, OPUS, FLAC, WAV
-- **Só um trecho:** na aba **Trecho**, cole o link e aparece a prévia do vídeo. A prévia toca
+- **Só um trecho:** em **Cortar um trecho**, cole o link e aparece a prévia do vídeo. A prévia toca
   **só a parte escolhida, repetindo**: ao chegar no fim, recomeça do início do trecho. O botão
   **Baixar** fica logo ao lado dos botões da prévia. Arraste as duas bolinhas
   da barra (ou digite, ex.: `1:30` até `2:45`), use **Tocar o trecho** para conferir e
   **Início aqui / Fim aqui** para marcar o ponto em que o vídeo está. Dá para digitar só os
   números: `130` = 1:30, `1713` = 17:13.
-- **Links, Trecho e Formato juntos:** ao colar um link, a prévia aparece já na aba Links. Em
+- **Baixar, trecho e formato juntos:** ao colar um link, a prévia aparece já em Vídeos e músicas. Em
   **Formato da tela** escolha 9:16 (Reels, TikTok, Shorts), 16:9, 1:1 ou 4:5: a prévia mostra o
   recorte em vermelho e o vídeo baixado já sai nesse formato (e no trecho escolhido, e em GIF se
   quiser). **Ajustar…** abre a aba Formato, que baixa o vídeo da lista sozinha (só o trecho, se
@@ -50,7 +62,7 @@ O visual é em **blocos**: em tela larga, o conteúdo fica à esquerda e o cart�
   ele pergunta se quer pôr o link na lista ou baixar na hora.
 - **Arrastar e soltar:** arraste arquivos para a janela. PDFs vão para **PDF**, outros arquivos
   para **Converter** (ou para a ferramenta que estiver aberta) e listas `.txt`/`.csv` para
-  **Links**. Também dá para arrastar um link do navegador.
+  **Vídeos e músicas**. Também dá para arrastar um link do navegador.
 - **Aviso do Windows:** se o app estiver minimizado ou atrás de outra janela quando um download,
   uma conversão ou uma tarefa de PDF terminar, aparece um aviso no canto da tela.
 
@@ -97,27 +109,17 @@ Mantendo a qualidade:
 - Converter não melhora um arquivo que já perdeu qualidade antes (ex.: MP3 → FLAC fica do
   mesmo jeito, só maior).
 
-## Ferramentas (em teste)
+## Mais ferramentas
 
 Ferramentas do dia a dia, todas feitas no seu computador (o original nunca é alterado):
 
-Novas: **Vídeo para GIF** e **Figurinha do WhatsApp** (imagem, GIF ou vídeo vira figurinha
-512×512, animada até 10 s e no tamanho que o WhatsApp aceita).
-
-**Figurinha direto no seu WhatsApp:** no botão **WhatsApp** (canto de baixo da barra lateral)
-salve o seu número com DDD (fica só neste computador). Aí o botão **Figurinha no WhatsApp** abre
-a sua conversa **"Você"** no app WhatsApp para Windows e **envia a figurinha sozinho** (não mexa
-no teclado por uns 5 segundos). Para guardar no seu pacote, clique na figurinha que chegou e em
-"Adicionar às favoritas" (isso o WhatsApp não deixa outro programa fazer). Sem número salvo, a
-figurinha é copiada e o WhatsApp abre: é só colar (Ctrl+V) na conversa.
-
-Ao entrar em **PDF** ou **Ferramentas** aparece um menu com cartões; clique de novo no nome da aba
+Ao entrar em **PDF** ou **Mais ferramentas** aparece um menu com cartões; clique de novo no nome da aba
 (ou em "← Todas as ferramentas") para voltar a ele. O botão principal fica sempre visível no pé da tela.
 
 **Prévias:** Comprimir (fotos e vídeos), Diminuir imagens e Aumentar imagem mostram um *antes e
 depois* — arraste a linha branca para comparar; nas fotos, clique na imagem pequena para ver outro
 pedaço de perto. Nos vídeos, o app comprime um pedaço de 4 segundos e calcula o tamanho final.
-Cortar arquivo toca o vídeo ou a música com a barra de início e fim; Formato do vídeo mostra o
+Formato do vídeo mostra o
 recorte andando; Imagens → PDF mostra as páginas.
 
 - **Comprimir arquivos:** deixa o arquivo mais leve **sem mudar o formato** — um .mp4 continua
@@ -125,16 +127,14 @@ recorte andando; Imagens → PDF mostra as páginas.
   TIFF, HEIC), PDF e arquivos do Word, Excel e PowerPoint (as fotos de dentro são diminuídas).
   Três níveis (Pouco, Recomendado, Muito) e, para vídeos, um tamanho máximo em MB. Se algum
   arquivo já estava compactado, o app avisa e não cria cópia inútil.
-- **Cortar arquivo:** guarda só um pedaço de um vídeo ou música que já está no PC. **Rápido**
-  não perde qualidade (pode começar 1 ou 2 segundos antes); **Exato** corta no segundo certo.
 - **Diminuir imagens:** reduz várias fotos de uma vez (tamanho máximo, formato e qualidade).
 - **Aumentar imagem:** aumenta 2 ou 4 vezes recriando os detalhes com IA (Real-ESRGAN), com um
   modo para **Foto** e outro para **Desenho** (ilustração, anime, logo). A IA usa a placa de
   vídeo (quase todas dos últimos anos servem, inclusive as integradas Intel/AMD); se não der,
   o app faz no modo simples e avisa.
-- **Formato do vídeo** (também em **Formato**, na parte Baixar da barra lateral): aceita
+- **Formato do vídeo** (também em **Vídeo para redes**, na parte Baixar da internet da barra lateral): aceita
   arquivos do PC ou um **link** — cole o link (ou copie e abra a aba, que ele já aparece) e aperte
-  **Baixar e usar**; "Usar os links da aba Links" baixa todos de uma vez. Deixa o vídeo em **9:16** (Reels, TikTok, Shorts), **16:9**, **1:1** ou
+  **Baixar e usar**; "Usar os links que estão em Baixar" baixa todos de uma vez. Deixa o vídeo em **9:16** (Reels, TikTok, Shorts), **16:9**, **1:1** ou
   **4:5**, de três jeitos:
   - **Seguir algo:** a "câmera" acompanha, com movimento suave. Você escolhe o quê:
     *Automático* (rostos e o que se mexe), *Rostos*, *O que se mexe* ou *Eu escolho* — pause a
@@ -247,7 +247,7 @@ Fica só no seu usuário e não precisa de administrador. Para tirar, use **Desl
 ## Visualizar (PSD, SVG, PDF e afins)
 
 Um visualizador leve, **só para ver** (não edita). Abra pelo botão direito → **Baixador →
-Visualizar**, por **Abrir com → Visualizador do Baixador** ou pelo item **Visualizar** no app.
+Visualizar** ou por **Abrir com → Visualizador do Baixador**.
 
 - **Formatos:** PSD, SVG, AI, PDF, EPUB, MOBI, XPS, CBZ, HEIC, TIFF, TGA, WEBP, AVIF, PNG,
   JPG, GIF, ICO, textos (TXT, MD, JSON, CSV, código) e, com Office ou LibreOffice

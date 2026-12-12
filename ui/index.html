@@ -615,46 +615,115 @@
   .pr-mini { font-size: .85rem; color: var(--suave); max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .btn-x { font: inherit; background: none; border: 1px solid var(--linha2); color: var(--texto); border-radius: 6px; width: 2rem; height: 2rem; cursor: pointer; }
   .btn-x:disabled { opacity: .35; cursor: default; }
+
+  /* ================================================ barra lateral reagrupada + engrenagem */
+  .topo-aside { display: flex; align-items: center; justify-content: space-between; padding: 0 .9rem 0 0; margin-bottom: .3rem; }
+  .topo-aside .marca { padding-bottom: 0; }
+  .engrenagem { position: relative; width: 2.3rem; height: 2.3rem; display: grid; place-items: center; border-radius: 10px;
+                background: none; border: 1px solid transparent; color: var(--suave); cursor: pointer; }
+  .engrenagem svg { width: 1.3rem; height: 1.3rem; transition: transform .35s ease; }
+  .engrenagem:hover { color: var(--texto); border-color: var(--linha2); }
+  .engrenagem:hover svg { transform: rotate(45deg); }
+  .engrenagem[aria-pressed="true"] { color: var(--texto); background: var(--fundo2); border-color: var(--linha2); }
+  .engrenagem.nova::after { content: ""; position: absolute; top: .3rem; right: .3rem; width: .5rem; height: .5rem; border-radius: 50%; background: #ff3b30; }
+  .item-dobra { display: flex; align-items: center; margin: 1px .6rem; border-radius: 10px; }
+  .item-dobra .item { margin: 0; width: auto; flex: 1; min-width: 0; }
+  .seta { flex: none; width: 1.9rem; height: 1.9rem; margin-left: .15rem; display: grid; place-items: center; border-radius: 8px;
+          background: none; border: 0; color: var(--fraco); cursor: pointer; }
+  .seta svg { width: .95rem; height: .95rem; transition: transform .2s ease; }
+  .seta:hover { color: var(--texto); background: var(--fundo2); }
+  .seta[aria-expanded="true"] svg { transform: rotate(90deg); }
+  .sub-nav { margin: .1rem .6rem .45rem 1.55rem; padding-left: .55rem; border-left: 1px solid var(--linha2); display: flex; flex-direction: column; }
+  .sub-grupo { font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; color: var(--fraco); padding: .5rem .5rem .15rem; }
+  .sub-item { text-align: left; background: none; border: 0; color: var(--suave); font: inherit; font-size: .9rem;
+              padding: .28rem .55rem; border-radius: 7px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub-item:hover { color: var(--texto); background: var(--fundo2); }
+  .sub-item[aria-current] { color: var(--texto); font-weight: 600; background: var(--fundo2); }
+  /* configurações */
+  .cfg-topo { margin-bottom: 1.2rem; }
+  .cfg-topo h2 { margin-bottom: .8rem; }
+  .cfg-abas { display: flex; flex-wrap: wrap; gap: .5rem; border-bottom: 1px solid var(--linha); padding-bottom: .9rem; }
+  .cfg-aba { font: inherit; background: none; color: var(--suave); border: 1px solid var(--linha2); border-radius: 999px; padding: .4rem 1.1rem; cursor: pointer; }
+  .cfg-aba small { color: var(--fraco); font-style: italic; margin-left: .35rem; font-size: .82rem; }
+  .cfg-aba:hover { color: var(--texto); }
+  .cfg-aba[aria-selected="true"] { color: var(--fundo); background: var(--texto); border-color: var(--texto); font-weight: 600; }
+  .cfg-aba[aria-selected="true"] small { color: inherit; opacity: .75; }
+  .cfg-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr)); gap: .8rem; max-width: 70rem; }
+  .cfg-linha { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0; }
+  .cfg-linha b { display: block; font-weight: 600; }
+  .cfg-linha small { display: block; color: var(--fraco); font-size: .86rem; margin-top: .15rem; }
+  .cfg-linha .linha { flex-wrap: nowrap; gap: .4rem; }
+  .btn.nova { font-weight: 650; }
+  .btn.nova::before { content: "● "; color: #ff3b30; }
+  .item-dobra:has(.item[aria-selected="true"]) { background: var(--fundo2); box-shadow: inset 0 0 0 1px var(--linha2); }
+  .item-dobra .item[aria-selected="true"] { background: none; box-shadow: none; }
+  .item-dobra:has(.item[aria-selected="true"]) .seta:hover { background: var(--fundo); }
+  #nomeMenu { text-transform: capitalize; }
 </style>
 </head>
 <body>
 <div id="soltarAviso" hidden><div>Solte os arquivos aqui</div></div>
 <div class="app">
   <aside>
-    <div class="marca" aria-hidden="true">Baixador</div>
-    <nav class="nav" role="tablist" aria-orientation="vertical" aria-label="Seções">
-      <div class="grupo-nav" aria-hidden="true">Baixar</div>
-      <button class="item" role="tab" id="aba-links" aria-controls="p-links" aria-selected="true"><b>Links</b><small id="r-links">vazio</small></button>
-      <button class="item" role="tab" id="aba-trecho" aria-controls="p-trecho" aria-selected="false" tabindex="-1"><b>Trecho</b><small id="r-trecho">vídeo inteiro</small></button>
-      <button class="item" role="tab" id="aba-formato" aria-controls="p-pdf" aria-selected="false" tabindex="-1"><b>Formato</b><small id="r-formato">9:16, 16:9… com prévia</small></button>
-      <button class="item" role="tab" id="aba-pasta" aria-controls="p-pasta" aria-selected="false" tabindex="-1"><b>Salvar em</b><small id="r-pasta">Downloads</small></button>
-      <button class="item" role="tab" id="aba-hist" aria-controls="p-hist" aria-selected="false" tabindex="-1"><b>Histórico</b><small id="r-hist">o que você baixou</small></button>
-      <div class="grupo-nav" aria-hidden="true">Arquivos</div>
-      <button class="item" role="tab" id="aba-pdf" aria-controls="p-pdf" aria-selected="false" tabindex="-1"><b>PDF</b><small id="r-pdf">14 ferramentas</small></button>
-      <button class="item" role="tab" id="aba-conv" aria-controls="p-conv" aria-selected="false" tabindex="-1"><b>Converter</b><small id="r-conv">qualquer arquivo</small></button>
-      <button class="item" role="tab" id="aba-ferr" aria-controls="p-pdf" aria-selected="false" tabindex="-1"><b>Ferramentas</b><small id="r-ferr">em teste</small></button>
-      <button class="item" role="tab" id="aba-design" aria-controls="p-design" aria-selected="false" tabindex="-1"><b>Design</b><small id="r-design">fontes e cores · em teste</small></button>
-    </nav>
-    <button class="item" id="btnVisualizar" title="Abrir um arquivo só para ver"><b>Visualizar</b><small>PSD, SVG, PDF, AI…</small></button>
-    <div class="ajustes" role="group" aria-label="Ajustes">
-      <button class="txt largo" id="btnTema">Tema: <span class="estado" id="nomeTema">Escuro</span></button>
-      <div class="linha-zoom largo">
-        <span class="txt" style="cursor:default" aria-hidden="true">Texto</span>
-        <button class="mini" id="btnMenos" aria-label="Diminuir o texto" title="Diminuir o texto (Ctrl −)">A−</button>
-        <button class="mini" id="btnMais" aria-label="Aumentar o texto" title="Aumentar o texto (Ctrl +)">A+</button>
-      </div>
-      <button class="txt" id="btnSpotify">Spotify</button>
-      <button class="txt" id="btnAjuda" aria-keyshortcuts="F1">Ajuda</button>
-      <button class="txt largo" id="btnMenu" hidden>Botão direito: <span class="estado" id="nomeMenu">desligado</span></button>
-      <button class="txt largo" id="btnZap">WhatsApp: <span class="estado" id="nomeZap">configurar</span></button>
-      <button class="txt largo" id="btnAtualizar">Atualizar <span class="estado" id="nomeVersao"></span></button>
+    <div class="topo-aside">
+      <div class="marca" aria-hidden="true">Baixador</div>
+      <button class="engrenagem" id="btnConfig" aria-label="Configurações" title="Configurações: salvar em, histórico, tema, atualizar…" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M10.3 2.8h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9-2.6-.5v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8z"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
     </div>
+    <nav class="nav" role="tablist" aria-orientation="vertical" aria-label="Seções">
+      <div class="grupo-nav" aria-hidden="true">Baixar da internet</div>
+      <button class="item" role="tab" id="aba-links" aria-controls="p-links" aria-selected="true"><b>Vídeos e músicas</b><small id="r-links">vazio</small></button>
+      <button class="item" role="tab" id="aba-trecho" aria-controls="p-trecho" aria-selected="false" tabindex="-1"><b>Cortar um trecho</b><small id="r-trecho">vídeo inteiro</small></button>
+      <button class="item" role="tab" id="aba-formato" aria-controls="p-pdf" aria-selected="false" tabindex="-1"><b>Vídeo para redes</b><small id="r-formato">9:16, 16:9… com prévia</small></button>
+      <div class="grupo-nav" aria-hidden="true">Arquivos</div>
+      <button class="item" role="tab" id="aba-conv" aria-controls="p-conv" aria-selected="false" tabindex="-1"><b>Converter arquivos</b><small id="r-conv">qualquer arquivo</small></button>
+      <div class="item-dobra">
+        <button class="item" role="tab" id="aba-pdf" aria-controls="p-pdf" aria-selected="false" tabindex="-1"><b>PDF</b><small id="r-pdf">juntar, dividir, senha…</small></button>
+        <button class="seta" data-dobra="pdf" aria-expanded="false" aria-controls="sub-pdf" aria-label="Mostrar as ferramentas de PDF" title="Mostrar as ferramentas de PDF"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="sub-nav" id="sub-pdf" hidden></div>
+      <div class="item-dobra">
+        <button class="item" role="tab" id="aba-ferr" aria-controls="p-pdf" aria-selected="false" tabindex="-1"><b>Mais ferramentas</b><small id="r-ferr">comprimir, GIF, QR Code…</small></button>
+        <button class="seta" data-dobra="ferr" aria-expanded="false" aria-controls="sub-ferr" aria-label="Mostrar as outras ferramentas" title="Mostrar as outras ferramentas"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="sub-nav" id="sub-ferr" hidden></div>
+      <div class="grupo-nav" aria-hidden="true">Design</div>
+      <div class="item-dobra">
+        <button class="item" role="tab" id="aba-design" aria-controls="p-design" aria-selected="false" tabindex="-1"><b>Design</b><small id="r-design">fontes, mockups, SketchUp…</small></button>
+        <button class="seta" data-dobra="design" aria-expanded="false" aria-controls="sub-design" aria-label="Mostrar as áreas do design" title="Mostrar as áreas do design"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="sub-nav" id="sub-design" hidden></div>
+    </nav>
   </aside>
 
   <main>
+    <div class="cfg-topo" id="cfgTopo" hidden>
+      <h2>Configurações</h2>
+      <div class="cfg-abas" role="tablist" aria-label="Configurações">
+        <button class="cfg-aba" role="tab" id="aba-pasta" aria-controls="p-pasta" aria-selected="false" tabindex="-1">Salvar em <small id="r-pasta">Downloads</small></button>
+        <button class="cfg-aba" role="tab" id="aba-hist" aria-controls="p-hist" aria-selected="false" tabindex="-1">Histórico <small id="r-hist">o que você baixou</small></button>
+        <button class="cfg-aba" role="tab" id="aba-geral" aria-controls="p-geral" aria-selected="false" tabindex="-1">Geral <small>tema, texto, atualizar</small></button>
+      </div>
+    </div>
+    <section class="painel" id="p-geral" role="tabpanel" aria-labelledby="aba-geral" hidden>
+      <div class="cfg-lista">
+        <div class="cartao cfg-linha"><div><b>Tema</b><small>Escuro, claro ou alto contraste.</small></div>
+          <button class="btn" id="btnTema"><span id="nomeTema">Escuro</span></button></div>
+        <div class="cartao cfg-linha"><div><b>Tamanho do texto</b><small>Também dá com Ctrl + e Ctrl −.</small></div>
+          <div class="linha"><button class="btn" id="btnMenos" aria-label="Diminuir o texto" title="Diminuir o texto (Ctrl −)">A−</button>
+          <button class="btn" id="btnMais" aria-label="Aumentar o texto" title="Aumentar o texto (Ctrl +)">A+</button></div></div>
+        <div class="cartao cfg-linha" id="linhaMenu" hidden><div><b>Botão direito do Windows</b><small>Converter, comprimir e visualizar arquivos direto do Explorador.</small></div>
+          <button class="btn" id="btnMenu"><span id="nomeMenu">desligado</span></button></div>
+        <div class="cartao cfg-linha"><div><b>Spotify</b><small>Para baixar playlists inteiras do Spotify.</small></div>
+          <button class="btn" id="btnSpotify">Configurar</button></div>
+        <div class="cartao cfg-linha"><div><b>Atualizar o app</b><small id="nomeVersao">beta</small></div>
+          <button class="btn" id="btnAtualizar">Procurar atualização</button></div>
+        <div class="cartao cfg-linha"><div><b>Ajuda</b><small>Como usar cada parte e os atalhos (F1).</small></div>
+          <button class="btn" id="btnAjuda" aria-keyshortcuts="F1">Abrir a ajuda</button></div>
+      </div>
+    </section>
     <!-- ================================================= BAIXAR -->
     <section class="painel" id="p-links" role="tabpanel" aria-labelledby="aba-links">
-      <h2>Links</h2>
+      <h2>Baixar vídeos e músicas</h2>
       <p class="sub">YouTube, YouTube Music, Spotify ou o nome da música. Um por linha.</p>
       <div id="caixaLinks" class="cartao">
       <div class="aviso-link" id="avisoLink" hidden role="status">
@@ -683,7 +752,7 @@
     </section>
 
     <section class="painel" id="p-trecho" role="tabpanel" aria-labelledby="aba-trecho" hidden>
-      <h2>Trecho</h2>
+      <h2>Cortar um trecho</h2>
       <p class="sub">Cole o link e escolha a parte do vídeo. A prévia toca só o trecho escolhido, repetindo.</p>
       <div id="lugarLinksTrecho"></div>
       <div class="trecho-topo cartao">
@@ -722,7 +791,6 @@
     </section>
 
     <section class="painel" id="p-pasta" role="tabpanel" aria-labelledby="aba-pasta" hidden>
-      <h2>Salvar em</h2>
       <p class="sub">A pasta onde os vídeos e as músicas baixados vão ficar.</p>
       <div class="campo">
         <label for="pasta">Pasta</label>
@@ -736,7 +804,6 @@
     </section>
 
     <section class="painel" id="p-hist" role="tabpanel" aria-labelledby="aba-hist" hidden>
-      <h2>Histórico</h2>
       <p class="sub">Tudo o que você já baixou. Abra, ache na pasta ou baixe de novo.</p>
       <div class="hist-busca">
         <label for="histBusca" class="sr">Buscar no histórico</label>
@@ -761,7 +828,7 @@
             <label for="formato" class="sr">Qualidade</label>
             <select id="formato" class="cresce" title="Spotify e nomes de músicas saem sempre em áudio."></select>
           </div>
-          <p class="dica" id="dicaGif" hidden style="margin:.5rem 0 0">O GIF sai sem som e fica pesado: escolha um trecho curto (até uns 10 segundos). Quando terminar, o botão “Figurinha” manda para o WhatsApp.</p>
+          <p class="dica" id="dicaGif" hidden style="margin:.5rem 0 0">O GIF sai sem som e fica pesado: escolha um trecho curto (até uns 10 segundos).</p>
         </div>
         <div class="campo" id="campoTela">
           <span class="rot" id="rotTela">Formato da tela</span>
@@ -1454,7 +1521,7 @@
 
     <!-- ================================================= CONVERTER -->
     <section class="painel" id="p-conv" role="tabpanel" aria-labelledby="aba-conv" hidden>
-      <h2>Converter</h2>
+      <h2>Converter arquivos</h2>
       <p class="sub">Imagens, músicas, vídeos, documentos e e-books, mantendo a qualidade original.</p>
 
       <div class="bloco">
@@ -1542,23 +1609,6 @@
   </form>
 </dialog>
 
-<dialog id="dlgZap" aria-labelledby="dzapT">
-  <form method="dialog" class="dlg-corpo">
-    <h2 id="dzapT">Figurinhas direto no seu WhatsApp</h2>
-    <p>Com o seu número, o app abre a sua conversa <b>“Você”</b> (mensagem para mim) no WhatsApp do PC e <b>envia a figurinha sozinho</b>.
-       Para guardar no seu pacote, clique na figurinha que chegou e em <b>“Adicionar às favoritas”</b> (isso o WhatsApp não deixa outro programa fazer).</p>
-    <div class="campo"><label for="zapNum">Seu número do WhatsApp, com DDD</label>
-      <input type="text" id="zapNum" inputmode="tel" autocomplete="off" placeholder="ex.: 11 91234-5678"></div>
-    <p class="dica">Fica guardado só neste computador. Precisa do app WhatsApp para Windows conectado. Enquanto ele envia (uns 5 segundos), não mexa no teclado.</p>
-    <p class="dica" id="zapErro" role="alert"></p>
-    <div class="dlg-botoes">
-      <button type="button" class="btn" id="zapApagar" hidden>Apagar número</button>
-      <button type="button" class="btn" id="zapSoCopiar">Agora não (só copiar)</button>
-      <button type="button" class="btn-principal" id="zapSalvar">Salvar</button>
-    </div>
-  </form>
-</dialog>
-
 <dialog id="dlgMenu" aria-labelledby="dmT">
   <form method="dialog" class="dlg-corpo">
     <h2 id="dmT">Botão direito do Explorador</h2>
@@ -1595,9 +1645,9 @@
     <h2 id="daT">Como usar</h2>
     <h3>Baixar</h3>
     <ol>
-      <li><strong>Links:</strong> cole links do YouTube, YouTube Music ou Spotify, ou escreva <em>Artista - Música</em>. Um link de playlist do Spotify vira a lista de músicas sozinho.</li>
-      <li>Embaixo, escolha <strong>vídeo ou música</strong> e a qualidade. A pasta fica em <strong>Salvar em</strong>.</li>
-      <li><strong>Trecho:</strong> cole o link, arraste as bolinhas. A prévia toca só a parte escolhida.</li>
+      <li><strong>Baixar vídeos e músicas:</strong> cole links do YouTube, YouTube Music ou Spotify, ou escreva <em>Artista - Música</em>. Um link de playlist do Spotify vira a lista de músicas sozinho.</li>
+      <li>Embaixo, escolha <strong>vídeo ou música</strong> e a qualidade. A pasta onde salva fica na engrenagem (<strong>Configurações</strong>), no alto da barra lateral.</li>
+      <li><strong>Cortar um trecho:</strong> cole o link, arraste as bolinhas. A prévia toca só a parte escolhida.</li>
       <li>Aperte <strong>Baixar</strong>.</li>
     </ol>
     <h3>PDF</h3>
@@ -1605,21 +1655,22 @@
     <h3>Converter</h3>
     <p>Adicione arquivos de qualquer tipo e escolha o formato de cada um. Documentos do Office precisam do Microsoft Office ou do LibreOffice (gratuito) instalado. Também dá para converter direto pelo botão direito do Explorador, sem abrir o app.</p>
     <h3>Fila e histórico</h3>
-    <p>Cada vídeo ou música aparece na fila com a sua barra. Dá para baixar até 3 ao mesmo tempo, cancelar um item só, tentar de novo e, quando termina, <strong>Abrir pasta</strong> mostra o arquivo no Explorador. Enquanto baixa, dá para colar mais links e apertar <strong>Pôr na fila</strong>. Tudo o que você baixa fica em <strong>Histórico</strong>.</p>
+    <p>Cada vídeo ou música aparece na fila com a sua barra. Dá para baixar até 3 ao mesmo tempo, cancelar um item só, tentar de novo e, quando termina, <strong>Abrir pasta</strong> mostra o arquivo no Explorador. Enquanto baixa, dá para colar mais links e apertar <strong>Pôr na fila</strong>. Tudo o que você baixa fica em <strong>Configurações → Histórico</strong>.</p>
     <h3>Arrastar e soltar</h3>
     <p>Arraste arquivos para dentro da janela: PDFs vão para PDF, outros arquivos para Converter (ou para a ferramenta aberta), e listas .txt/.csv para Links. Ao copiar um link do YouTube ou do Spotify, o app pergunta se quer pôr na lista. Quando um download termina com o app minimizado, aparece um aviso do Windows.</p>
-    <h3>Ferramentas (em teste)</h3>
-    <p>Comprimir arquivos sem mudar o formato (vídeo, música, imagem, PDF, Word, Excel, PowerPoint), cortar vídeo ou música do PC, diminuir imagens em lote, aumentar imagens com IA, mudar o formato do vídeo (9:16, 16:9, 1:1, 4:5, seguindo o elemento principal) e criar QR Code. O original nunca é alterado.</p>
+    <h3>Mais ferramentas</h3>
+    <p>Comprimir arquivos sem mudar o formato (vídeo, música, imagem, PDF, Word, Excel, PowerPoint), diminuir imagens em lote, aumentar imagens com IA, mudar o formato do vídeo (9:16, 16:9, 1:1, 4:5, seguindo o elemento principal) e criar QR Code. O original nunca é alterado.</p>
     <h3>Design (em teste)</h3>
     <p><strong>Fontes:</strong> todas as fontes grátis do Google Fonts e as do seu PC, com o seu texto de exemplo; instale com um clique (ou arraste .ttf/.otf para a janela). <strong>Texturas:</strong> madeira, pedra, tecido, metal e muito mais em até 8K, grátis e liberadas até para uso comercial; escolha a qualidade e, para 3D, ligue "Todos os mapas". <strong>Achar a fonte:</strong> cole um print (<kbd>Ctrl</kbd>+<kbd>V</kbd>), marque uma linha, digite o texto e veja as fontes mais parecidas. <strong>Cores:</strong> círculo cromático com harmonias, conta-gotas, cores tiradas de imagens e a nota de cada combinação (harmonia e contraste para leitura).</p>
-    <h3>Visualizar</h3>
+    <h3>Visualizar (botão direito do Windows)</h3>
     <p>Abre PSD, SVG, PDF, AI, e-books, imagens e textos numa janela leve, só para ver. As setas <kbd>←</kbd> <kbd>→</kbd> passam para o arquivo seguinte da pasta.</p>
     <p>PDF e conversões são feitos no seu computador: nada é enviado para a internet.</p>
     <h3>Atalhos</h3>
     <div class="tabela-atalhos">
       <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span><span>Baixar / executar / converter</span>
       <span><kbd>Esc</kbd></span><span>Cancelar / fechar janela</span>
-      <span><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>9</kbd></span><span>Links, Trecho, Formato, Salvar em, Histórico, PDF, Converter, Ferramentas, Design</span>
+      <span><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>9</kbd></span><span>Baixar, Cortar um trecho, Vídeo para redes, Converter, PDF, Mais ferramentas, Design</span>
+      <span><kbd>Ctrl</kbd>+<kbd>,</kbd></span><span>Configurações (salvar em, histórico, tema)</span>
       <span><kbd>↑</kbd> <kbd>↓</kbd></span><span>Andar pela barra lateral</span>
       <span><kbd>←</kbd> <kbd>→</kbd></span><span>Trocar de ferramenta de PDF</span>
       <span><kbd>Ctrl</kbd>+<kbd>O</kbd></span><span>Escolher pasta / adicionar arquivos</span>
@@ -1662,7 +1713,9 @@ function aplicarZoom(z) {
 }
 
 /* =================================================================== seções (barra lateral) */
-const ABAS = ["links", "trecho", "formato", "pasta", "hist", "pdf", "conv", "ferr", "design"];
+const ABAS = ["links", "trecho", "formato", "conv", "pdf", "ferr", "design", "pasta", "hist", "geral"];
+const NAV = ["links", "trecho", "formato", "conv", "pdf", "ferr", "design"];   // barra lateral (Ctrl+1…7)
+const CFG = ["pasta", "hist", "geral"];                                       // dentro da engrenagem
 const PAINEL = { ferr: "pdf", formato: "pdf" };          // Ferramentas usa a mesma tela do PDF
 const BAIXAR = ["links", "trecho"];
 function irAba(nome, focar = true) {
@@ -1690,6 +1743,10 @@ function irAba(nome, focar = true) {
   $("#btnProximo").hidden = nome !== "links";
   document.querySelector("main").classList.toggle("dupla", BAIXAR.includes(nome));
   if (nome === "links" || nome === "trecho") { prepararPrevia(); resumoPrevia(); }
+  $("#cfgTopo").hidden = !CFG.includes(nome);
+  $("#btnConfig").setAttribute("aria-pressed", CFG.includes(nome));
+  if (CFG.includes(nome)) estado.cfgUltima = nome;
+  marcarSubNav();
   if (focar) $("#aba-" + nome).focus();
 }
 function abaAtual() { return ABAS.find(a => $("#aba-" + a).getAttribute("aria-selected") === "true") || "links"; }
@@ -1698,11 +1755,58 @@ ABAS.forEach(a => $("#aba-" + a).onclick = () => {
   irAba(a);
 });
 $(".nav").addEventListener("keydown", e => {
-  let i = ABAS.indexOf(abaAtual());
-  if (e.key === "ArrowDown") i = (i + 1) % ABAS.length; else if (e.key === "ArrowUp") i = (i + ABAS.length - 1) % ABAS.length;
-  else if (e.key === "Home") i = 0; else if (e.key === "End") i = ABAS.length - 1; else return;
-  e.preventDefault(); irAba(ABAS[i]);
+  if (!e.target.matches('[role="tab"]')) return;
+  let i = NAV.indexOf(abaAtual()); if (i < 0) i = 0;
+  if (e.key === "ArrowDown") i = (i + 1) % NAV.length; else if (e.key === "ArrowUp") i = (i + NAV.length - 1) % NAV.length;
+  else if (e.key === "Home") i = 0; else if (e.key === "End") i = NAV.length - 1;
+  else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const b = document.querySelector(`[data-dobra="${abaAtual()}"]`); if (b) { e.preventDefault(); abrirDobra(abaAtual(), e.key === "ArrowRight"); } return; }
+  else return;
+  e.preventDefault(); irAba(NAV[i]);
 });
+$("#cfgTopo").addEventListener("keydown", e => {
+  let i = CFG.indexOf(abaAtual()); if (i < 0) return;
+  if (e.key === "ArrowRight") i = (i + 1) % CFG.length; else if (e.key === "ArrowLeft") i = (i + CFG.length - 1) % CFG.length; else return;
+  e.preventDefault(); irAba(CFG[i]);
+});
+/* engrenagem: abre as configurações (clicar de novo volta para onde estava) */
+$("#btnConfig").onclick = () => {
+  if (CFG.includes(abaAtual())) { irAba(estado.abaAntesCfg || "links"); return; }
+  estado.abaAntesCfg = abaAtual(); irAba(estado.cfgUltima || "pasta");
+};
+/* setinhas da barra lateral: mostram as ferramentas de cada parte */
+const dobras = (() => { try { return JSON.parse(localStorage.getItem("bx_dobras") || "{}"); } catch (e) { return {}; } })();
+function abrirDobra(k, abrir) {
+  const b = document.querySelector(`[data-dobra="${k}"]`); if (!b) return;
+  abrir = abrir == null ? b.getAttribute("aria-expanded") !== "true" : abrir;
+  b.setAttribute("aria-expanded", abrir); $("#sub-" + k).hidden = !abrir;
+  dobras[k] = abrir; try { localStorage.setItem("bx_dobras", JSON.stringify(dobras)); } catch (e) {}
+}
+document.querySelectorAll("[data-dobra]").forEach(b => b.onclick = () => abrirDobra(b.dataset.dobra));
+function montarSubNav() {
+  for (const k of ["pdf", "ferr"]) {
+    $("#sub-" + k).innerHTML = GRUPOS_FERR[k].map(([g, ids]) => `<div class="sub-grupo">${esc(g)}</div>` +
+      ids.filter(id => FERR[id]).map(id => `<button class="sub-item" data-sub="${k}" data-id="${id}">${esc(FERR[id].nome)}</button>`).join("")).join("");
+  }
+  $("#sub-design").innerHTML = [["grafico", "Design gráfico", "fontes, texturas, mockups, cores"], ["ambientes", "Ambientes e SketchUp", "pisos, materiais, céus, render…"]]
+    .map(([v, n, d]) => `<button class="sub-item" data-sub="design" data-id="${v}" title="${esc(d)}">${esc(n)}</button>`).join("");
+  document.querySelectorAll(".sub-item").forEach(b => b.onclick = () => {
+    const k = b.dataset.sub, id = b.dataset.id;
+    if (k === "design") { irAba("design", false); irDz((dz.ultima || {})[id] || (id === "grafico" ? "fontes" : "texturas")); }
+    else if (id === "f_formato_video") irAba("formato", false);
+    else { if (abaAtual() !== k) irAba(k, false); abrirFerramenta(id); }
+    marcarSubNav();
+  });
+  for (const k in dobras) if (dobras[k]) abrirDobra(k, true);
+}
+function marcarSubNav() {
+  const aba = abaAtual();
+  document.querySelectorAll(".sub-item").forEach(b => {
+    let on = false;
+    if (b.dataset.sub === "design") { try { const d = $("#dzb-" + (dz.aba || "fontes")); on = aba === "design" && !!d && d.dataset.div === b.dataset.id; } catch (e) { on = false; } }
+    else on = window.pdf && aba === b.dataset.sub && !pdf.menu && pdf.atual && pdf.atual.id === b.dataset.id;
+    b.toggleAttribute("aria-current", !!on);
+  });
+}
 $("#btnProximo").onclick = () => irAba("trecho");
 $("#btnIrFormato").onclick = $("#btnAjustarTela").onclick = () => irAba("formato");
 const NOME_MODO = { seguir: "segue o que importa", centro: "corte parado", fundo: "inteiro com fundo desfocado" };
@@ -1882,8 +1986,7 @@ function itemFila(e) {
     if (["esperando", "baixando", "processando"].includes(e.estado))
       ac.innerHTML = `<button class="mini" data-f="cancelar" aria-label="Cancelar ${nome}" title="Cancelar">×</button>`;
     else if (e.estado === "pronto" || e.estado === "pulado")
-      ac.innerHTML = (/\.gif$/i.test(e.arquivo || "") ? `<button class="btn" data-f="fig" title="Copia como figurinha e abre o WhatsApp">Figurinha</button>` : "")
-        + (e.arquivo ? `<button class="btn" data-f="abrir">Abrir</button>` : "") + `<button class="btn" data-f="pasta">Abrir pasta</button>`;
+      ac.innerHTML = (e.arquivo ? `<button class="btn" data-f="abrir">Abrir</button>` : "") + `<button class="btn" data-f="pasta">Abrir pasta</button>`;
     else ac.innerHTML = `<button class="btn" data-f="denovo">Tentar de novo</button>`;
   }
   li._dados = e;
@@ -1910,7 +2013,6 @@ $("#fila").addEventListener("click", ev => {
   else if (f === "abrir") api().abrir_arquivo(e.arquivo);
   else if (f === "pasta") api().mostrar_arquivo(e.arquivo || e.pasta);
   else if (f === "denovo") api().tentar_de_novo(e.id);
-  else if (f === "fig") mandarFigurinha(e.arquivo, b, t => status(t));
 });
 $("#filaLimpar").onclick = () => {
   api().limpar_fila();
@@ -2279,10 +2381,6 @@ const FERRAMENTAS_EXTRA = [
     d: "Deixa vídeos, músicas, imagens, PDFs e arquivos do Word, Excel e PowerPoint mais leves SEM mudar o formato: um .mp4 continua .mp4, um .docx continua .docx.",
     campos: [{ id: "nivel", tipo: "radio", rotulo: "Quanto diminuir", padrao: "medio", largo: true, opcoes: [["leve", "Pouco", "quase sem diferença"], ["medio", "Recomendado", "bem menor, ótimo para mandar"], ["forte", "Muito", "o menor possível; vídeos e fotos grandes diminuem de tamanho"]] },
              { id: "alvo", tipo: "numero", rotulo: "Vídeos: tamanho máximo em MB (0 = automático)", padrao: 0, min: 0, dica: "Ex.: 15 para mandar fácil. O app ajusta a qualidade para caber." }] },
-  { id: "f_cortar", nome: "Cortar arquivo", titulo: "Cortar vídeo ou música do PC", arquivo: "midia", botao: "Cortar",
-    d: "Guarde só um pedaço de um vídeo ou de uma música que já está no seu computador.",
-    campos: [{ id: "inicio", tipo: "texto", rotulo: "Começa em", ex: "1:30" }, { id: "fim", tipo: "texto", rotulo: "Termina em", ex: "2:45 (vazio = até o fim)" },
-             { id: "modo", tipo: "radio", rotulo: "Como cortar", padrao: "rapido", largo: true, opcoes: [["rapido", "Rápido", "sem perder qualidade; pode começar 1 ou 2 s antes"], ["exato", "Exato", "no segundo certo; refaz o vídeo"]] }] },
   { id: "f_imagens_menores", nome: "Diminuir imagens", titulo: "Diminuir imagens", arquivo: "imagem", botao: "Diminuir imagens", menor: true,
     d: "Reduza o tamanho de várias fotos de uma vez: ótimo para sites, e-mail e formulários com limite de tamanho.",
     campos: [{ id: "lado", tipo: "select", rotulo: "Tamanho máximo", padrao: "1920", opcoes: [["3840", "3840 px (4K)"], ["2560", "2560 px"], ["1920", "1920 px (Full HD)"], ["1280", "1280 px"], ["800", "800 px"]] },
@@ -2303,12 +2401,6 @@ const FERRAMENTAS_EXTRA = [
     d: "Cria um GIF animado (sem som) com cores boas. Para um pedaço do vídeo, use antes “Cortar arquivo” ou o Trecho.",
     campos: [{ id: "largura", tipo: "select", rotulo: "Largura", padrao: "480", opcoes: [["320", "320 px (leve)"], ["480", "480 px"], ["720", "720 px (pesado)"]] },
              { id: "fps", tipo: "select", rotulo: "Quadros por segundo", padrao: "15", opcoes: [["10", "10 (leve)"], ["15", "15"], ["24", "24 (suave, pesado)"]] }] },
-  { id: "f_figurinha", nome: "Figurinha do WhatsApp", titulo: "Criar figurinha do WhatsApp", arquivo: "visual", botao: "Criar figurinha", link: true, linkAuto: true,
-    d: "Transforma imagem, GIF, vídeo ou o link de um vídeo em figurinha animada (512×512, até 10 s, no tamanho que o WhatsApp aceita). Figurinha não tem som: para o som, marque “Também um vídeo curto com som”.",
-    campos: [{ id: "encaixe", tipo: "radio", rotulo: "Encaixe", padrao: "inteiro", largo: true, opcoes: [["inteiro", "Inteiro", "sobra fica transparente"], ["preencher", "Preencher", "corta as bordas"]] },
-             { id: "inicio", tipo: "texto", rotulo: "Começar em (vídeo)", ex: "0:00  (ex.: 1:25)" },
-             { id: "duracao", tipo: "select", rotulo: "Duração", padrao: "10", opcoes: [["3", "3 s"], ["5", "5 s"], ["7", "7 s"], ["10", "10 s (máximo)"]] },
-             { id: "com_som", tipo: "switch", rotulo: "Também um vídeo curto com som (o WhatsApp não põe som em figurinha)", padrao: false, largo: true }] },
   { id: "f_qrcode", nome: "QR Code", titulo: "Criar QR Code", semArquivos: true, botao: "Criar QR Code",
     d: "Crie um QR Code de um link, de um texto ou da senha do Wi-Fi (as visitas só apontam a câmera para entrar na rede).",
     campos: [{ id: "tipo", tipo: "radio", rotulo: "O que vai no QR Code", padrao: "link", largo: true, opcoes: [["link", "Link"], ["texto", "Texto"], ["wifi", "Wi-Fi"]] },
@@ -2336,7 +2428,7 @@ function usarKit(k) {
   if (!kitsSalvos[k].aberto) mostrarMenuFerr(true, false);
 }
 function mostrarMenuFerr(on, focar = true) {
-  pdf.menu = on;
+  pdf.menu = on; setTimeout(marcarSubNav);
   $("#abasPdf").hidden = !on; $("#pdfPainel").hidden = on;
   if (on) {
     document.querySelectorAll(".cartao-ferr").forEach(b => b.classList.toggle("ultimo", b.dataset.ferr === (pdf.atual && pdf.atual.id)));
@@ -2409,16 +2501,14 @@ const GRUPOS_FERR = {
         ["Transformar", ["comprimir", "imagens_pdf", "pdf_texto"]],
         ["Escrever no PDF", ["numerar", "marca"]],
         ["Senha", ["proteger", "desproteger"]]],
-  ferr: [["Vídeo e música", ["f_formato_video", "f_cortar", "f_gif"]],
-         ["WhatsApp", ["f_figurinha"]],
+  ferr: [["Vídeo", ["f_formato_video", "f_gif"]],
          ["Imagem", ["f_aumentar", "f_imagens_menores"]],
          ["Qualquer arquivo", ["f_comprimir", "f_qrcode"]]],
 };
 const CURTA = { f_comprimir: "Deixa vídeos, músicas, fotos, PDFs e Office mais leves, no mesmo formato.",
-  f_cortar: "Corta um pedaço de um vídeo ou música do PC.", f_imagens_menores: "Reduz o tamanho (em pixels e em MB) de várias fotos.",
+  f_imagens_menores: "Reduz o tamanho (em pixels e em MB) de várias fotos.",
   f_aumentar: "Aumenta 2x ou 4x e deixa a imagem mais nítida (IA).", f_formato_video: "Vira 9:16, 16:9, 1:1 ou 4:5 seguindo o principal.",
-  f_qrcode: "Cria um QR Code de link, texto ou Wi-Fi.", f_gif: "Transforma um vídeo em GIF animado, com cores boas.",
-  f_figurinha: "Imagem, GIF ou vídeo vira figurinha e vai direto para o seu WhatsApp." };
+  f_qrcode: "Cria um QR Code de link, texto ou Wi-Fi.", f_gif: "Transforma um vídeo em GIF animado, com cores boas." };
 function montarAbasPdf() {
   const grupos = GRUPOS_FERR[pdf.kit] || [["", LISTA.map(f => f.id)]];
   const usados = new Set(grupos.flatMap(g => g[1]));
@@ -2460,6 +2550,7 @@ function abrirFerramenta(id) {
   $("#pdfResultados").innerHTML = "";
   if (!pdf.ocupado) pdfStatus("Escolha os arquivos e aperte o botão.", 0);
   desenharLista();
+  marcarSubNav();
 }
 const memoOp = {};          // o que a pessoa escolheu em cada ferramenta (fica ao trocar de aba)
 function memorizarOp() {
@@ -2585,45 +2676,11 @@ function listaResultados(ul, arquivos) {
   const n = arquivos.length;
   ul.innerHTML = arquivos.slice(0, 300).map((a, i) => `<li><span class="nome" title="${esc(a.caminho)}">${esc(a.nome)}</span>
       <span class="meta">${tamanho(a.tamanho)}</span>
-      ${/\.gif$|\(figurinha\)[^\\/]*\.webp$/i.test(a.nome) ? `<button class="btn" data-fig="${i}" title="Copia a figurinha e abre o WhatsApp">Figurinha no WhatsApp</button>` : ""}
       <button class="btn" data-abrir="${i}">Abrir</button>
       ${i === 0 ? `<button class="btn" data-pasta="${i}">Abrir pasta</button>` : ""}</li>`).join("")
       + (n > 300 ? `<li>… e mais ${n - 300}</li>` : "");
   ul.querySelectorAll("[data-abrir]").forEach(b => b.onclick = () => api().abrir_arquivo(arquivos[+b.dataset.abrir].caminho));
   ul.querySelectorAll("[data-pasta]").forEach(b => b.onclick = () => api().abrir_pasta(arquivos[0].pasta));
-  ul.querySelectorAll("[data-fig]").forEach(b => b.onclick = () => mandarFigurinha(arquivos[+b.dataset.fig].caminho, b, t => pdfStatus(t)));
-}
-/* Número do próprio WhatsApp (para mandar a figurinha sozinho para a conversa "Você") */
-function pedirNumeroZap() {
-  return new Promise(async fim => {
-    const d = $("#dlgZap"), z = await api().whatsapp_numero();
-    $("#zapNum").value = z.numero ? "+" + z.numero : ""; $("#zapErro").textContent = ""; $("#zapApagar").hidden = !z.numero;
-    let feito = false; const sair = v => { if (!feito) { feito = true; d.close(); fim(v); } };
-    $("#zapSalvar").onclick = async () => {
-      const r = await api().whatsapp_numero($("#zapNum").value);
-      if (r.erro) { $("#zapErro").textContent = r.erro; $("#zapNum").focus(); return; }
-      mostrarZap(r); sair(!!r.numero);
-    };
-    $("#zapApagar").onclick = async () => { mostrarZap(await api().whatsapp_numero("")); sair(false); };
-    $("#zapSoCopiar").onclick = () => sair(false);
-    d.addEventListener("close", () => sair(false), { once: true });
-    d.showModal(); $("#zapNum").focus();
-  });
-}
-function mostrarZap(z) { $("#nomeZap").textContent = z && z.numero ? z.mostrar : "configurar"; }
-$("#btnZap").onclick = () => pedirNumeroZap();
-/* Cria a figurinha (se precisar) e manda para a conversa "Você" no WhatsApp do PC (ou só copia) */
-async function mandarFigurinha(caminho, botao, avisar) {
-  const z = await api().whatsapp_numero();
-  if (!z.numero && !estado.zapPerguntado) { estado.zapPerguntado = true; await pedirNumeroZap(); }
-  const txt = botao.textContent; botao.disabled = true; botao.textContent = "Enviando…";
-  const r = await api().figurinha_whatsapp(caminho);
-  botao.disabled = false; botao.textContent = txt;
-  if (r.erro) { avisar("! " + r.erro); return; }
-  if (r.envio === "enviado") { avisar(`✓ Figurinha enviada para a sua conversa “Você” no WhatsApp. Para guardar: clique nela e em “Adicionar às favoritas”.`); return; }
-  if (r.envio === "colado") { avisar(`✓ A figurinha está pronta na sua conversa do WhatsApp: aperte Enter lá para enviar.`); return; }
-  const onde = r.aberto === "app" ? "Abri o WhatsApp" : r.aberto === "web" ? "Abri o WhatsApp Web" : "Abra o WhatsApp";
-  avisar(`✓ Figurinha pronta (${tamanho(r.tamanho)}) e copiada. ${onde}: entre na conversa, aperte Ctrl+V e envie. Para guardar, clique na figurinha enviada e em “Adicionar às favoritas”.`);
 }
 function pdfFim(e) {
   pdf.ocupado = false; $("#pdfExecutar").disabled = false; $("#pdfCancelar").hidden = true;
@@ -2804,6 +2861,7 @@ window.app = {
 
 /* =================================================================== início */
 async function iniciarApp() {
+  montarSubNav();
   const ini = await api().estado_inicial();
   setTimeout(conferirAreaTransferencia, 900);
   api().historico("").then(r => { if (r && r.total) $("#r-hist").textContent = `${r.total} download${r.total > 1 ? "s" : ""}`; });
@@ -2813,13 +2871,12 @@ async function iniciarApp() {
   aplicarTema(ini.cfg.tema in { escuro: 1, claro: 1, contraste: 1 } ? ini.cfg.tema : "escuro");
   aplicarZoom(ini.cfg.zoom || 100);
   estado.tela = ["9:16", "16:9", "1:1", "4:5"].includes(ini.cfg.tela) ? ini.cfg.tela : ""; $("#tela").value = estado.tela;
-  api().whatsapp_numero().then(mostrarZap);
   if (estado.tela) memoOp.f_formato_video = { formato: estado.tela };
   preencherFormatos(ini.cfg.tipo in FORMATOS ? ini.cfg.tipo : "Vídeo", ini.cfg.formato);
   $("#pasta").value = ini.cfg.pasta;
   $("#paralelos").value = String(ini.cfg.paralelos || 2);
   $("#spId").value = ini.cfg.spotify_id || "";
-  $("#btnMenu").hidden = !ini.windows; mostrarMenu(!!ini.menu); $("#menuClassico").checked = !!ini.classico;
+  $("#linhaMenu").hidden = !ini.windows; mostrarMenu(!!ini.menu); $("#menuClassico").checked = !!ini.classico;
   log(ini.ffmpeg ? "ffmpeg encontrado: todos os formatos e cortes disponíveis." :
       "ffmpeg não encontrado: MP3, alta qualidade, cortes e conversão de vídeo não vão funcionar.", ini.ffmpeg ? "ok" : "aviso");
   if (!ini.deno) log("Deno não encontrado: alguns formatos do YouTube podem faltar.", "aviso");
@@ -2836,7 +2893,6 @@ $("#btnTema").onclick = () => { const i = TEMAS.findIndex(t => t[0] === estado.t
 $("#btnMais").onclick = () => { aplicarZoom(estado.zoom + 10); salvarPrefs(); };
 $("#btnMenos").onclick = () => { aplicarZoom(estado.zoom - 10); salvarPrefs(); };
 $("#btnAjuda").onclick = () => $("#dlgAjuda").showModal();
-$("#btnVisualizar").onclick = () => api().visualizar();
 $("#btnSpotify").onclick = () => { $("#spRes").textContent = ""; $("#dlgSpotify").showModal(); };
 $("#btnColar").onclick = colar;
 $("#btnImportar").onclick = importar;
@@ -2939,7 +2995,8 @@ document.addEventListener("keydown", e => {
     else if (BAIXAR.includes(aba) && estado.baixando) api().cancelar();
   }
   else if (ctrl && (e.key === "l" || e.key === "L")) { e.preventDefault(); irAba("links", false); $("#links").focus(); }
-  else if (ctrl && /^[1-9]$/.test(e.key)) { e.preventDefault(); irAba(ABAS[+e.key - 1]); }
+  else if (ctrl && /^[1-7]$/.test(e.key)) { e.preventDefault(); irAba(NAV[+e.key - 1]); }
+  else if (ctrl && e.key === ",") { e.preventDefault(); $("#btnConfig").click(); }
   else if (ctrl && (e.key === "o" || e.key === "O")) {
     e.preventDefault();
     if (aba === "pdf" || aba === "ferr" || aba === "formato") adicionarArquivos(); else if (aba === "conv") $("#convAdd").click(); else escolherPasta();
@@ -3464,6 +3521,7 @@ function atuMostrar(info) {
   const b = $("#btnAtualizar");
   $("#nomeVersao").textContent = info && info.tem ? `versão 0.${info.nova} disponível` : (info && info.atual ? `versão 0.${info.atual} beta` : "beta");
   b.classList.toggle("nova", !!(info && info.tem));
+  $("#btnConfig").classList.toggle("nova", !!(info && info.tem));
 }
 async function atuProcurar(silencioso) {
   if (!silencioso) { $("#atuTexto").textContent = "Procurando a versão mais nova…"; $("#atuInstalar").hidden = $("#atuPagina").hidden = true; }
@@ -3499,11 +3557,6 @@ function atuEvento(e) {
 /* =================================================================== link direto no "Formato do vídeo" */
 const lk = { fila: [], ocupado: false, feitos: new Set() };
 function corteAtual() {
-  if (pdf.atual && pdf.atual.id === "f_figurinha") {
-    const ini = ($("#op_inicio") && $("#op_inicio").value.trim()) || "0";
-    const s = segDigitado(ini); if (s == null) return null;
-    return { inicio: ini, fim: fmt(Math.ceil(s + (+($("#op_duracao") || {}).value || 10) + 1)) };
-  }
   return $("#cortar").checked && ($("#inicio").value.trim() || $("#fim").value.trim()) ? { inicio: $("#inicio").value, fim: $("#fim").value } : null;
 }
 /* Ao abrir a aba Formato: se há um vídeo na aba Links (ou um link copiado), já baixa para a prévia,
@@ -3521,7 +3574,7 @@ function linksDaLista() {
   const ls = $("#links").value.split("\n").map(l => l.trim()).filter(l => /^https?:\/\//i.test(l) && !/spotify\.com/i.test(l));
   const b = $("#pdfLinksDaLista");
   b.hidden = !ls.length || lk.ocupado;
-  b.textContent = ls.length === 1 ? "Usar o link da aba Links" : `Usar os ${ls.length} links da aba Links`;
+  b.textContent = ls.length === 1 ? "Usar o link que está em Baixar" : `Usar os ${ls.length} links que estão em Baixar`;
   return ls;
 }
 async function lkProximo() {
@@ -3565,10 +3618,9 @@ function lkEvento(e) {
       if (ajLink && e.arquivos[0]) pf.aj[e.arquivos[0].caminho] = { ...ajLink, caixa: null };
       if (pdf.atual && (pdf.atual.id === "f_formato_video" || pdf.atual.link)) {
         const f = pdf.atual;
-        if (f.id === "f_figurinha" && e.cortado && $("#op_inicio")) $("#op_inicio").value = "";   // o baixado já é o trecho escolhido
         pdfAdicionar(e.arquivos);
         if (f.linkAuto && !pdf.ocupado && !lk.fila.length) {
-          $("#pdfLinkMsg").textContent = e.texto + " · criando a figurinha…";
+          $("#pdfLinkMsg").textContent = e.texto + " · começando…";
           executarPdf();
         }
       }
@@ -3607,6 +3659,7 @@ function irDz(nome, focar) {
     $("#dz-" + b.dataset.dz).hidden = !on;
   });
   if (focar) $("#dzb-" + nome).focus();
+  marcarSubNav();
   if (nome === "texturas" && !tx.iniciado) { tx.iniciado = true; carregarTexturas(); }
   if (nome === "texgraf" || nome === "mockups" || nome === "skp") iniciarGerador(nome);
   if (["pisos", "fotomat", "ceus", "calc", "prancha", "render"].includes(nome)) iniciarAmb(nome);
