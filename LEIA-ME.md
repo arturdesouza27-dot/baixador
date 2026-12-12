@@ -382,7 +382,8 @@ administrador), cria os atalhos, liga o menu do botão direito e aparece em "Adi
 remover programas". Cada mudança no código gera um instalador novo sozinho (GitHub Actions).
 Depois de instalado, o app procura versões novas sozinho ao abrir: quando tiver, aparece
 **● Atualizar** no canto de baixo da barra lateral. Clique, depois em **Atualizar agora**: ele
-baixa (só a barra de progresso aparece), fecha, instala sem mostrar janelas e abre de novo sozinho
+baixa direto a versão **mais nova** (pula as do meio; só a barra de progresso aparece), fecha,
+instala sem mostrar janelas e abre de novo sozinho quando termina
 (configurações e histórico continuam). A partir da versão 0.27 isso é invisível; na passagem da
 0.26 para a 0.27 a janela do instalador ainda pode aparecer uma vez.
 Como o instalador não tem assinatura digital paga, o Windows pode mostrar "O Windows protegeu o

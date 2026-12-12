@@ -55,11 +55,12 @@ Filename: "{app}\Baixador.exe"; Parameters: "--remover-menu"; Flags: runhidden w
 
 [Code]
 // Fecha o Baixador (e janelas do Visualizar) que estiverem abertos antes de copiar os arquivos.
+// Sem /T: a árvore de processos do app pode incluir este próprio instalador.
 procedure FecharBaixador();
 var
   Codigo: Integer;
 begin
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /T /IM Baixador.exe', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM Baixador.exe', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
   Sleep(400);
 end;
 

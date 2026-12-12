@@ -1693,6 +1693,7 @@ class Api:
         info = self._atualizacao
         if not info or not info.get("url"):
             return {"erro": "Procure a atualização primeiro."}
+        self._atualizacao_antes = dict(info)
         if os.name != "nt":
             return {"erro": "A atualização automática só funciona no Windows."}
         if self._baixando:
@@ -1702,6 +1703,11 @@ class Api:
             import hashlib
             import tempfile
             import urllib.request
+            # Confere de novo qual é a mais nova AGORA: se saiu outra versão desde que o app abriu,
+            # baixa direto ela (pula as do meio), em vez de instalar uma e logo pedir outra.
+            self._emitir("atualizacao", fase="baixando", pct=0, texto="Procurando a versão mais nova…")
+            novo = self.atualizacao_verificar()
+            info = self._atualizacao if novo.get("tem") and (self._atualizacao or {}).get("url") else self._atualizacao_antes
             pasta = os.path.join(tempfile.gettempdir(), "baixador_atualizacao")
             os.makedirs(pasta, exist_ok=True)
             destino = os.path.join(pasta, f"Instalar Baixador 0.{info['nova']}.exe")
@@ -1737,15 +1743,30 @@ class Api:
                 self._emitir("atualizacao", fase="erro", texto=f"Não consegui baixar a atualização: {e}")
                 return
             self._emitir("atualizacao", fase="instalando", pct=100, texto="Instalando… o Baixador vai fechar e abrir de novo sozinho.")
-            # Instala sem janela nenhuma (/VERYSILENT). O app sai na hora, sem fechar a janela pelo .NET: fechar
-            # a janela enquanto o instalador "fecha os aplicativos" é o que mostrava o erro 'master'.
+            # Um "ajudante" do Windows (PowerShell escondido) espera este app fechar, roda o instalador sem
+            # janela nenhuma (/VERYSILENT), espera terminar e abre o Baixador de novo. O app sai na hora, sem
+            # fechar a janela pelo .NET (era isso que mostrava o erro 'master').
+            exe = sys.executable if getattr(sys, "frozen", False) else ""
+            q = lambda t: "'" + str(t).replace("'", "''") + "'"     # noqa: E731  (texto entre aspas no PowerShell)
+            ps = (f"Wait-Process -Id {os.getpid()} -Timeout 30 -ErrorAction SilentlyContinue; "
+                  # -PassThru + WaitForExit: espera só o instalador (o "-Wait" esperaria também o app que ele abre)
+                  f"$p = Start-Process -FilePath {q(destino)} -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru; "
+                  "$p.WaitForExit(); "
+                  "Start-Sleep -Seconds 2; ")
+            if exe:
+                ps += f"Start-Process -FilePath {q(exe)} -ArgumentList '--atualizado'"
             try:
-                subprocess.Popen([destino, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"],
-                                 creationflags=0x00000008 | 0x00000200, close_fds=True)   # DETACHED + NEW_PROCESS_GROUP
-            except OSError as e:
-                self._emitir("atualizacao", fase="erro", texto=f"Não consegui abrir o instalador: {e}")
-                return
-            time.sleep(0.6)
+                subprocess.Popen(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+                                  "-WindowStyle", "Hidden", "-Command", ps],
+                                 creationflags=0x08000000 | 0x00000200, close_fds=True)   # SEM JANELA + NEW_PROCESS_GROUP
+            except OSError:
+                try:     # sem PowerShell: roda o instalador direto (ele mesmo abre o app no fim)
+                    subprocess.Popen([destino, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"],
+                                     creationflags=0x00000008 | 0x00000200, close_fds=True)
+                except OSError as e:
+                    self._emitir("atualizacao", fase="erro", texto=f"Não consegui abrir o instalador: {e}")
+                    return
+            time.sleep(0.4)
             os._exit(0)
 
         threading.Thread(target=rodar, daemon=True).start()
@@ -3057,7 +3078,29 @@ def ligar_soltar(janela, api):
         diagnostico.passo(f"arrastar e soltar indisponível: {e}")
 
 
+def ja_aberto_depois_de_atualizar():
+    """Depois de atualizar, o instalador e o ajudante da atualização abrem o app: só o primeiro fica."""
+    if os.name != "nt" or "--atualizado" not in sys.argv:
+        return False
+    try:
+        k = ctypes.WinDLL("kernel32", use_last_error=True)
+        k.CreateMutexW.restype = ctypes.c_void_p
+        main._mutex = k.CreateMutexW(None, False, "Local\\BaixadorAtualizado")
+        if ctypes.get_last_error() != 183:                 # 183 = já existe
+            return False
+        u = ctypes.windll.user32
+        h = u.FindWindowW(None, APP_NOME)
+        if h:
+            u.ShowWindow(h, 9)                             # restaura se estiver minimizada
+            u.SetForegroundWindow(h)
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def main():
+    if ja_aberto_depois_de_atualizar():
+        return
     if os.name == "nt":
         try:   # mesmo nome nos avisos do Windows e na barra de tarefas
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(AUMID)
