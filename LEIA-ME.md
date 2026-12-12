@@ -206,6 +206,21 @@ O Design tem duas áreas, escolhidas no topo: **Design gráfico** e **Ambientes 
   uma coleção" e escolha a pasta Downloads\Texturas\SketchUp para ver todos de uma vez. A imagem
   .jpg fica junto para Lumion, V-Ray, Enscape e outros. (Texturas do ambientCG que não informam o
   tamanho real vêm com 100 cm; dá para ajustar no SketchUp.)
+- **Pisos:** régua corrida, espinha de peixe, chevron, porcelanato, pastilha e hexagonal, em
+  madeira, mármore, cimento, terracota ou cor lisa. Você põe o tamanho real da peça, o rejunte e a
+  cor dele; sai sem emenda, como imagem e como **.skm** já na medida certa (Downloads\Texturas\
+  SketchUp\Pisos).
+- **Foto → material:** escolha (ou arraste) a foto de um material de verdade. O app tira a sombra,
+  deixa sem emenda e cria os mapas de relevo e brilho, além do .skm (Downloads\Texturas\SketchUp\
+  Minhas fotos).
+- **Céus (HDRI):** mais de mil céus e ambientes do Poly Haven (grátis, CC0) para iluminar o render,
+  e de brinde 3 fotos de fundo para pôr atrás das janelas (Downloads\Texturas\Céus (HDRI)).
+- **Calculadoras:** caixas de piso, rejunte e argamassa; litros e latas de tinta; rolos de papel de
+  parede; barras de rodapé. São estimativas: confira com o fabricante.
+- **Prancha:** junte imagens e cores do projeto num painel para o cliente, em PNG ou PDF (A4/A3,
+  fundo claro ou escuro) em Downloads\Pranchas.
+- **Melhorar render:** luz, contraste, cor, temperatura, nitidez, vinheta, granulado e brilho nas
+  luzes, com estilos prontos e botão Comparar. Salva ao lado do original com "(ajustado)" no nome.
 
 ## Botão direito do Explorador (sem abrir o app)
 

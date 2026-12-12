@@ -1822,6 +1822,185 @@ class Api:
         except Exception as e:  # noqa: BLE001
             return {"erro": f"Não consegui carregar: {str(e)[:150]}"}
 
+    # ---------------------------------------------------------------- ambientes (arquitetura)
+    def amb_opcoes(self):
+        import ambientes as a
+        return {"padroes": a.PADROES, "materiais": a.MATERIAIS, "madeiras": a.MADEIRAS,
+                "predef": a.PREDEFINIDOS}
+
+    def _piso(self, op, px):
+        import ambientes as a
+        return a.piso(op.get("padrao", "regua"), op.get("material", "madeira"), op.get("cor", "#a87b4f"),
+                      float(op.get("larg", 20)), float(op.get("comp", 120)), float(op.get("junta", 2)),
+                      op.get("cor_junta", "#3a3530"), int(op.get("variacao", 50)), float(op.get("amarracao", 0)),
+                      px, int(op.get("semente", 5)))
+
+    def amb_piso_previa(self, op):
+        import grafico
+        from PIL import Image
+        try:
+            im, tw, th = self._piso(op or {}, 640)
+            t = Image.new("RGB", (im.width * 2, im.height * 2))
+            for x in (0, im.width):
+                for y in (0, im.height):
+                    t.paste(im, (x, y))
+            return {"img": grafico.previa(t, 760), "tw": tw, "th": th}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui desenhar: {str(e)[:150]}"}
+
+    def amb_piso_salvar(self, op):
+        import ambientes as a
+        import grafico
+        op = op or {}
+        try:
+            im, tw, th = self._piso(op, int(op.get("lado", 2048)))
+            nome = (op.get("nome") or a.PADROES[op.get("padrao", "regua")]["nome"]).strip()
+            fmt = lambda v: f"{v:g}".replace(".", ",")  # noqa: E731
+            arq = f"{nome} {fmt(float(op.get('larg', 20)))}x{fmt(float(op.get('comp', 120)))} ({fmt(round(tw))}x{fmt(round(th))} cm)"
+            c = grafico.salvar(im, self._pasta_saida("Texturas", "SketchUp", "Pisos"), arq, "jpg")
+            skm = grafico.salvar_skm(c, os.path.splitext(c)[0] + ".skm", nome, tw, th)
+            return {"ok": True, "caminho": c, "skm": skm, "tw": tw, "th": th}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui salvar: {str(e)[:150]}"}
+
+    def amb_escolher_imagens(self, varias=True):
+        import webview
+        dlg = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG
+        r = self._janela.create_file_dialog(dlg, allow_multiple=bool(varias), file_types=(
+            "Imagens (*.jpg;*.jpeg;*.png;*.bmp;*.tif;*.tiff;*.webp;*.heic)", "Todos os arquivos (*.*)"))
+        if not r:
+            return []
+        lista = [r] if isinstance(r, str) else list(r)
+        return [{"caminho": c, "nome": os.path.splitext(os.path.basename(c))[0]} for c in lista]
+
+    def _foto_op(self, op):
+        op = op or {}
+        return int(op.get("luz", 60)), int(op.get("emenda", 35)), int(op.get("relevo", 50))
+
+    def amb_foto_previa(self, caminho, op=None):
+        import ambientes as a
+        import grafico
+        from PIL import Image
+        try:
+            luz, em, rel = self._foto_op(op)
+            r = a.foto_material(caminho, 640, luz, em, rel)
+            c = r["cor"]
+            t = Image.new("RGB", (1280, 1280))
+            for x in (0, 640):
+                for y in (0, 640):
+                    t.paste(c, (x, y))
+            return {"img": grafico.previa(t, 760), "normal": grafico.previa(r["normal"], 300),
+                    "rug": grafico.previa(r["rugosidade"], 300)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui: {str(e)[:150]}"}
+
+    def amb_foto_salvar(self, caminho, op=None, nome="", cm=100, lado=2048):
+        import ambientes as a
+        import grafico
+        try:
+            luz, em, rel = self._foto_op(op)
+            r = a.foto_material(caminho, int(lado), luz, em, rel)
+            nome = (nome or os.path.splitext(os.path.basename(caminho))[0]).strip()
+            pasta = self._pasta_saida("Texturas", "SketchUp", "Minhas fotos", re.sub(r'[<>:"/\\|?*]', "_", nome).strip(". ") or "material")
+            os.makedirs(pasta, exist_ok=True)
+            feitos = []
+            for k, ext in (("cor", "jpg"), ("normal", "png"), ("rugosidade", "jpg"), ("altura", "jpg")):
+                feitos.append(grafico.salvar(r[k], pasta, f"{nome} - {k}", ext))
+            skm = grafico.salvar_skm(feitos[0], os.path.join(pasta, f"{nome} ({float(cm):g} cm).skm"), nome, float(cm))
+            return {"ok": True, "caminho": feitos[0], "skm": skm, "pasta": pasta}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui salvar: {str(e)[:150]}"}
+
+    def amb_hdris(self, categoria="", busca="", pagina=1, ordem="pop"):
+        import ambientes as a
+        try:
+            return a.hdris(categoria, busca, int(pagina or 1), ordem)
+        except Exception as e:  # noqa: BLE001
+            return {"erro": str(e)[:200]}
+
+    def amb_baixar_hdri(self, ident, nome="", resolucao="2k", fundos=True):
+        import ambientes as a
+        feito = [0, 0.0]
+
+        def prog(n):
+            feito[0] += n
+            if time.time() - feito[1] > 0.4:
+                feito[1] = time.time()
+                self._emitir("hdri", id=ident, mb=round(feito[0] / 1048576, 1))
+        try:
+            pasta = self._pasta_saida("Texturas", "Céus (HDRI)", re.sub(r'[<>:"/\\|?*]', "_", nome or ident))
+            arqs = a.baixar_hdri(ident, resolucao, pasta, bool(fundos), prog)
+            return {"ok": True, "pasta": pasta, "arquivos": arqs, "mb": round(feito[0] / 1048576, 1)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui baixar: {str(e)[:150]}"}
+
+    _render_cache = {}
+
+    def amb_render_previa(self, caminho, op=None):
+        import ambientes as a
+        import grafico
+        from PIL import Image, ImageOps
+        try:
+            if caminho not in self._render_cache:
+                im = ImageOps.exif_transpose(Image.open(caminho)).convert("RGB")
+                w, h = im.size
+                im.thumbnail((1400, 1400), Image.LANCZOS)
+                self._render_cache.clear()
+                self._render_cache[caminho] = (im, w, h)
+            im, w, h = self._render_cache[caminho]
+            out = a.ajustar_render(im, op or {})
+            return {"img": grafico.previa(out, 1400), "antes": grafico.previa(im, 1400), "w": w, "h": h}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui abrir: {str(e)[:150]}"}
+
+    def amb_render_salvar(self, caminho, op=None):
+        import ambientes as a
+        from PIL import Image, ImageOps
+        try:
+            im = ImageOps.exif_transpose(Image.open(caminho)).convert("RGB")
+            out = a.ajustar_render(im, op or {})
+            base, ext = os.path.splitext(caminho)
+            ext = ".png" if ext.lower() == ".png" else ".jpg"
+            destino = f"{base} (ajustado){ext}"
+            i = 2
+            while os.path.exists(destino):
+                destino = f"{base} (ajustado {i}){ext}"
+                i += 1
+            if ext == ".png":
+                out.save(destino, "PNG")
+            else:
+                out.save(destino, "JPEG", quality=95, subsampling=0)
+            return {"ok": True, "caminho": destino}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui salvar: {str(e)[:150]}"}
+
+    def amb_prancha_previa(self, itens, titulo="", subtitulo="", tema="claro", formato="a3"):
+        import ambientes as a
+        import grafico
+        try:
+            return {"img": grafico.previa(a.prancha(itens or [], titulo, subtitulo, tema, formato), 1200)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": str(e)[:200]}
+
+    def amb_prancha_salvar(self, itens, titulo="", subtitulo="", tema="claro", formato="a3", tipo="png"):
+        import ambientes as a
+        import grafico
+        try:
+            im = a.prancha(itens or [], titulo, subtitulo, tema, formato)
+            pasta = self._pasta_saida("Pranchas")
+            nome = (titulo or "Prancha de materiais").strip()
+            if tipo == "pdf":
+                c = grafico.salvar(im, pasta, nome, "jpg")
+                pdf = os.path.splitext(c)[0] + ".pdf"
+                im.convert("RGB").save(pdf, "PDF", resolution=300)
+                os.remove(c)
+                c = pdf
+            else:
+                c = grafico.salvar(im, pasta, nome, "png")
+            return {"ok": True, "caminho": c}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui salvar: {str(e)[:150]}"}
+
     def design_escolher_imagem(self):
         import webview
         dlg = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG

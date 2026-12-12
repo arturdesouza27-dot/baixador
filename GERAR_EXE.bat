@@ -8,7 +8,7 @@ echo   Gerador do "Baixador.exe"
 echo ============================================
 echo.
 
-for %%F in (baixador.py diagnostico.py ferramentas_pdf.py conversor.py office.py menu_contexto.py visualizador.py ferramentas_extra.py design.py grafico.py reenquadrar.py modelos\rosto_yunet.onnx icone.ico icone.png ui\index.html ui\visualizador.html ui\fontes\SourceSerif4Variable-Roman.ttf.woff) do (
+for %%F in (baixador.py diagnostico.py ferramentas_pdf.py conversor.py office.py menu_contexto.py visualizador.py ferramentas_extra.py design.py grafico.py ambientes.py reenquadrar.py modelos\rosto_yunet.onnx icone.ico icone.png ui\index.html ui\visualizador.html ui\fontes\SourceSerif4Variable-Roman.ttf.woff) do (
     if not exist "%%F" (
         echo [ERRO] Arquivo "%%F" nao encontrado. Extraia TODO o zip nesta pasta.
         pause
@@ -136,6 +136,7 @@ taskkill /im Baixador.exe /f >nul 2>nul
   --hidden-import ferramentas_extra ^
   --hidden-import design ^
   --hidden-import grafico ^
+  --hidden-import ambientes ^
   --hidden-import reenquadrar ^
   --hidden-import cv2 ^
   --hidden-import numpy ^
