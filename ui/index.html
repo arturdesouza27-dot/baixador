@@ -709,23 +709,6 @@
   .sub-item[role="tab"] { padding: .32rem .55rem; }
   .sub-item[aria-selected="true"] { color: var(--texto); font-weight: 600; background: var(--fundo2); box-shadow: inset 0 0 0 1px var(--linha2); }
 
-  /* ================================================ aviso de link copiado (canto de baixo) */
-  .copiado { position: fixed; right: 1.2rem; bottom: 1.2rem; z-index: 60; display: flex; align-items: center; gap: .75rem;
-             width: min(26rem, calc(100vw - 2.4rem)); padding: .75rem .8rem .75rem .9rem; border-radius: 14px;
-             background: var(--fundo); border: 1px solid var(--linha2); box-shadow: 0 18px 50px rgba(0,0,0,.35);
-             animation: copiadoEntra .25s cubic-bezier(.2,.8,.2,1); }
-  .copiado[hidden] { display: none; }
-  @keyframes copiadoEntra { from { opacity: 0; transform: translateY(12px) scale(.98); } }
-  .copiado-icone { flex: none; width: 2.6rem; height: 2.6rem; border-radius: 10px; display: grid; place-items: center;
-                   background: var(--fundo2); color: var(--texto); overflow: hidden; }
-  .copiado-icone svg { width: 1.3rem; height: 1.3rem; }
-  .copiado-icone img { width: 100%; height: 100%; object-fit: cover; }
-  .copiado-txt { flex: 1; min-width: 0; }
-  .copiado-txt b { display: block; font-weight: 600; font-size: .95rem; }
-  .copiado-txt small { display: block; color: var(--fraco); font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .copiado .btn { padding: .4rem .95rem; background: var(--forte); color: var(--inv); border-color: var(--forte); font-weight: 600; }
-  @media (prefers-reduced-motion: reduce) { .copiado { animation: none; } }
-
   /* ================================================ tela de atualização (tela cheia) */
   dialog.tela-atu { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
                     background: #0b0b0c; color: #f2f2f2; overflow: hidden; }
@@ -1152,8 +1135,6 @@
         <div class="cartao cfg-linha"><div><b>Avisar quando terminar</b><small>Com o app minimizado, mostra um aviso no canto da tela e faz o ícone piscar na barra de tarefas.</small></div>
           <div class="linha"><label class="interruptor"><input type="checkbox" id="cfgAvisar" role="switch" checked><span class="trilho" aria-hidden="true"></span><span class="sr">Avisar</span></label>
           <button class="btn" id="btnTestarAviso">Testar</button></div></div>
-        <div class="cartao cfg-linha"><div><b>Avisar ao copiar um link</b><small>Copiou o link de um vídeo ou de uma imagem com o app aberto: aparece um aviso para baixar na hora.</small></div>
-          <label class="interruptor"><input type="checkbox" id="cfgCopia" role="switch" checked><span class="trilho" aria-hidden="true"></span><span class="sr">Avisar ao copiar um link</span></label></div>
         <div class="cartao cfg-linha"><div><b>Tour pelo app</b><small>Mostra de novo onde fica cada coisa.</small></div>
           <button class="btn" id="btnTour">Ver o tour</button></div>
         <div class="cartao cfg-linha"><div><b>Tema</b><small>Escuro, claro ou alto contraste.</small></div>
@@ -2259,12 +2240,6 @@
 </dialog>
 
 <!-- Botão direito -->
-<div class="copiado" id="copiado" hidden role="status" aria-live="polite">
-  <div class="copiado-icone" id="copiadoIcone" aria-hidden="true"></div>
-  <div class="copiado-txt"><b id="copiadoTitulo">Link de vídeo copiado</b><small id="copiadoUrl"></small></div>
-  <button type="button" class="btn" id="copiadoBaixar">Baixar</button>
-  <button type="button" class="mini" id="copiadoFechar" aria-label="Fechar aviso" title="Fechar">×</button>
-</div>
 <dialog id="dlgAtualizar" class="tela-atu" aria-labelledby="atuTitulo">
   <canvas id="atuFundo" aria-hidden="true"></canvas>
   <button type="button" class="atu-x" id="atuFechar" aria-label="Fechar" title="Fechar (Esc)">×</button>
@@ -2845,80 +2820,6 @@ $("#avisoLinkPor").onclick = () => usarLinkCopiado(false);
 $("#avisoLinkBaixar").onclick = () => usarLinkCopiado(true);
 $("#avisoLinkFechar").onclick = () => { linksVistos.add($("#avisoLink").dataset.url); $("#avisoLink").hidden = true; };
 window.addEventListener("focus", () => setTimeout(conferirAreaTransferencia, 150));
-
-/* ---------- aviso de link copiado (o app vigia a área de transferência) ---------- */
-const IMG_EXT = /\.(jpe?g|png|webp|gif|avif|bmp|svg|tiff?|heic|ico)(\?|#|$)/i;
-const IMG_SITE = /^https?:\/\/(pbs\.twimg\.com\/media|i\.imgur\.com|images\.unsplash\.com|i\.pinimg\.com|[^/]*\.googleusercontent\.com|upload\.wikimedia\.org|[^/]*cdninstagram\.com|[^/]*fbcdn\.net|images\.pexels\.com|cdn\.pixabay\.com)\//i;
-function tipoDoLink(u) {
-  if (LINK_OK.test(u)) return "video";
-  let p = ""; try { p = new URL(u).pathname; } catch (e) { return null; }
-  if (IMG_EXT.test(p) || IMG_SITE.test(u)) return "imagem";
-  return null;
-}
-const ICONE_COP = {
-  video: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m10 9 5 3-5 3z" fill="currentColor"/></svg>',
-  imagem: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="9.5" r="1.8" fill="currentColor"/><path d="m4 18 5.5-5.5 4 4 2.5-2.5L21 19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
-};
-const cop = { url: "", tipo: "", t: 0 };
-function copiadoEvento(e) {
-  // pedido do aviso do Windows traz o tipo; cópia comum: só vídeo de site conhecido ou imagem
-  const k = e.baixar != null ? (e.tipo_link === "imagem" ? "imagem" : "video") : tipoDoLink(e.url);
-  if (!k) return;
-  linksVistos.add(e.url); $("#avisoLink").hidden = true;
-  if (e.baixar) { cop.url = e.url; cop.tipo = k; copiadoBaixar(); return; }     // clicou "Baixar" no aviso do Windows
-  copiadoMostrar(e.url, k);
-  if (e.baixar == null && !(document.hasFocus() && document.visibilityState === "visible")) api().aviso_copia_windows(e.url, k);
-}
-function copiadoMostrar(url, k) {
-  cop.url = url; cop.tipo = k;
-  cop.fim = null; $("#copiadoBaixar").textContent = "Baixar";
-  let site = ""; try { site = new URL(url).hostname.replace(/^www\./, ""); } catch (e) {}
-  $("#copiadoTitulo").textContent = k === "imagem" ? "Imagem copiada" : "Link de vídeo copiado";
-  $("#copiadoUrl").textContent = site; $("#copiadoUrl").title = url;
-  const ic = $("#copiadoIcone"); ic.innerHTML = ICONE_COP[k];
-  if (k === "imagem") { const im = new Image(); im.alt = ""; im.referrerPolicy = "no-referrer"; im.onload = () => { if (cop.url === url) { ic.innerHTML = ""; ic.appendChild(im); } }; im.src = url; }
-  const c = $("#copiado"); c.hidden = false; animar(c, "entrando", 300);
-  clearTimeout(cop.t); cop.t = setTimeout(copiadoFechar, 15000);
-}
-function copiadoFechar() { clearTimeout(cop.t); $("#copiado").hidden = true; }
-async function copiadoBaixar() {
-  const url = cop.url, k = cop.tipo; copiadoFechar(); if (!url) return;
-  if (k === "imagem") {
-    status("Baixando a imagem…");
-    const r = await api().baixar_imagem(url);
-    if (r && r.erro) status("! " + r.erro);
-    else if (r && r.cancelado) status("Download da imagem cancelado.");
-    return;
-  }
-  if (abaAtual() !== "links") irAba("links");
-  const a = $("#links").value.trim();
-  if (!a.split("\n").map(l => l.trim()).includes(url)) $("#links").value = (a ? a + "\n" : "") + url;
-  detectar(); expandirSpotify(); prepararPrevia();
-  baixar();
-}
-function imagemBaixada(e) {
-  if (e.ok) {
-    status(`✓ Imagem salva: ${e.nome}`);
-    copiadoAvisoFim(e);
-    avisarSeLonge("Imagem salva", e.nome);
-  } else { status("! " + e.erro); copiadoAvisoFim(e); }
-}
-function copiadoAvisoFim(e) {
-  const c = $("#copiado");
-  $("#copiadoTitulo").textContent = e.ok ? "Imagem salva" : "Não deu para baixar";
-  $("#copiadoUrl").textContent = e.ok ? e.nome : e.erro; $("#copiadoUrl").title = e.ok ? e.caminho : e.erro;
-  $("#copiadoIcone").innerHTML = e.ok ? ICONE_ATU.ok : ICONE_ATU.erro;
-  const b = $("#copiadoBaixar"); b.textContent = e.ok ? "Mostrar" : "Ok"; cop.fim = e;
-  c.hidden = false; clearTimeout(cop.t); cop.t = setTimeout(copiadoFechar, 9000);
-}
-$("#copiadoBaixar").onclick = () => {
-  const f = cop.fim;
-  if (f) { cop.fim = null; $("#copiadoBaixar").textContent = "Baixar"; if (f.ok) api().mostrar_arquivo(f.caminho); copiadoFechar(); return; }
-  copiadoBaixar();
-};
-$("#copiadoFechar").onclick = copiadoFechar;
-$("#copiado").addEventListener("mouseenter", () => clearTimeout(cop.t));
-$("#copiado").addEventListener("mouseleave", () => { if (!$("#copiado").hidden) cop.t = setTimeout(copiadoFechar, 6000); });
 
 /* ---------- arrastar e soltar ---------- */
 let arrastes = 0;
@@ -3772,8 +3673,6 @@ window.app = {
       if (abaAtual() === "hist") carregarHist();
     }
     else if (e.tipo === "soltar") soltarArquivos(e.arquivos || []);
-    else if (e.tipo === "copiado") copiadoEvento(e);
-    else if (e.tipo === "imagem_baixada") imagemBaixada(e);
     else if (e.tipo === "previa_status") (pdf.atual && pdf.atual.id === "f_formato_video" ? pfMsg : pvMsg)(e.texto);
     else if (e.tipo === "atualizacao") atuEvento(e);
     else if (e.tipo === "link_ferr") lkEvento(e);
@@ -3808,7 +3707,6 @@ async function iniciarApp() {
   if (!ini.deno) log("Deno não encontrado: alguns formatos do YouTube podem faltar.", "aviso");
   resumos();
   $("#cfgPerguntar").checked = ini.cfg.perguntar_pasta !== false;
-  $("#cfgCopia").checked = ini.cfg.avisar_copia !== false;
   if (ini.cfg.celular_auto) api().celular_ligar().then(r => { if (r && !r.erro) celInfo(r); });
   const abrir = ini.abrir || [];
   if (abrir.length && abrir.every(a => a.tipo === "pdf")) {
@@ -4668,7 +4566,6 @@ $("#celEscolher").onclick = async () => {
 };
 $("#celAuto").onchange = e => api().celular_auto(e.target.checked);
 $("#cfgPerguntar").onchange = e => api().perguntar_pasta(e.target.checked);
-$("#cfgCopia").onchange = e => api().avisar_copia(e.target.checked);
 $("#celIp").onchange = async e => { const r = await api().celular_trocar_ip(e.target.value); if (!r.erro) { celInfo(r); log("Endereço trocado: leia o QR Code de novo no celular.", "ok"); } };
 $("#celDesligar").onclick = async () => { await api().celular_desligar(); celParar(); celInfo(await api().celular_estado()); };
 $("#celNovo").onclick = async () => { celInfo(await api().celular_novo_codigo()); log("Código novo criado: leia o QR Code de novo no celular.", "ok"); };

@@ -101,11 +101,8 @@ e **No celular** (com "Mandar sozinho" ligado, vai para o celular sem clicar).
 - **Pôr na fila:** enquanto baixa, cole mais links e aperte o botão. Eles entram na mesma fila.
 - **Histórico:** tudo o que você baixou, com busca, **Abrir**, **Abrir pasta** e **Baixar de
   novo**. Tirar algo do histórico não apaga o arquivo.
-- **Link copiado:** com o app aberto, ao copiar o link de um vídeo (YouTube, Spotify, TikTok,
-  Instagram…) ou de uma imagem, aparece um aviso pequeno no canto com o botão **Baixar**. Se o app
-  estiver atrás de outra janela, o aviso aparece no canto da tela do Windows, também com **Baixar**.
-  Imagens são salvas direto; vídeos entram na fila. Dá para desligar em Configurações → Geral →
-  "Avisar ao copiar um link".
+- **Link copiado:** ao copiar um link do YouTube, do Spotify e de outros sites e voltar para a aba
+  Vídeos e músicas, ele pergunta se quer pôr o link na lista ou baixar na hora.
 - **Barra lateral:** clique nos títulos cinza (Vídeo e imagem, Arquivos, Texto, Design) para
   mostrar ou esconder cada grupo. O app lembra como você deixou.
 - **Arrastar e soltar:** arraste arquivos para a janela. PDFs vão para **PDF**, outros arquivos

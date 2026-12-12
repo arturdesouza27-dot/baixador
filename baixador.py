@@ -57,26 +57,6 @@ if len(sys.argv) >= 3 and sys.argv[1] == "--abrir" and os.path.isfile(sys.argv[2
     if ARQUIVOS_INICIAIS is None:
         sys.exit(0)
 
-# "baixador:..." (botão "Baixar" do aviso de link copiado): entrega o pedido para a janela que já está aberta.
-if len(sys.argv) >= 2 and sys.argv[1].lower().startswith("baixador:"):
-    _pd = os.path.join(os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), ".config"), APP_NOME)
-    try:
-        os.makedirs(_pd, exist_ok=True)
-        with open(os.path.join(_pd, "pedido.txt"), "w", encoding="utf-8") as _f:
-            _f.write(sys.argv[1][:6000])
-    except OSError:
-        pass
-    if os.name == "nt":
-        try:
-            _h = ctypes.windll.user32.FindWindowW(None, APP_NOME)
-            if _h:
-                ctypes.windll.user32.ShowWindow(_h, 9)
-                ctypes.windll.user32.SetForegroundWindow(_h)
-                sys.exit(0)
-        except OSError:
-            pass
-    sys.argv = sys.argv[:1]          # nenhuma janela aberta: abre o app normalmente e ele lê o pedido
-
 import diagnostico  # noqa: E402
 diagnostico.iniciar("Baixador", APP_NOME, VERSAO)
 
@@ -661,9 +641,6 @@ class Api:
     def __init__(self):
         self._janela = None
         self._cfg = carregar_config()
-        self._vigia = None
-        self._chave_aviso = uuid.uuid4().hex     # só os avisos deste app conseguem pedir download direto
-        self._ultima_copia = ""
         self._baixando = False
         self._cancelar = False
         self._ffmpeg = achar_binario("ffmpeg", "ffmpeg")
@@ -736,9 +713,6 @@ class Api:
     # ---------------------------------------------------------------- chamadas da UI
     def estado_inicial(self):
         diagnostico.passo("interface pronta e conversando com o programa")
-        if self._vigia is None:
-            self._vigia = threading.Thread(target=self._vigiar_copias, daemon=True)
-            self._vigia.start()
         pasta_padrao = os.path.join(os.path.expanduser("~"), "Downloads")
         return {
             "app": APP_NOME, "versao": VERSAO, "build": numero_build(),
@@ -754,7 +728,6 @@ class Api:
                 "spotify_id": self._cfg.get("spotify_id", ""),
                 "celular_auto": bool(self._cfg.get("celular_auto")),
                 "perguntar_pasta": bool(self._cfg.get("perguntar_pasta", True)),
-                "avisar_copia": bool(self._cfg.get("avisar_copia", True)),
             },
             "atualizado": "--atualizado" in sys.argv,
             "ffmpeg": bool(self._ffmpeg),
@@ -1174,144 +1147,6 @@ class Api:
             return True
         except Exception:  # noqa: BLE001
             return False
-
-    # ---------------------------------------------------------------- link copiado (vídeo ou imagem)
-    def avisar_copia(self, ligar):
-        self._cfg["avisar_copia"] = bool(ligar)
-        salvar_config(self._cfg)
-        return True
-
-    def _vigiar_copias(self):
-        """Com o app aberto, olha a área de transferência: copiou um link, a tela mostra o aviso para baixar."""
-        pedido = os.path.join(_dir_config(), "pedido.txt")
-        u32 = ctypes.windll.user32 if os.name == "nt" else None
-        ultimo = u32.GetClipboardSequenceNumber() if u32 else 0
-        while True:
-            time.sleep(0.6)
-            try:
-                if os.path.exists(pedido):
-                    with open(pedido, encoding="utf-8") as f:
-                        txt = f.read()
-                    os.remove(pedido)
-                    self._pedido(txt)
-                if not u32:
-                    continue
-                n = u32.GetClipboardSequenceNumber()
-                if n == ultimo:
-                    continue
-                ultimo = n
-                if not self._cfg.get("avisar_copia", True):
-                    continue
-                t = (self.area_transferencia() or "").strip()
-                if (t and t != self._ultima_copia and len(t) < 3000 and not any(c.isspace() for c in t)
-                        and re.match(r"https?://[^/\s]+\.[^/\s]+", t, re.I)):
-                    self._ultima_copia = t
-                    self._emitir("copiado", url=t)
-            except Exception:  # noqa: BLE001
-                pass
-
-    def _pedido(self, txt):
-        """Clique no aviso do Windows: "baixador:abrir" ou "baixador:baixar?c=…&k=video|imagem&u=…"."""
-        self._trazer_janela()
-        txt = (txt or "").strip()
-        if not txt.lower().startswith("baixador:baixar"):
-            return
-        q = urllib.parse.parse_qs(txt.split("?", 1)[1] if "?" in txt else "")
-        url = (q.get("u") or [""])[0]
-        if not re.match(r"https?://", url, re.I):
-            return
-        tipo = (q.get("k") or ["video"])[0]
-        # só baixa direto se o pedido veio de um aviso deste app; senão a tela só pergunta
-        direto = (q.get("c") or [""])[0] == self._chave_aviso
-        self._emitir("copiado", url=url, baixar=direto, tipo_link=tipo if tipo in ("video", "imagem") else "video")
-
-    def _trazer_janela(self):
-        try:
-            if self._janela:
-                self._janela.restore()
-                self._janela.show()
-            if os.name == "nt":
-                h = ctypes.windll.user32.FindWindowW(None, APP_NOME)
-                if h:
-                    ctypes.windll.user32.SetForegroundWindow(h)
-        except Exception:  # noqa: BLE001
-            pass
-
-    def _registrar_protocolo(self):
-        """Liga "baixador:" ao app (só para a sua conta), para o botão "Baixar" do aviso funcionar."""
-        import winreg
-        if getattr(sys, "frozen", False):
-            cmd = f'"{sys.executable}" "%1"'
-        else:
-            cmd = f'"{sys.executable}" "{os.path.abspath(__file__)}" "%1"'
-        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\Classes\baixador") as k:
-            winreg.SetValueEx(k, "", 0, winreg.REG_SZ, "URL:Baixador")
-            winreg.SetValueEx(k, "URL Protocol", 0, winreg.REG_SZ, "")
-        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\Classes\baixador\shell\open\command") as k:
-            winreg.SetValueEx(k, "", 0, winreg.REG_SZ, cmd)
-
-    def aviso_copia_windows(self, url, tipo):
-        """Aviso no canto da tela (app em segundo plano) com o botão "Baixar"."""
-        if os.name != "nt" or not re.match(r"https?://", url or "", re.I):
-            return False
-        try:
-            self._registrar_protocolo()
-        except Exception:  # noqa: BLE001
-            return self.notificar("Link copiado", "Abra o Baixador para baixar.")
-
-        def x(t):
-            return (str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;"))
-        tipo = "imagem" if tipo == "imagem" else "video"
-        site = urllib.parse.urlsplit(url).netloc.removeprefix("www.")[:60]
-        baixar = (f"baixador:baixar?c={self._chave_aviso}&k={tipo}&u=" + urllib.parse.quote(url, safe=""))
-        titulo = "Imagem copiada" if tipo == "imagem" else "Link de vídeo copiado"
-        xml = (f'<toast launch="baixador:abrir" activationType="protocol"><visual><binding template="ToastGeneric">'
-               f'<text>{x(titulo)}</text><text>{x(site)}</text></binding></visual>'
-               f'<actions><action content="Baixar" activationType="protocol" arguments="{x(baixar)}"/></actions>'
-               f'<audio silent="true"/></toast>')
-        return self._toast(xml)
-
-    def baixar_imagem(self, url):
-        """Baixa a imagem de um link copiado (pergunta onde salvar, se estiver ligado)."""
-        if not re.match(r"https?://", url or "", re.I):
-            return {"erro": "Link inválido."}
-        pasta = self._onde_salvar(self._cfg.get("pasta") or os.path.join(os.path.expanduser("~"), "Downloads"))
-        if not pasta:
-            return {"cancelado": True}
-        threading.Thread(target=self._baixar_imagem, args=(url, pasta), daemon=True).start()
-        return {"ok": True}
-
-    def _baixar_imagem(self, url, pasta):
-        import urllib.request
-        EXT = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif", "image/avif": ".avif",
-               "image/bmp": ".bmp", "image/svg+xml": ".svg", "image/tiff": ".tif", "image/x-icon": ".ico", "image/heic": ".heic"}
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
-                                                       "Accept": "image/avif,image/webp,image/*,*/*;q=0.8"})
-            with urllib.request.urlopen(req, timeout=30) as r:
-                ct = (r.headers.get_content_type() or "").lower()
-                if not ct.startswith("image/"):
-                    raise ValueError("Esse link não abre uma imagem (é uma página). Abra a imagem sozinha e copie o link dela.")
-                dados = r.read(150 * 1024 * 1024 + 1)
-            if len(dados) > 150 * 1024 * 1024:
-                raise ValueError("A imagem é grande demais.")
-            nome = urllib.parse.unquote(os.path.basename(urllib.parse.urlsplit(url).path)) or "imagem"
-            nome = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", nome)[:120].strip(" .") or "imagem"
-            base, ext = os.path.splitext(nome)
-            ext = EXT.get(ct, ext if ext.lower() in EXT.values() or ext.lower() == ".jpeg" else ".jpg")
-            destino = os.path.join(pasta, base + ext)
-            i = 2
-            while os.path.exists(destino):
-                destino = os.path.join(pasta, f"{base} ({i}){ext}")
-                i += 1
-            with open(destino, "wb") as f:
-                f.write(dados)
-            self._registrar({"titulo": os.path.basename(destino), "arquivo": destino, "pasta": pasta,
-                             "tipo": "Imagem", "url": url})
-            self._emitir("imagem_baixada", ok=True, caminho=destino, nome=os.path.basename(destino))
-        except Exception as e:  # noqa: BLE001
-            msg = str(e) if isinstance(e, ValueError) else "Não consegui baixar essa imagem. O site pode ter bloqueado."
-            self._emitir("imagem_baixada", ok=False, erro=msg)
 
     def infos_soltos(self, caminhos):
         """Arquivos arrastados para a janela (pastas: os arquivos de dentro)."""
