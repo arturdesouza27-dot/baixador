@@ -898,6 +898,12 @@
   .cfg-pasta small { color: var(--fraco); font-size: .86rem; }
   .cfg-pasta .linha { flex-wrap: wrap; gap: .5rem; }
   .cfg-pasta input { flex: 1 1 16rem; min-width: 0; }
+
+  .sem-previa { font-family: var(--serifa); width: 100%; height: 100%; display: grid; place-content: center; justify-items: center; gap: .3rem; color: var(--fraco);
+                background: linear-gradient(135deg, var(--fundo2), var(--linha)); font-size: .85rem; text-align: center; }
+  .sem-previa svg { width: 2.4rem; height: 2.4rem; opacity: .8; }
+  .sem-previa small { font-style: italic; font-size: .76rem; }
+  .tex-img:hover .sem-previa { color: var(--texto); }
 </style>
 </head>
 <body>
@@ -1500,8 +1506,8 @@
           <div class="cartao fontes-filtros">
             <div class="fontes-topo">
               <div class="segmentos" role="radiogroup" aria-label="Site" id="mkSite">
-                <button type="button" role="radio" aria-checked="true" data-v="unblast">Unblast</button>
-                <button type="button" role="radio" aria-checked="false" data-v="mockupsdesign" tabindex="-1">Mockups Design</button>
+                <button type="button" role="radio" aria-checked="true" data-v="mockupsdesign">Mockups Design</button>
+                <button type="button" role="radio" aria-checked="false" data-v="unblast" tabindex="-1">Unblast</button>
               </div>
               <input type="search" id="mkBusca" placeholder="Procurar em inglês (bottle, box, hoodie…)" autocomplete="off">
             </div>
@@ -4815,7 +4821,7 @@ $("#dzDiv").addEventListener("click", e => {
 });
 const gr = { op: null, tg: { tipo: "papel", semente: 1, pedido: 0 }, mk: { tipo: "poster", arte: "", pedido: 0, cor: "" },
              sk: { cor: "#9fae95", nome: "Verde sálvia", acab: "fosca", semente: 7, pedido: 0 },
-             net: { tg: { pagina: 1, itens: 0, pedido: 0 }, mk: { pagina: 1, itens: 0, pedido: 0, site: "unblast" } } };
+             net: { tg: { pagina: 1, itens: 0, pedido: 0 }, mk: { pagina: 1, itens: 0, pedido: 0, site: "mockupsdesign" } } };
 function segmento(id, aoMudar) {
   $(id).addEventListener("click", e => {
     const b = e.target.closest("[data-v]"); if (!b) return;
@@ -4898,7 +4904,7 @@ async function galeria(qual, mais) {
   info.textContent = r.total ? `${r.total.toLocaleString("pt-BR")} no ${site}. Grátis: “Baixar” abre o site numa janela do Baixador; clique no download de lá e o arquivo vai direto para Downloads\\Baixados de sites (veja a licença no site).` : `Nada encontrado no ${site}.`;
   for (const it of r.itens) {
     const li = document.createElement("li");
-    li.innerHTML = `<button type="button" class="tex-img" data-ver aria-label="Abrir ${esc(it.nome)} no site"><img loading="lazy" alt="" src="${esc(it.miniatura)}"></button>
+    li.innerHTML = `<button type="button" class="tex-img" data-ver aria-label="Abrir ${esc(it.nome)} no site"><img loading="lazy" alt="" referrerpolicy="no-referrer" src="${esc(it.miniatura)}"></button>
       <div class="tex-info"><b title="${esc(it.nome)}">${esc(it.nome)}</b></div>
       <div class="tex-acoes"><button class="btn" data-ver>Baixar</button></div>`;
     li.querySelectorAll("[data-ver]").forEach(b => b.onclick = () => api().abrir_link(it.pagina));
@@ -5866,6 +5872,16 @@ function sbEvento(e) {
   }
 }
 $("#sbFechar").onclick = () => { $("#sbPainel").hidden = true; for (const [k, li] of sb) if (li.dataset.arq || li.querySelector(".barra").hidden) { li.remove(); sb.delete(k); } };
+
+/* imagem que o site não deixa mostrar no app: um quadro com ícone no lugar do "ícone quebrado" */
+document.addEventListener("error", e => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || !img.closest(".tex-img") || img.dataset.falhou) return;
+  img.dataset.falhou = "1";
+  const div = document.createElement("div"); div.className = "sem-previa";
+  div.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m4 18 5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Prévia só no site</span><small>clique para ver</small>`;
+  img.replaceWith(div);
+}, true);
 </script>
 </body>
 </html>

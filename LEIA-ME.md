@@ -235,8 +235,9 @@ O Design tem três áreas, escolhidas no topo: **Design gráfico**, **Ambientes 
 - **Mockups:** escolha (ou arraste / cole) a sua arte e veja num **pôster na parede**, **quadro com
   moldura**, **cartões de visita**, **tela de celular**, **capa de livro** ou **post no feed**, com a
   cor de fundo que quiser. Salva em alta (3200 px) em Downloads\Mockups, sem Photoshop. Em
-  **Mockups prontos (PSD)** tem milhares de mockups grátis do **Unblast** e do **Mockups Design**
-  (caneca, camiseta, embalagem, sacola, outdoor…). O botão abre o site numa janela do app.
+  **Mockups prontos (PSD)** tem milhares de mockups grátis do **Mockups Design** e do **Unblast**
+  (caneca, camiseta, embalagem, sacola, outdoor…). O botão abre o site numa janela do app. O Unblast
+  não deixa outros apps mostrarem as fotos dele: lá aparece "Prévia só no site" (clique para ver).
 
 - **Fontes:** as mais de 1.800 fontes grátis do Google Fonts (pode usar até em trabalho
   comercial) e as fontes do seu PC, com o seu próprio texto de exemplo, tamanho, estilo
