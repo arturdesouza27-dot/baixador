@@ -540,6 +540,18 @@
   .fontes-lista .f-img { margin-top: .6rem; border-radius: 6px; }
   /* histórico */
   #histLista { display: grid; grid-template-columns: repeat(auto-fill, minmax(30rem, 1fr)); gap: 0 1.6rem; }
+  /* ---- Texturas */
+  .tex-lista { list-style: none; padding: 0; margin: .9rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: .9rem; }
+  .tex-lista li { background: var(--fundo2); border: 1px solid var(--linha); border-radius: var(--raio); overflow: hidden; display: flex; flex-direction: column; }
+  [data-tema="claro"] .tex-lista li { background: #fff; }
+  .tex-img { display: block; padding: 0; border: 0; background: var(--linha); cursor: zoom-in; aspect-ratio: 1; width: 100%; border-radius: 0; }
+  .tex-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tex-info { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; padding: .7rem .8rem .2rem; }
+  .tex-info b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tex-info .meta { color: var(--suave); font-size: .85rem; white-space: nowrap; }
+  .tex-acoes { padding: .4rem .8rem .8rem; display: flex; flex-direction: column; gap: .35rem; margin-top: auto; }
+  .tex-acoes .btn { width: 100%; }
+  .tex-acoes .dica { margin: 0; font-size: .85rem; }
 </style>
 </head>
 <body>
@@ -870,6 +882,7 @@
     <section class="painel" id="p-design" role="tabpanel" aria-labelledby="aba-design" hidden>
       <div class="abas-pdf" role="tablist" aria-label="Ferramentas de design" id="abasDesign">
         <button role="tab" id="dzb-fontes" data-dz="fontes" aria-controls="dz-fontes" aria-selected="true">Fontes</button>
+        <button role="tab" id="dzb-texturas" data-dz="texturas" aria-controls="dz-texturas" aria-selected="false" tabindex="-1">Texturas</button>
         <button role="tab" id="dzb-achar" data-dz="achar" aria-controls="dz-achar" aria-selected="false" tabindex="-1">Achar a fonte</button>
         <button role="tab" id="dzb-cores" data-dz="cores" aria-controls="dz-cores" aria-selected="false" tabindex="-1">Cores</button>
       </div>
@@ -917,6 +930,45 @@
         <p class="dica" id="fonteInfo" role="status" aria-live="polite">Carregando…</p>
         <ul class="fontes-lista" id="fonteLista" aria-label="Fontes"></ul>
         <div class="acoes" style="justify-content:center"><button class="btn" id="fonteMais" hidden>Mostrar mais</button></div>
+      </div>
+
+      <!-- ---------- Texturas ---------- -->
+      <div role="tabpanel" id="dz-texturas" aria-labelledby="dzb-texturas" hidden>
+        <h2>Texturas</h2>
+        <p class="sub">Texturas grátis em alta qualidade (até 8K) do Poly Haven e do ambientCG. São de domínio público (CC0): pode usar em qualquer trabalho, até comercial, sem dar crédito.</p>
+        <div class="cartao fontes-filtros">
+        <div class="fontes-topo">
+          <div class="segmentos" role="radiogroup" aria-label="Site" id="texSite">
+            <button type="button" role="radio" aria-checked="true" data-v="polyhaven">Poly Haven</button>
+            <button type="button" role="radio" aria-checked="false" data-v="ambientcg" tabindex="-1">ambientCG</button>
+          </div>
+          <label for="texBusca" class="sr">Procurar textura</label>
+          <input type="search" id="texBusca" placeholder="Procurar (ex.: madeira, mármore, tecido)…" autocomplete="off">
+        </div>
+        <fieldset class="radios fonte-cat" id="texCat" aria-label="Tipo de textura">
+          <label><input type="radio" name="tcat" value="" checked><span>Todas</span></label>
+          <label><input type="radio" name="tcat" value="madeira"><span>Madeira</span></label>
+          <label><input type="radio" name="tcat" value="pedra"><span>Pedra e mármore</span></label>
+          <label><input type="radio" name="tcat" value="tijolo"><span>Tijolo</span></label>
+          <label><input type="radio" name="tcat" value="concreto"><span>Concreto</span></label>
+          <label><input type="radio" name="tcat" value="parede"><span>Parede</span></label>
+          <label><input type="radio" name="tcat" value="chao"><span>Chão e terra</span></label>
+          <label><input type="radio" name="tcat" value="natureza"><span>Natureza</span></label>
+          <label><input type="radio" name="tcat" value="tecido"><span>Tecido e couro</span></label>
+          <label><input type="radio" name="tcat" value="metal"><span>Metal</span></label>
+          <label><input type="radio" name="tcat" value="azulejo"><span>Azulejo</span></label>
+        </fieldset>
+        <div class="fontes-ctrl">
+          <label for="texRes">Qualidade</label>
+          <select id="texRes"><option value="1K">1K (1024 px, leve)</option><option value="2K">2K (2048 px)</option><option value="4K" selected>4K (4096 px)</option><option value="8K">8K (8192 px, pesado)</option><option value="16K">16K (só algumas, muito pesado)</option></select>
+          <label class="interruptor"><input type="checkbox" id="texTudo" role="switch"><span class="trilho" aria-hidden="true"></span>Todos os mapas (para 3D: relevo, brilho…)</label>
+          <label for="texOrdem" class="sr">Ordem</label>
+          <select id="texOrdem"><option value="pop">Mais baixadas</option><option value="nova">Mais novas</option><option value="az">A–Z</option></select>
+        </div>
+        </div>
+        <p class="dica" id="texInfo" role="status" aria-live="polite">Carregando…</p>
+        <ul class="tex-lista" id="texLista" aria-label="Texturas"></ul>
+        <div class="acoes" style="justify-content:center"><button class="btn" id="texMais" hidden>Mostrar mais</button></div>
       </div>
 
       <!-- ---------- Achar a fonte ---------- -->
@@ -1177,7 +1229,7 @@
     <h3>Ferramentas (em teste)</h3>
     <p>Comprimir arquivos sem mudar o formato (vídeo, música, imagem, PDF, Word, Excel, PowerPoint), cortar vídeo ou música do PC, diminuir imagens em lote, aumentar imagens com IA, mudar o formato do vídeo (9:16, 16:9, 1:1, 4:5, seguindo o elemento principal) e criar QR Code. O original nunca é alterado.</p>
     <h3>Design (em teste)</h3>
-    <p><strong>Fontes:</strong> todas as fontes grátis do Google Fonts e as do seu PC, com o seu texto de exemplo; instale com um clique (ou arraste .ttf/.otf para a janela). <strong>Achar a fonte:</strong> cole um print (<kbd>Ctrl</kbd>+<kbd>V</kbd>), marque uma linha, digite o texto e veja as fontes mais parecidas. <strong>Cores:</strong> círculo cromático com harmonias, conta-gotas, cores tiradas de imagens e a nota de cada combinação (harmonia e contraste para leitura).</p>
+    <p><strong>Fontes:</strong> todas as fontes grátis do Google Fonts e as do seu PC, com o seu texto de exemplo; instale com um clique (ou arraste .ttf/.otf para a janela). <strong>Texturas:</strong> madeira, pedra, tecido, metal e muito mais em até 8K, grátis e liberadas até para uso comercial; escolha a qualidade e, para 3D, ligue "Todos os mapas". <strong>Achar a fonte:</strong> cole um print (<kbd>Ctrl</kbd>+<kbd>V</kbd>), marque uma linha, digite o texto e veja as fontes mais parecidas. <strong>Cores:</strong> círculo cromático com harmonias, conta-gotas, cores tiradas de imagens e a nota de cada combinação (harmonia e contraste para leitura).</p>
     <h3>Visualizar</h3>
     <p>Abre PSD, SVG, PDF, AI, e-books, imagens e textos numa janela leve, só para ver. As setas <kbd>←</kbd> <kbd>→</kbd> passam para o arquivo seguinte da pasta.</p>
     <p>PDF e conversões são feitos no seu computador: nada é enviado para a internet.</p>
@@ -2317,6 +2369,7 @@ $("#menuLigar").onclick = async () => {
 /* =================================================================== eventos vindos do Python */
 window.app = {
   evento(e) {
+    if (e.tipo === "textura") { texEvento(e); return; }
     if (e.tipo === "log") log(e.texto, e.nivel);
     else if (e.tipo === "status") status(e.texto, e.detalhe, e.pct);
     else if (e.tipo === "inicio") { modoBaixando(true); status("Começando…", "", null); $("#filaBloco").hidden = false; }
@@ -3123,7 +3176,7 @@ function abrirDesign() {
   resumoDesign();
 }
 function resumoDesign() {
-  $("#r-design").textContent = { fontes: "Fontes", achar: "Achar a fonte", cores: "Cores" }[dz.aba];
+  $("#r-design").textContent = { fontes: "Fontes", texturas: "Texturas", achar: "Achar a fonte", cores: "Cores" }[dz.aba];
 }
 function irDz(nome, focar) {
   dz.aba = nome;
@@ -3132,12 +3185,68 @@ function irDz(nome, focar) {
     $("#dz-" + b.dataset.dz).hidden = !on;
   });
   if (focar) $("#dzb-" + nome).focus();
+  if (nome === "texturas" && !tx.iniciado) { tx.iniciado = true; carregarTexturas(); }
   resumoDesign();
 }
+
+/* ---------- Texturas (Poly Haven e ambientCG, CC0) */
+const tx = { iniciado: false, site: "polyhaven", pagina: 1, itens: [], total: 0, pedido: 0, baixando: new Map() };
+function texOpcoes() {
+  return { cat: (document.querySelector('input[name="tcat"]:checked') || {}).value || "",
+           busca: $("#texBusca").value.trim(), ordem: $("#texOrdem").value };
+}
+async function carregarTexturas(mais) {
+  const o = texOpcoes(), meu = ++tx.pedido;
+  if (!mais) { tx.pagina = 1; tx.itens = []; $("#texLista").innerHTML = ""; }
+  $("#texInfo").textContent = "Carregando texturas…"; $("#texMais").hidden = true;
+  const r = await api().design_texturas(tx.site, o.busca, o.cat, tx.pagina, o.ordem);
+  if (meu !== tx.pedido) return;
+  if (!r || r.erro) { $("#texInfo").textContent = (r && r.erro) || "Não consegui carregar."; return; }
+  tx.total = r.total; tx.itens.push(...r.itens);
+  const site = tx.site === "polyhaven" ? "Poly Haven" : "ambientCG";
+  $("#texInfo").textContent = r.total ? `${r.total.toLocaleString("pt-BR")} texturas no ${site}. Mostrando ${tx.itens.length}. Clique na imagem para ver maior.`
+                                      : `Nada encontrado no ${site}. Tente outra palavra ou o outro site.`;
+  const ul = $("#texLista");
+  for (const it of r.itens) {
+    const li = document.createElement("li");
+    li.innerHTML = `<button type="button" class="tex-img" data-ver aria-label="Ver ${esc(it.nome)} no site"><img loading="lazy" alt="" src="${esc(it.miniatura)}"></button>
+      <div class="tex-info"><b>${esc(it.nome)}</b><span class="meta">${it.max ? "até " + esc(it.max) : ""}</span></div>
+      <div class="tex-acoes"><button class="btn" data-baixar>Baixar</button><span class="dica" data-st></span></div>`;
+    li.querySelector("[data-ver]").onclick = () => api().abrir_link(it.pagina);
+    li.querySelector("[data-baixar]").onclick = e => baixarTextura(it, li, e.currentTarget);
+    ul.appendChild(li);
+  }
+  $("#texMais").hidden = tx.itens.length >= tx.total || !r.itens.length;
+}
+async function baixarTextura(it, li, btn) {
+  if (btn.dataset.pasta) { api().mostrar_arquivo(btn.dataset.pasta); return; }
+  const res = $("#texRes").value, tudo = $("#texTudo").checked, st = li.querySelector("[data-st]");
+  btn.disabled = true; btn.textContent = "Baixando…"; st.textContent = "";
+  tx.baixando.set(it.id, st);
+  const r = await api().design_baixar_textura(it.site, it.id, it.nome, res, tudo);
+  tx.baixando.delete(it.id); btn.disabled = false;
+  if (!r || r.erro) { btn.textContent = "Baixar"; st.textContent = (r && r.erro) || "Não deu certo."; return; }
+  btn.textContent = "Abrir na pasta"; btn.dataset.pasta = r.arquivos[0];
+  st.textContent = `✓ ${r.n > 1 ? r.n + " arquivos" : "Baixada"} · ${res} · ${r.mb} MB`;
+  log(`Textura “${it.nome}” (${res}) salva em ${r.pasta}`, "ok");
+}
+function texEvento(e) { const st = tx.baixando.get(e.id); if (st) st.textContent = `${e.mb} MB…`; }
+$("#texSite").addEventListener("click", e => {
+  const b = e.target.closest("[data-v]"); if (!b) return;
+  tx.site = b.dataset.v;
+  $("#texSite").querySelectorAll("[data-v]").forEach(x => { const s = x === b; x.setAttribute("aria-checked", s); x.tabIndex = s ? 0 : -1; });
+  carregarTexturas();
+});
+$("#texCat").addEventListener("change", () => carregarTexturas());
+$("#texOrdem").onchange = () => carregarTexturas();
+let texEspera = 0;
+$("#texBusca").addEventListener("input", () => { clearTimeout(texEspera);
+  const todas = document.querySelector('input[name="tcat"][value=""]'); if ($("#texBusca").value.trim() && !todas.checked) todas.checked = true; texEspera = setTimeout(() => carregarTexturas(), 450); });
+$("#texMais").onclick = () => { tx.pagina++; carregarTexturas(true); };
 document.querySelectorAll("#abasDesign [data-dz]").forEach(b => b.onclick = () => irDz(b.dataset.dz));
 $("#abasDesign").addEventListener("keydown", e => {
-  const ids = ["fontes", "achar", "cores"]; let i = ids.indexOf(dz.aba);
-  if (e.key === "ArrowRight") i = (i + 1) % 3; else if (e.key === "ArrowLeft") i = (i + 2) % 3; else return;
+  const ids = ["fontes", "texturas", "achar", "cores"], n = ids.length; let i = ids.indexOf(dz.aba);
+  if (e.key === "ArrowRight") i = (i + 1) % n; else if (e.key === "ArrowLeft") i = (i + n - 1) % n; else return;
   e.preventDefault(); irDz(ids[i], true);
 });
 async function copiarTexto(t, onde) {
@@ -3707,7 +3816,7 @@ $("#salvas").addEventListener("click", async e => {
 
 /* colar imagem (Ctrl+V) em "Achar a fonte" e "Cores" */
 document.addEventListener("paste", e => {
-  if (abaAtual() !== "design" || dz.aba === "fontes") return;
+  if (abaAtual() !== "design" || dz.aba === "fontes" || dz.aba === "texturas") return;
   const item = [...(e.clipboardData && e.clipboardData.items || [])].find(i => i.type.startsWith("image/"));
   if (!item) return;
   e.preventDefault();

@@ -305,7 +305,7 @@ def _json_site(nome, buscar, dias=3):
         if os.path.exists(arq):
             with open(arq, encoding="utf-8") as f:
                 return json.load(f)
-        raise ErroDesign(f"Sem internet para buscar a lista do {SITES[nome]}.") from e
+        raise ErroDesign(f"Sem internet para buscar a lista do {SITES.get(nome) or SITES_TEX.get(nome[4:], nome)}.") from e
     tmp = arq + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(itens, f, ensure_ascii=False)
@@ -494,6 +494,174 @@ def previa_site(site, ident):
         ruins = ("italic", "oblique", "bold", "black", "thin", "light", "heavy", "medium", "semi", "extra", "hair")
         return (sum(r in n for r in ruins), "regular" not in n, len(n))
     return sorted(arqs, key=nota)[0]
+
+
+# ======================================================================= texturas grátis (CC0)
+SITES_TEX = {"polyhaven": "Poly Haven", "ambientcg": "ambientCG"}
+# categoria (como aparece no app) -> palavras em inglês que os sites usam
+CAT_TEX = {
+    "madeira": ["wood", "bark", "planks", "plywood"], "pedra": ["rock", "stone", "marble", "granite", "sandstone"],
+    "tijolo": ["brick", "bricks"], "concreto": ["concrete", "plaster", "cement"], "metal": ["metal", "rust", "iron", "steel"],
+    "tecido": ["fabric", "cloth", "denim", "cotton", "wool", "leather", "carpet"], "chao": ["floor", "ground", "dirt", "soil", "gravel", "asphalt", "road", "sand", "snow"],
+    "azulejo": ["tiles", "tile"], "natureza": ["grass", "moss", "leaves", "terrain", "forest", "bark"],
+    "papel": ["paper", "cardboard"], "parede": ["wall", "facade", "plaster", "paint"],
+}
+# o que o usuário digita em português -> inglês (as buscas dos sites são em inglês)
+PT_EN = {
+    "madeira": "wood", "pedra": "stone", "rocha": "rock", "tijolo": "brick", "concreto": "concrete", "cimento": "concrete",
+    "metal": "metal", "ferrugem": "rust", "ferro": "iron", "aço": "steel", "tecido": "fabric", "pano": "fabric",
+    "couro": "leather", "jeans": "denim", "lã": "wool", "tapete": "carpet", "chão": "floor", "piso": "floor",
+    "terra": "dirt", "areia": "sand", "neve": "snow", "grama": "grass", "musgo": "moss", "folhas": "leaves",
+    "folha": "leaves", "azulejo": "tiles", "ladrilho": "tiles", "mármore": "marble", "marmore": "marble",
+    "granito": "granite", "papel": "paper", "papelão": "cardboard", "parede": "wall", "reboco": "plaster",
+    "asfalto": "asphalt", "rua": "road", "cascalho": "gravel", "telhado": "roof", "telha": "roof", "casca": "bark",
+    "tinta": "paint", "plástico": "plastic", "vidro": "glass", "gelo": "ice", "lava": "lava", "água": "water",
+}
+
+
+def _en(busca):
+    return " ".join(PT_EN.get(w, w) for w in (busca or "").lower().split())
+
+
+def _lista_polyhaven():
+    def buscar():
+        d = json.loads(_baixar("https://api.polyhaven.com/assets?t=textures", 60))
+        itens = []
+        for ident, a in d.items():
+            itens.append({"id": ident, "nome": a.get("name") or ident,
+                          "tags": [t.lower() for t in (a.get("tags") or []) + (a.get("categories") or [])],
+                          "max": max(a.get("max_resolution") or [0]), "pop": a.get("download_count", 0),
+                          "data": a.get("date_published", 0)})
+        return itens
+    return _json_site("tex_polyhaven", buscar, dias=2)
+
+
+def _k(px):
+    return f"{max(1, round(px / 1024))}K" if px else ""
+
+
+def texturas(site, busca="", categoria="", pagina=1, ordem="pop"):
+    """Lista de texturas grátis com miniatura. 40 por página."""
+    por = 40
+    termos = _en(busca).split()
+    if site == "polyhaven":
+        itens = _lista_polyhaven()
+        cat = CAT_TEX.get(categoria, [])
+        def ok(it):
+            txt = " ".join([it["nome"].lower(), it["id"]] + it["tags"])
+            if cat and not any(c in it["tags"] or c in it["id"] for c in cat):
+                return False
+            return all(t in txt for t in termos)
+        achados = [it for it in itens if ok(it)]
+        achados.sort(key=(lambda i: -i["data"]) if ordem == "nova" else
+                     (lambda i: i["nome"].lower()) if ordem == "az" else (lambda i: -i["pop"]))
+        total = len(achados)
+        fatia = achados[(pagina - 1) * por: pagina * por]
+        return {"total": total, "itens": [{
+            "site": "polyhaven", "id": it["id"], "nome": it["nome"], "max": _k(it["max"]),
+            "miniatura": f"https://cdn.polyhaven.com/asset_img/thumbs/{it['id']}.png?width=320&height=320",
+            "pagina": f"https://polyhaven.com/a/{it['id']}"} for it in fatia]}
+    if site == "ambientcg":
+        q = " ".join(termos + ([CAT_TEX[categoria][0]] if categoria in CAT_TEX else []))
+        ordena = {"nova": "Latest", "az": "Alphabet"}.get(ordem, "Popular")
+        url = ("https://ambientcg.com/api/v2/full_json?type=Material&include=imageData,downloadData"
+               f"&limit={por}&offset={(pagina - 1) * por}&sort={ordena}&q={urllib.parse.quote(q)}")
+        try:
+            d = json.loads(_baixar(url, 40))
+        except Exception as e:  # noqa: BLE001
+            raise ErroDesign("Sem internet para buscar as texturas do ambientCG.") from e
+        itens = []
+        for a in d.get("foundAssets") or []:
+            pv = a.get("previewImage") or {}
+            res = [x.get("attribute", "") for pasta in (a.get("downloadFolders") or {}).values()
+                   for cat in (pasta.get("downloadFiletypeCategories") or {}).values()
+                   for x in cat.get("downloads") or []]
+            ks = sorted({int(m.group(1)) for r in res for m in [re.match(r"(\d+)K-JPG$", r)] if m})
+            itens.append({"site": "ambientcg", "id": a["assetId"], "nome": a.get("displayName") or a["assetId"],
+                          "max": f"{ks[-1]}K" if ks else "", "miniatura": pv.get("256-JPG-242424") or pv.get("256-PNG", ""),
+                          "pagina": a.get("shortLink") or f"https://ambientcg.com/a/{a['assetId']}"})
+        return {"total": d.get("numberOfResults", len(itens)), "itens": itens}
+    raise ErroDesign("Site de texturas desconhecido.")
+
+
+def _gravar(url, destino, progresso=None):
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    tmp = destino + ".part"
+    with urllib.request.urlopen(req, timeout=60) as r, open(tmp, "wb") as f:  # noqa: S310
+        while True:
+            b = r.read(1 << 20)
+            if not b:
+                break
+            f.write(b)
+            if progresso:
+                progresso(len(b))
+    os.replace(tmp, destino)
+    return destino
+
+
+MAPAS_PH = [("Diffuse", "cor"), ("nor_gl", "normal"), ("Rough", "rugosidade"), ("AO", "oclusao"), ("Displacement", "altura")]
+
+
+def baixar_textura(site, ident, resolucao, pasta, tudo=False, progresso=None):
+    """Baixa a textura em JPG na resolução pedida (1K, 2K, 4K, 8K).
+    tudo=False: só a imagem da cor (para usar como fundo/textura em design).
+    tudo=True: todos os mapas (normal, rugosidade, altura… para 3D). Devolve os arquivos."""
+    import zipfile
+    res = (resolucao or "4K").upper()
+    if not re.fullmatch(r"\d{1,2}K", res) or not re.fullmatch(r"[A-Za-z0-9_\-]+", ident or ""):
+        raise ErroDesign("Textura inválida.")
+    os.makedirs(pasta, exist_ok=True)
+    feitos = []
+    if site == "polyhaven":
+        try:
+            arqs = json.loads(_baixar(f"https://api.polyhaven.com/files/{ident}", 40))
+        except Exception as e:  # noqa: BLE001
+            raise ErroDesign("Não consegui falar com o Poly Haven. Veja a internet.") from e
+        for chave, nome in (MAPAS_PH if tudo else MAPAS_PH[:1]):
+            mapa = arqs.get(chave) or {}
+            if not mapa:
+                continue
+            k = res.lower() if res.lower() in mapa else sorted(mapa, key=lambda x: -int(x[:-1]))[0]
+            info = mapa[k].get("jpg") or mapa[k].get("png")
+            if not info:
+                continue
+            ext = os.path.splitext(info["url"])[1]
+            feitos.append(_gravar(info["url"], os.path.join(pasta, f"{ident}_{nome}_{k.upper()}{ext}"), progresso))
+    elif site == "ambientcg":
+        url = f"https://ambientcg.com/get?file={ident}_{res}-JPG.zip"
+        tmp = os.path.join(pasta, f".{ident}_{res}.zip")
+        try:
+            _gravar(url, tmp, progresso)
+        except Exception as e:  # noqa: BLE001
+            raise ErroDesign(f"O ambientCG não tem “{ident}” em {res}. Tente outra resolução.") from e
+        try:
+            with zipfile.ZipFile(tmp) as z:
+                for m in z.infolist():
+                    base = os.path.basename(m.filename.replace("\\", "/"))
+                    if m.is_dir() or not base.lower().endswith((".jpg", ".jpeg", ".png")):
+                        continue
+                    if (not tudo and "_color" not in base.lower()) or base.lower().startswith(ident.lower() + "."):
+                        continue
+                    c = os.path.join(pasta, re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", base))
+                    with z.open(m) as src, open(c, "wb") as f:
+                        while True:
+                            b = src.read(1 << 20)
+                            if not b:
+                                break
+                            f.write(b)
+                    feitos.append(c)
+        except zipfile.BadZipFile as e:
+            raise ErroDesign(f"O ambientCG não mandou um .zip para “{ident}”.") from e
+        finally:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+    else:
+        raise ErroDesign("Site de texturas desconhecido.")
+    if not feitos:
+        raise ErroDesign("Essa textura não tem arquivo nessa resolução.")
+    return feitos
 
 
 # ======================================================================= imagens

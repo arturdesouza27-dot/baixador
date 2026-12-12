@@ -161,6 +161,12 @@ recorte andando; Imagens → PDF mostra as páginas.
   e do **Font Squirrel** (todas liberadas para trabalho comercial). Cada fonte mostra a licença:
   verde = pode usar em trabalho comercial, laranja = grátis só para uso pessoal (o mais comum no
   DaFont). O botão "Só as liberadas para trabalho comercial" esconde as outras.
+- **Texturas:** madeira, pedra, mármore, tijolo, concreto, tecido, metal, chão, natureza e muito
+  mais, do **Poly Haven** e do **ambientCG**, em até 8K (algumas em 16K). São de domínio público
+  (CC0): pode usar em qualquer trabalho, até comercial, sem dar crédito. Escolha a qualidade
+  (1K a 16K) e clique em **Baixar**: a imagem vai para Downloads\Texturas. Ligue **Todos os
+  mapas** para trabalho em 3D (relevo, brilho, sombra…). A busca entende português
+  ("madeira", "mármore", "couro"…). Clique na imagem para ver a textura no site.
 - **Achar a fonte:** escolha, arraste ou cole (Ctrl+V) um print, marque uma linha do texto,
   digite o que está escrito e o app compara com as fontes do PC e as 300 mais usadas do Google
   Fonts (baixadas só da primeira vez, ~25 MB). Mostra as 12 mais parecidas, com prévia e botão

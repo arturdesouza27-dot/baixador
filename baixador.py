@@ -1687,6 +1687,36 @@ class Api:
         except Exception as e:  # noqa: BLE001
             return {"erro": str(e)[:150]}
 
+    def design_texturas(self, site, busca="", categoria="", pagina=1, ordem="pop"):
+        import design
+        try:
+            return design.texturas(site, busca, categoria, int(pagina or 1), ordem)
+        except design.ErroDesign as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui carregar as texturas: {str(e)[:150]}"}
+
+    def design_baixar_textura(self, site, ident, nome="", resolucao="4K", tudo=False):
+        """Baixa para Downloads/Texturas/<nome> (resolução). Avisa o andamento pelo evento "textura"."""
+        import design
+        nome_p = re.sub(r'[<>:"/\\|?*]', "_", nome or ident).strip(". ") or ident
+        pasta = os.path.join(design.pasta_downloads(), "Texturas", f"{nome_p} ({resolucao})")
+        feito = [0, 0.0]
+
+        def prog(n):
+            feito[0] += n
+            if time.time() - feito[1] > 0.4:
+                feito[1] = time.time()
+                self._emitir("textura", id=ident, mb=round(feito[0] / 1048576, 1))
+        try:
+            arqs = design.baixar_textura(site, ident, resolucao, pasta, bool(tudo), prog)
+            return {"ok": True, "pasta": pasta, "arquivos": arqs, "n": len(arqs),
+                    "mb": round(feito[0] / 1048576, 1)}
+        except design.ErroDesign as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui baixar: {str(e)[:150]}"}
+
     def design_escolher_imagem(self):
         import webview
         dlg = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG
