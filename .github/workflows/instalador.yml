@@ -120,3 +120,4 @@ jobs:
           tag_name: v0.${{ github.run_number }}
           name: Baixador 0.${{ github.run_number }} (beta)
           files: saida/Instalar Baixador.exe
+          body_path: NOVIDADES.md

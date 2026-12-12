@@ -1552,9 +1552,14 @@ class Api:
         exe = next((x for x in dados.get("assets") or [] if (x.get("name") or "").lower().endswith(".exe")), None)
         self._atualizacao = {"nova": nova, "url": exe and exe.get("browser_download_url"),
                              "tamanho": exe and exe.get("size"), "digest": (exe or {}).get("digest") or ""}
+        notas = []                     # novidades da versão (lista "- ..." do NOVIDADES.md publicado junto)
+        for linha in (dados.get("body") or "").splitlines():
+            linha = linha.strip()
+            if re.match(r"[-*•]\s+\S", linha):
+                notas.append(re.sub(r"\*\*|__|`", "", linha[1:].strip())[:160])
         return {**base, "nova": nova, "tem": bool(exe) and nova > atual > 0,
                 "tamanho": (exe or {}).get("size") or 0, "data": (dados.get("published_at") or "")[:10],
-                "pagina": dados.get("html_url") or ""}
+                "pagina": dados.get("html_url") or "", "notas": notas[:5]}
 
     def atualizacao_instalar(self):
         """Baixa o instalador novo, confere, roda em modo silencioso e fecha o app (ele abre de novo sozinho)."""

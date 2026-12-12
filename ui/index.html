@@ -667,6 +667,64 @@
                                 white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sub-item[role="tab"] { padding: .32rem .55rem; }
   .sub-item[aria-selected="true"] { color: var(--texto); font-weight: 600; background: var(--fundo2); box-shadow: inset 0 0 0 1px var(--linha2); }
+
+  /* ================================================ tela de atualização (tela cheia) */
+  dialog.tela-atu { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+                    background: #0b0b0c; color: #f2f2f2; overflow: hidden; }
+  dialog.tela-atu::backdrop { background: #000; }
+  #atuFundo { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .atu-x { position: absolute; top: 1rem; right: 1.2rem; z-index: 3; width: 2.4rem; height: 2.4rem; border-radius: 50%;
+           background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: #ddd; font-size: 1.4rem; line-height: 1; cursor: pointer; }
+  .atu-x:hover { background: rgba(255,255,255,.14); color: #fff; }
+  .atu-grade { position: relative; z-index: 2; height: 100%; display: grid; align-items: center;
+               grid-template-columns: minmax(12rem, 1fr) minmax(20rem, 30rem) minmax(22rem, 1.25fr); gap: 3.5rem; padding: 0 5vw; }
+  .atu-marca { display: flex; flex-direction: column; align-items: center; gap: 1.1rem; }
+  .atu-logo { width: 9.5rem; height: 9.5rem; border-radius: 2.4rem; display: grid; place-items: center; color: #0b0b0c;
+              background: linear-gradient(145deg, #ffffff, #cfcfcf); box-shadow: 0 0 80px rgba(255,255,255,.22), 0 0 0 10px rgba(255,255,255,.04);
+              animation: atuPulso 3.2s ease-in-out infinite; }
+  .atu-logo svg { width: 5.2rem; height: 5.2rem; }
+  .atu-nome { font-size: 2.1rem; font-weight: 600; font-style: italic; letter-spacing: -.01em; }
+  @keyframes atuPulso { 50% { box-shadow: 0 0 120px rgba(255,255,255,.32), 0 0 0 14px rgba(255,255,255,.05); } }
+  .atu-cartao { display: flex; gap: 1.2rem; padding: 1.4rem; border-radius: 14px; min-height: 15rem;
+                background: linear-gradient(135deg, rgba(20,22,24,.92), rgba(10,30,32,.88) 60%, rgba(6,8,10,.95));
+                border: 1px solid rgba(255,255,255,.14); box-shadow: 0 30px 80px rgba(0,0,0,.55); }
+  .atu-icone { flex: none; width: 9rem; border-radius: 10px; background: rgba(255,255,255,.05); display: grid; place-items: center; color: #e8e8e8; }
+  .atu-icone svg { width: 3.2rem; height: 3.2rem; }
+  .atu-icone .girando { animation: atuGira 1s linear infinite; }
+  @keyframes atuGira { to { transform: rotate(360deg); } }
+  .atu-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: .6rem; }
+  .atu-fase { font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; color: #9aa; }
+  #atuTexto { margin: 0; font-size: 1.08rem; line-height: 1.45; color: #fff; }
+  .atu-dica { margin: 0; font-size: .86rem; color: #9a9a9a; font-style: italic; }
+  .tela-atu .barra { background: rgba(255,255,255,.12); height: 6px; border-radius: 99px; overflow: hidden; }
+  .tela-atu .barra > div { background: #fff; border-radius: 99px; }
+  .atu-lado { max-width: 30rem; }
+  .atu-tag { display: inline-block; padding: .45rem .9rem; font-size: .9rem; font-weight: 600; border-left: 3px solid #fff;
+             background: rgba(255,255,255,.08); margin-bottom: 1.2rem; }
+  .atu-lado h2 { font-size: clamp(2rem, 3.4vw, 3rem); line-height: 1.05; margin: 0 0 .7rem; font-weight: 700; letter-spacing: -.02em; color: #fff; }
+  .atu-lado h2 span { color: #8d8d8d; font-weight: 500; }
+  .atu-sub { color: #b8b8b8; font-size: 1.08rem; margin: 0; }
+  .atu-lado hr { border: 0; border-top: 1px solid rgba(255,255,255,.12); margin: 1.4rem 0; }
+  .atu-lista { list-style: none; padding: 0; margin: 0 0 1.7rem; display: flex; flex-direction: column; gap: .75rem; }
+  .atu-lista li { display: flex; gap: .75rem; align-items: flex-start; color: #e6e6e6; line-height: 1.4; }
+  .atu-lista li::before { content: ""; flex: none; width: 1.05rem; height: 1.05rem; margin-top: .15rem;
+    background: no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5 6.5 12 13 4.5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+  .atu-botao { width: 100%; font: inherit; font-size: 1.05rem; font-weight: 700; padding: .95rem 1rem; border-radius: 6px; border: 0;
+               background: #f2f2f2; color: #0b0b0c; cursor: pointer; transition: transform .1s, background .2s; }
+  .atu-botao:hover:not(:disabled) { background: #fff; transform: translateY(-1px); }
+  .atu-botao:disabled { background: #7a7a7a; color: #1b1b1b; cursor: default; }
+  .atu-links { display: flex; gap: 1.4rem; margin-top: 1rem; }
+  .atu-link { background: none; border: 0; padding: 0; font: inherit; font-size: .92rem; color: #9a9a9a; cursor: pointer; }
+  .atu-link:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+  @media (max-width: 1150px) {
+    .atu-grade { grid-template-columns: minmax(18rem, 26rem) minmax(20rem, 1fr); gap: 2.5rem; }
+    .atu-marca { display: none; }
+  }
+  @media (max-width: 760px) {
+    .atu-grade { grid-template-columns: 1fr; align-content: center; gap: 1.6rem; overflow-y: auto; padding: 4rem 1.4rem 2rem; }
+    .atu-cartao { min-height: 0; } .atu-icone { width: 5rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { .atu-logo, .atu-icone .girando { animation: none; } }
 </style>
 </head>
 <body>
@@ -1608,19 +1666,36 @@
 </dialog>
 
 <!-- Botão direito -->
-<dialog id="dlgAtualizar" aria-labelledby="dtT">
-  <form method="dialog" class="dlg-corpo">
-    <h2 id="dtT">Atualizar o Baixador</h2>
-    <p id="atuTexto">Procurando a versão mais nova…</p>
-    <div class="barra" id="atuBarra" hidden role="progressbar" aria-label="Progresso da atualização" aria-valuemin="0" aria-valuemax="100"><div></div></div>
-    <p class="dica" id="atuDica">Seus arquivos, histórico e configurações continuam do jeito que estão.</p>
-    <div class="dlg-botoes">
-      <button type="button" class="btn" id="atuPagina" hidden>Ver o que mudou</button>
-      <button type="button" class="btn" id="atuProcurar">Procurar de novo</button>
-      <button type="button" class="btn-principal" id="atuInstalar" hidden>Atualizar agora</button>
-      <button class="btn" id="atuFechar">Fechar</button>
+<dialog id="dlgAtualizar" class="tela-atu" aria-labelledby="atuTitulo">
+  <canvas id="atuFundo" aria-hidden="true"></canvas>
+  <button type="button" class="atu-x" id="atuFechar" aria-label="Fechar" title="Fechar (Esc)">×</button>
+  <div class="atu-grade">
+    <div class="atu-marca" aria-hidden="true">
+      <div class="atu-logo"><svg viewBox="0 0 64 64"><path d="M32 12v28m0 0-11-11m11 11 11-11M16 50h32" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="atu-nome">Baixador</div>
     </div>
-  </form>
+    <div class="atu-cartao" aria-live="polite">
+      <div class="atu-icone" id="atuIcone"></div>
+      <div class="atu-info">
+        <div class="atu-fase" id="atuFase">Atualização</div>
+        <p id="atuTexto">Procurando a versão mais nova…</p>
+        <div class="barra" id="atuBarra" hidden role="progressbar" aria-label="Progresso da atualização" aria-valuemin="0" aria-valuemax="100"><div></div></div>
+        <p class="atu-dica" id="atuDica">Seus arquivos, histórico e configurações continuam do jeito que estão.</p>
+      </div>
+    </div>
+    <div class="atu-lado">
+      <div class="atu-tag" id="atuTag">Procurando</div>
+      <h2 id="atuTitulo">Procurando a <span>versão mais nova</span></h2>
+      <p class="atu-sub" id="atuSub">Só um instante.</p>
+      <hr>
+      <ul class="atu-lista" id="atuLista"></ul>
+      <button type="button" class="atu-botao" id="atuInstalar">Atualizar agora</button>
+      <div class="atu-links">
+        <button type="button" class="atu-link" id="atuPagina" hidden>Ver o que mudou</button>
+        <button type="button" class="atu-link" id="atuProcurar">Procurar de novo</button>
+      </div>
+    </div>
+  </div>
 </dialog>
 
 <dialog id="dlgMenu" aria-labelledby="dmT">
@@ -3538,35 +3613,121 @@ function atuMostrar(info) {
   b.classList.toggle("nova", !!(info && info.tem));
   $("#btnConfig").classList.toggle("nova", !!(info && info.tem));
 }
+const ICONE_ATU = {
+  procurando: '<svg class="girando" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  nova: '<svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  ok: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m8 12.5 2.8 2.8L16.5 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  erro: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5v5.5m0 3.2v.1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
+};
+const NOTAS_PADRAO = ["Seus arquivos, histórico e configurações continuam do jeito que estão",
+                      "O Baixador fecha, instala e abre de novo sozinho",
+                      "Baixado direto da página oficial e conferido antes de instalar"];
+/* Monta a tela: fase = procurando | nova | baixando | instalando | ok | erro | dev */
+function atuTela(fase, o = {}) {
+  atu.fase = fase;
+  const r = atu.info || {}, nova = r.nova ? `0.${r.nova}` : "", atual = r.atual ? `0.${r.atual}` : "";
+  const T = {
+    procurando: ["Procurando", `Procurando a <span>versão mais nova</span>`, "Só um instante.", "procurando"],
+    nova: ["Versão nova", `Baixador ${nova} <span>chegou</span>`, `Você está na ${atual}.${r.tamanho ? " Download de " + tamanho(r.tamanho) + "." : ""}`, "nova"],
+    baixando: ["Baixando", `Baixador ${nova} <span>chegou</span>`, "Baixando a versão nova. Pode fechar esta tela e continuar usando o app.", "procurando"],
+    instalando: ["Abrindo o instalador", `Baixador ${nova} <span>chegou</span>`, "Download concluído. Abrindo o instalador.", "procurando"],
+    ok: ["Tudo certo", `Você está na <span>versão mais nova</span>`, `Baixador ${atual} beta.`, "ok"],
+    erro: ["Não deu agora", `Não consegui <span>procurar</span>`, o.texto || "Tente de novo em instantes.", "erro"],
+    dev: ["Versão de teste", `Baixador ${nova} <span>disponível</span>`, "Esta cópia foi aberta pelo TESTAR.bat ou montada pelo GERAR_EXE.bat: baixe o instalador na página.", "nova"],
+  }[fase];
+  $("#atuTag").textContent = T[0]; $("#atuTitulo").innerHTML = T[1]; $("#atuSub").textContent = T[2];
+  $("#atuIcone").innerHTML = ICONE_ATU[T[3]];
+  $("#atuFase").textContent = { procurando: "Procurando", nova: "Pronta para instalar", baixando: "Baixando", instalando: "Instalando",
+                                ok: "Atualizado", erro: "Sem resposta", dev: "Versão de teste" }[fase];
+  const notas = (fase === "nova" || fase === "baixando" || fase === "instalando" || fase === "dev") && (r.notas || []).length ? r.notas : NOTAS_PADRAO;
+  $("#atuLista").innerHTML = fase === "procurando" || fase === "erro" ? "" : notas.map(n => `<li>${esc(n)}</li>`).join("");
+  $("#atuLista").previousElementSibling.hidden = !$("#atuLista").innerHTML;
+  const b = $("#atuInstalar");
+  b.disabled = fase === "procurando" || fase === "baixando" || fase === "instalando";
+  b.textContent = { procurando: "Procurando…", nova: r.windows ? "Atualizar agora" : "Abrir a página da versão", baixando: o.botao || "Baixando…",
+                    instalando: "Abrindo o instalador…", ok: "Fechar", erro: "Tentar de novo", dev: "Abrir a página da versão" }[fase];
+  $("#atuPagina").hidden = !r.pagina || fase === "procurando";
+  $("#atuProcurar").hidden = fase === "baixando" || fase === "instalando" || fase === "erro";
+  $("#atuFechar").hidden = fase === "instalando";
+  $("#atuBarra").hidden = !(fase === "baixando" || fase === "instalando");
+  if (o.texto != null) $("#atuTexto").textContent = o.texto;
+}
 async function atuProcurar(silencioso) {
-  if (!silencioso) { $("#atuTexto").textContent = "Procurando a versão mais nova…"; $("#atuInstalar").hidden = $("#atuPagina").hidden = true; }
+  if (!silencioso) { atuTela("procurando", { texto: "Procurando a versão mais nova…" }); }
   const r = await api().atualizacao_verificar();
   atuMostrar(r);
   if (silencioso) return;
-  $("#atuPagina").hidden = !r.pagina;
-  if (r.erro) { $("#atuTexto").textContent = r.erro; return; }
-  if (r.dev) $("#atuTexto").textContent = `Esta cópia do Baixador não tem número de versão (foi aberta pelo TESTAR.bat ou montada pelo GERAR_EXE.bat). A versão mais nova é a 0.${r.nova}: baixe o instalador em “Ver o que mudou”.`;
-  else if (r.tem) {
-    $("#atuTexto").textContent = `Tem versão nova: 0.${r.nova} (você está na 0.${r.atual}). ${r.tamanho ? "Download de " + tamanho(r.tamanho) + "." : ""} O Baixador fecha, instala e abre de novo sozinho.`;
-    $("#atuInstalar").hidden = !r.windows;
-  } else $("#atuTexto").textContent = `Você já está na versão mais nova (0.${r.atual} beta).`;
+  if (r.erro) atuTela("erro", { texto: r.erro });
+  else if (r.dev) atuTela("dev", { texto: `A versão mais nova é a 0.${r.nova}.` });
+  else if (r.tem) atuTela("nova", { texto: r.windows ? "Clique em “Atualizar agora”: o Baixador fecha, instala e abre de novo sozinho." : "A atualização automática só funciona no Windows." });
+  else atuTela("ok", { texto: `Nada para baixar. Quando sair versão nova, aparece uma bolinha vermelha em “Atualizar”.` });
 }
-$("#btnAtualizar").onclick = () => { if (!atu.ocupado) atuProcurar(false); $("#dlgAtualizar").showModal(); };
+function atuAbrir() {
+  const d = $("#dlgAtualizar");
+  if (!d.open) d.showModal();
+  atuFundo(true);
+}
+$("#btnAtualizar").onclick = () => { if (!atu.ocupado) atuProcurar(false); atuAbrir(); };
 $("#atuProcurar").onclick = () => { if (!atu.ocupado) atuProcurar(false); };
 $("#atuPagina").onclick = () => atu.info && atu.info.pagina && api().abrir_link(atu.info.pagina);
+$("#atuFechar").onclick = () => $("#dlgAtualizar").close();
+$("#dlgAtualizar").addEventListener("cancel", e => { if (atu.fase === "instalando") e.preventDefault(); });
+$("#dlgAtualizar").addEventListener("close", () => atuFundo(false));
 $("#atuInstalar").onclick = async () => {
+  const f = atu.fase;
+  if (f === "ok") { $("#dlgAtualizar").close(); return; }
+  if (f === "erro") { atuProcurar(false); return; }
+  if (f === "dev" || (f === "nova" && !(atu.info || {}).windows)) { atu.info && atu.info.pagina && api().abrir_link(atu.info.pagina); return; }
+  if (f !== "nova") return;
   const r = await api().atualizacao_instalar();
   if (r.erro) { $("#atuTexto").textContent = r.erro; return; }
-  atu.ocupado = true; $("#atuInstalar").hidden = true; $("#atuProcurar").disabled = true; $("#atuBarra").hidden = false;
-  $("#atuTexto").textContent = "Começando o download…";
+  atu.ocupado = true;
+  barra($("#atuBarra"), null);
+  atuTela("baixando", { texto: "Começando o download…" });
 };
 function atuEvento(e) {
-  $("#atuTexto").textContent = e.texto;
-  const barra = $("#atuBarra > div");
-  if (e.fase === "baixando" && e.pct != null) barra.style.width = e.pct + "%";
-  if (e.fase === "instalando") barra.style.width = "100%";
-  if (e.fase === "erro") { atu.ocupado = false; $("#atuProcurar").disabled = false; $("#atuInstalar").hidden = false; $("#atuBarra").hidden = true; }
-  if (!$("#dlgAtualizar").open) $("#dlgAtualizar").showModal();
+  if (!$("#dlgAtualizar").open && e.fase !== "baixando") atuAbrir();   // baixando: se a pessoa fechou, deixa fechado
+  if (e.fase === "baixando") {
+    if (atu.fase !== "baixando") atuTela("baixando");
+    barra($("#atuBarra"), e.pct == null ? null : e.pct);
+    $("#atuInstalar").textContent = e.pct == null ? "Baixando…" : `Baixando… ${Math.round(e.pct)}%`;
+    $("#atuTexto").textContent = e.texto;
+  } else if (e.fase === "instalando") { atuTela("instalando", { texto: e.texto }); barra($("#atuBarra"), 100); }
+  else if (e.fase === "erro") { atu.ocupado = false; atuTela("nova", { texto: e.texto }); }
+}
+/* fundo: linhas de luz girando devagar em volta da marca */
+const atuAnim = { raf: 0, t: 0 };
+function atuFundo(ligar) {
+  cancelAnimationFrame(atuAnim.raf);
+  if (!ligar) return;
+  const c = $("#atuFundo"), g = c.getContext("2d"), parado = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const N = 46, linhas = Array.from({ length: N }, (_, i) => ({ a: i / N * Math.PI * 2 + Math.random() * .2, v: .6 + Math.random() * .8,
+                                                                  w: .4 + Math.random() * 1.6, l: .35 + Math.random() * .5, k: .9 + Math.random() * .7 }));
+  function quadro() {
+    const dpr = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+    if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = "#0b0b0c"; g.fillRect(0, 0, W, H);
+    const cx = W > 1150 ? W * .2 : W * .5, cy = H * .48, R = Math.hypot(W, H);
+    atuAnim.t += parado ? 0 : .0016;
+    for (const L of linhas) {
+      const giro = atuAnim.t * L.v;
+      g.beginPath();
+      for (let s = 0; s <= 1.0001; s += .012) {
+        const r = 60 + s * R * L.l * 1.6, th = L.a + giro + s * 2.4 * L.k;
+        const x = cx + Math.cos(th) * r, y = cy + Math.sin(th) * r * .82;
+        s === 0 ? g.moveTo(x, y) : g.lineTo(x, y);
+      }
+      const gr = g.createRadialGradient(cx, cy, 40, cx, cy, R * .7);
+      gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(.25, `rgba(255,255,255,${.10 + L.w * .05})`); gr.addColorStop(1, "rgba(255,255,255,0)");
+      g.strokeStyle = gr; g.lineWidth = L.w; g.stroke();
+    }
+    const v = g.createRadialGradient(cx, cy, 0, cx, cy, 260);
+    v.addColorStop(0, "rgba(11,11,12,.85)"); v.addColorStop(1, "rgba(11,11,12,0)");
+    g.fillStyle = v; g.fillRect(0, 0, W, H);
+    if (!parado) atuAnim.raf = requestAnimationFrame(quadro);
+  }
+  quadro();
 }
 
 /* =================================================================== link direto no "Formato do vídeo" */
