@@ -87,13 +87,13 @@ def _apagar(c):
         pass
 
 
-def _rodar_ffmpeg(args, duracao, progresso, cancelado, rotulo, quadros=None):
+def _rodar_ffmpeg(args, duracao, progresso, cancelado, rotulo, quadros=None, cwd=None):
     """quadros: total de quadros esperado; usado quando o ffmpeg não informa o tempo (ex.: WebP animado)."""
     ffmpeg = _bin("ffmpeg")
     if not ffmpeg:
         raise ErroConversao("ffmpeg não encontrado.")
     cmd = [ffmpeg, "-hide_banner", "-nostdin", "-y", "-progress", "pipe:1", "-nostats", "-loglevel", "error"] + args
-    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=SEM_JANELA)
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=SEM_JANELA, cwd=cwd)
     import threading
     erros = []
     threading.Thread(target=lambda: erros.append(p.stderr.read().decode("utf-8", "replace")), daemon=True).start()

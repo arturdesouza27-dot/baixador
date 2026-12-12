@@ -892,8 +892,24 @@ def copiar_arquivo_e_abrir_whatsapp(caminho):
 FERRAMENTAS = {
     "f_comprimir": comprimir, "f_cortar": cortar, "f_imagens_menores": imagens_menores,
     "f_aumentar": aumentar, "f_formato_video": reenquadrar, "f_qrcode": qrcode,
-    "f_gif": gif, "f_figurinha": figurinha,
+    "f_gif": gif, "f_figurinha": figurinha, "f_legendar": lambda *a: _legendar(*a), "f_fundo": lambda *a: _fundo(*a),
 }
+
+
+def _legendar(arquivos, op, destino, progresso, cancelado):
+    import legendas
+    try:
+        return legendas.legendar(arquivos, op, destino, progresso, cancelado)
+    except legendas.ErroLegenda as e:
+        raise ErroFerramenta(str(e)) from e
+
+
+def _fundo(arquivos, op, destino, progresso, cancelado):
+    import fundo
+    try:
+        return fundo.tirar_fundo(arquivos, op, destino, progresso, cancelado)
+    except fundo.ErroFundo as e:
+        raise ErroFerramenta(str(e)) from e
 
 
 def executar(ferramenta, arquivos, opcoes, destino="", progresso=None, cancelado=None):
@@ -963,6 +979,8 @@ def previa(ferramenta, caminho, op, fx=0.5, fy=0.5, pasta="", cancelado=_nada):
     tipo = tipo_de(caminho)
     if ferramenta == "f_comprimir" and tipo == "video":
         return _previa_video_comp(caminho, op, pasta, cancelado)
+    if ferramenta == "f_fundo" and tipo == "imagem":
+        return _previa_fundo(caminho, op, cancelado)
     if tipo != "imagem" or ferramenta not in ("f_comprimir", "f_imagens_menores", "f_aumentar"):
         return {"tipo": "nenhuma"}
     tam_orig = os.path.getsize(caminho)
@@ -1035,6 +1053,44 @@ def previa(ferramenta, caminho, op, fx=0.5, fy=0.5, pasta="", cancelado=_nada):
     r.update(mini=_url_imagem(mini, "JPEG"),
              caixa=[cx[0] / w, cx[1] / h, cx[2] / w, cx[3] / h])
     return r
+
+
+_mascaras = {}
+
+
+def _previa_fundo(caminho, op, cancelado):
+    """Tirar o fundo: a imagem inteira (reduzida), antes e depois; a máscara fica guardada para mudar as opções na hora."""
+    from PIL import Image, ImageOps
+
+    import fundo
+    with Image.open(caminho) as im:
+        im = ImageOps.exif_transpose(im)
+        im.load()
+    w, h = im.size
+    peq = im.copy()
+    peq.thumbnail((1000, 1000), Image.LANCZOS)
+    chave = (caminho, os.path.getmtime(caminho))
+    if chave not in _mascaras:
+        _mascaras.clear()
+        _mascaras[chave] = fundo.mascara(peq, None, cancelado)
+    res = fundo.aplicar(peq, _mascaras[chave], op.get("fundo") or "transparente", op.get("cor") or "#ffffff",
+                        bool(op.get("recortar")))
+    if res.mode == "RGBA":
+        x = fundo.xadrez(res.size, 12)
+        x.paste(res, (0, 0), res)
+        res = x
+    antes = peq.convert("RGB")
+    if res.size != antes.size:                    # recortado: mostra o recorte em cima do quadriculado do mesmo tamanho
+        caixa = fundo.xadrez(antes.size, 12) if (op.get("fundo") or "transparente") == "transparente" else Image.new("RGB", antes.size, "#222")
+        res.thumbnail(antes.size)
+        caixa.paste(res, ((antes.width - res.width) // 2, (antes.height - res.height) // 2))
+        res = caixa
+    mini = peq.copy()
+    mini.thumbnail((360, 360))
+    return {"tipo": "imagem", "aviso": "Arraste a linha branca para comparar.", "antes": _url_imagem(antes, "JPEG"),
+            "depois": _url_imagem(res, "JPEG"), "rot_antes": "Antes", "rot_depois": "Sem fundo",
+            "info_antes": f"{w} × {h}", "info_depois": "PNG transparente" if (op.get("fundo") or "transparente") == "transparente" else "com fundo novo",
+            "mini": _url_imagem(mini, "JPEG"), "caixa": [0, 0, 1, 1]}
 
 
 def _previa_video_comp(a, op, pasta, cancelado):

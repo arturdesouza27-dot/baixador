@@ -1,8 +1,9 @@
 ## Novidades
 
-- Tela de atualização nova, em tela cheia, mostrando o que mudou em cada versão
-- Vídeos e músicas com setinha: Cortar um trecho e Vídeo para redes ficam dentro dela
-- Engrenagem de Configurações no canto de cima: Salvar em, Histórico, tema e mais
-- PDF, Mais ferramentas e Design com setinha para ir direto na ferramenta
+- Legendar vídeo com IA: estilo Reels (palavra em destaque) ou clássico, vídeo legendado e .srt
+- Tirar o fundo de fotos com IA: transparente, de uma cor ou desfocado
+- Assinar PDF: desenhe ou use uma foto da assinatura e arraste até o lugar certo
+- Mandar para o celular pelo Wi-Fi: leia o QR uma vez e os arquivos chegam sozinhos
+- Design: ícones e fotos grátis, blocos de CAD grátis e Imagem → DXF
 
-Seus arquivos, histórico e configurações continuam do jeito que estão.
+As IAs de legenda e de fundo baixam o modelo só no primeiro uso. Seus arquivos, histórico e configurações continuam do jeito que estão.

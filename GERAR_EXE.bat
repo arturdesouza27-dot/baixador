@@ -35,7 +35,7 @@ echo [1/5] Python encontrado: %PY%
 REM ---- 2. Dependencias -------------------------------------------------
 echo [2/5] Instalando yt-dlp, pywebview, PyMuPDF, python-docx, Pillow, OpenCV e PyInstaller...
 %PY% -m pip install --upgrade pip >nul
-%PY% -m pip install --upgrade "yt-dlp[default]" pywebview pymupdf python-docx pillow pillow-heif segno opencv-python-headless numpy pyinstaller
+%PY% -m pip install --upgrade "yt-dlp[default]" pywebview pymupdf python-docx pillow pillow-heif segno opencv-python-headless numpy faster-whisper onnxruntime ezdxf pyinstaller
 if errorlevel 1 (
     echo [ERRO] Falha ao instalar as dependencias.
     pause
@@ -144,11 +144,22 @@ taskkill /im Baixador.exe /f >nul 2>nul
   --hidden-import tkinter ^
   --hidden-import tkinter.ttk ^
   --hidden-import pillow_heif ^
+  --hidden-import legendas ^
+  --hidden-import fundo ^
+  --hidden-import celular ^
+  --hidden-import recursos ^
+  --hidden-import cad ^
+  --collect-all faster_whisper ^
+  --collect-all ctranslate2 ^
+  --collect-all onnxruntime ^
+  --hidden-import tokenizers ^
+  --collect-data ezdxf ^
+  --hidden-import ezdxf ^
+  --hidden-import ezdxf.addons.odafc ^
   --collect-data docx ^
   --exclude-module pdf2docx ^
   --exclude-module pymupdf.layout ^
   --exclude-module matplotlib ^
-  --exclude-module onnxruntime ^
   --hidden-import clr ^
   --collect-all pythonnet ^
   --collect-all clr_loader ^

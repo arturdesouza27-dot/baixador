@@ -1,0 +1,433 @@
+"""Mandar arquivos para o celular pela rede Wi-Fi de casa.
+
+O PC abre um pequeno servidor na rede local. O celular lê o QR Code uma vez e deixa a página
+aberta: tudo o que o PC mandar aparece lá e é baixado sozinho. A página também envia
+arquivos do celular para o PC. O endereço tem um código secreto, então só quem leu o QR
+consegue entrar. Nada passa pela internet.
+"""
+import json
+import mimetypes
+import os
+import re
+import secrets
+import socket
+import threading
+import time
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+PORTA_PADRAO = 48650
+_MAX_LISTA = 60
+
+
+def ip_local():
+    """O endereço deste PC na rede de casa (não envia nada pela internet)."""
+    candidatos = []
+    for alvo in ("10.255.255.255", "192.168.255.255", "8.8.8.8"):
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.connect((alvo, 1))
+            candidatos.append(s.getsockname()[0])
+            s.close()
+        except OSError:
+            pass
+    try:
+        candidatos += [i[4][0] for i in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)]
+    except OSError:
+        pass
+
+    def nota(ip):
+        if ip.startswith("192.168."):
+            return 0
+        if ip.startswith("10."):
+            return 1
+        if re.match(r"172\.(1[6-9]|2\d|3[01])\.", ip):
+            return 2
+        return 9 if ip.startswith("127.") else 5
+    candidatos = sorted(set(candidatos), key=nota)
+    return candidatos[0] if candidatos else "127.0.0.1"
+
+
+def _nome_seguro(nome):
+    nome = os.path.basename(str(nome or "").replace("\\", "/")).strip()
+    nome = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", nome).strip(". ")
+    return nome[:150] or "arquivo"
+
+
+def _livre(caminho):
+    if not os.path.exists(caminho):
+        return caminho
+    base, ext = os.path.splitext(caminho)
+    n = 2
+    while os.path.exists(f"{base} ({n}){ext}"):
+        n += 1
+    return f"{base} ({n}){ext}"
+
+
+class Ponte:
+    """O servidor. `aviso(tipo, **dados)` é chamado quando algo muda (para a tela do PC)."""
+
+    def __init__(self, pasta_recebidos, aviso=None, porta=None, token=None):
+        self.pasta_recebidos = pasta_recebidos
+        self.aviso = aviso or (lambda *a, **k: None)
+        self.token = token or secrets.token_urlsafe(9)
+        self.porta_pedida = porta or PORTA_PADRAO
+        self.porta = None
+        self.ip = None
+        self._srv = None
+        self._lista = []          # [{id, caminho, nome, tamanho, quando}]
+        self._prox = 1
+        self._visto = 0.0         # última vez que o celular apareceu
+        self._aparelho = ""
+        self._lock = threading.Lock()
+        self.recebidos = []
+
+    # ------------------------------------------------------------------ ligar/desligar
+    def ligar(self):
+        if self._srv:
+            return self.info()
+        ultimo = None
+        for porta in (self.porta_pedida, 0):
+            try:
+                self._srv = ThreadingHTTPServer(("0.0.0.0", porta), self._tratador())
+                break
+            except OSError as e:
+                ultimo = e
+        if not self._srv:
+            raise RuntimeError(f"Não consegui abrir a conexão: {ultimo}")
+        self._srv.daemon_threads = True
+        self.porta = self._srv.server_address[1]
+        self.ip = ip_local()
+        threading.Thread(target=self._srv.serve_forever, daemon=True).start()
+        return self.info()
+
+    def desligar(self):
+        if self._srv:
+            try:
+                self._srv.shutdown()
+                self._srv.server_close()
+            except Exception:  # noqa: BLE001
+                pass
+        self._srv = None
+
+    @property
+    def ligado(self):
+        return self._srv is not None
+
+    def endereco(self):
+        return f"http://{self.ip}:{self.porta}/c/{self.token}/"
+
+    def conectado(self):
+        return time.monotonic() - self._visto < 9
+
+    def info(self):
+        return {"ligado": self.ligado, "url": self.endereco() if self.ligado else "",
+                "conectado": self.conectado(), "aparelho": self._aparelho,
+                "enviados": [self._publico(x) for x in self._lista][-20:][::-1],
+                "recebidos": self.recebidos[-20:][::-1]}
+
+    @staticmethod
+    def _publico(x):
+        return {k: x[k] for k in ("id", "nome", "tamanho", "quando", "caminho")} | {"baixado": x.get("baixado", False)}
+
+    # ------------------------------------------------------------------ mandar
+    def mandar(self, caminhos):
+        novos = []
+        with self._lock:
+            for c in caminhos or []:
+                if not c or not os.path.isfile(c):
+                    continue
+                if any(x["caminho"] == c and time.time() - x["quando"] < 5 for x in self._lista):
+                    continue      # o mesmo arquivo duas vezes seguidas
+                x = {"id": self._prox, "caminho": c, "nome": os.path.basename(c),
+                     "tamanho": os.path.getsize(c), "quando": time.time()}
+                self._prox += 1
+                self._lista.append(x)
+                novos.append(x)
+            del self._lista[:-_MAX_LISTA]
+        return [self._publico(x) for x in novos]
+
+    def tirar(self, ident):
+        with self._lock:
+            self._lista = [x for x in self._lista if x["id"] != int(ident)]
+
+    # ------------------------------------------------------------------ HTTP
+    def _tratador(self):
+        ponte = self
+
+        class T(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+            server_version = "Baixador"
+
+            def log_message(self, *a):
+                pass
+
+            def _rota(self):
+                partes = urllib.parse.urlsplit(self.path)
+                pedacos = [p for p in partes.path.split("/") if p]
+                if len(pedacos) < 2 or pedacos[0] != "c" or not secrets.compare_digest(pedacos[1], ponte.token):
+                    return None, {}
+                return "/".join(pedacos[2:]), urllib.parse.parse_qs(partes.query)
+
+            def _resp(self, codigo, corpo=b"", tipo="text/plain; charset=utf-8", extra=None):
+                if isinstance(corpo, str):
+                    corpo = corpo.encode("utf-8")
+                self.send_response(codigo)
+                self.send_header("Content-Type", tipo)
+                self.send_header("Content-Length", str(len(corpo)))
+                self.send_header("Cache-Control", "no-store")
+                for k, v in (extra or {}).items():
+                    self.send_header(k, v)
+                self.end_headers()
+                if self.command != "HEAD":
+                    self.wfile.write(corpo)
+
+            def _viu(self):
+                antes = ponte.conectado()
+                ponte._visto = time.monotonic()
+                ua = self.headers.get("User-Agent", "")
+                ponte._aparelho = ("iPhone" if "iPhone" in ua else "iPad" if "iPad" in ua
+                                   else "Android" if "Android" in ua else "celular")
+                if not antes:
+                    ponte.aviso("celular", fase="conectou", aparelho=ponte._aparelho)
+
+            def do_HEAD(self):
+                self.do_GET()
+
+            def do_GET(self):
+                rota, q = self._rota()
+                if rota is None:
+                    return self._resp(404, "Endereço não encontrado. Leia o QR Code de novo no Baixador.")
+                if rota == "":
+                    return self._resp(200, PAGINA, "text/html; charset=utf-8")
+                if rota == "lista":
+                    self._viu()
+                    with ponte._lock:
+                        lista = [{"id": x["id"], "nome": x["nome"], "tamanho": x["tamanho"], "quando": x["quando"],
+                                  "tipo": mimetypes.guess_type(x["nome"])[0] or ""} for x in ponte._lista]
+                    return self._resp(200, json.dumps({"arquivos": lista}), "application/json")
+                m = re.fullmatch(r"arq/(\d+)(?:/.*)?", rota)
+                if m:
+                    with ponte._lock:
+                        x = next((x for x in ponte._lista if x["id"] == int(m.group(1))), None)
+                    if not x or not os.path.isfile(x["caminho"]):
+                        return self._resp(404, "Esse arquivo não está mais disponível.")
+                    return self._arquivo(x, baixar="ver" not in q)
+                return self._resp(404, "Não encontrado.")
+
+            def _arquivo(self, x, baixar):
+                tam = os.path.getsize(x["caminho"])
+                ini, fim, cod = 0, tam - 1, 200
+                faixa = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range", "").strip())
+                if faixa and tam:
+                    a, b = faixa.groups()
+                    if a:
+                        ini, fim = int(a), min(int(b), tam - 1) if b else tam - 1
+                    elif b:
+                        ini = max(0, tam - int(b))
+                    if ini > fim:
+                        self.send_response(416)
+                        self.send_header("Content-Range", f"bytes */{tam}")
+                        self.send_header("Content-Length", "0")
+                        self.end_headers()
+                        return
+                    cod = 206
+                self.send_response(cod)
+                self.send_header("Content-Type", mimetypes.guess_type(x["nome"])[0] or "application/octet-stream")
+                self.send_header("Content-Length", str(fim - ini + 1))
+                self.send_header("Accept-Ranges", "bytes")
+                if cod == 206:
+                    self.send_header("Content-Range", f"bytes {ini}-{fim}/{tam}")
+                nome_q = urllib.parse.quote(x["nome"])
+                self.send_header("Content-Disposition",
+                                 f"{'attachment' if baixar else 'inline'}; filename*=UTF-8''{nome_q}")
+                self.end_headers()
+                if self.command == "HEAD":
+                    return
+                with open(x["caminho"], "rb") as f:
+                    f.seek(ini)
+                    falta = fim - ini + 1
+                    while falta > 0:
+                        bloco = f.read(min(1 << 20, falta))
+                        if not bloco:
+                            break
+                        self.wfile.write(bloco)
+                        falta -= len(bloco)
+                if baixar and ini == 0 and not x.get("baixado"):
+                    x["baixado"] = True
+                    ponte.aviso("celular", fase="baixou", nome=x["nome"], id=x["id"])
+
+            def do_POST(self):
+                rota, q = self._rota()
+                if rota is None:
+                    return self._resp(404, "Endereço não encontrado.")
+                if rota != "enviar":
+                    return self._resp(404, "Não encontrado.")
+                self._viu()
+                try:
+                    tam = int(self.headers.get("Content-Length", "0"))
+                except ValueError:
+                    tam = 0
+                nome = _nome_seguro(urllib.parse.unquote(self.headers.get("X-Nome", "")) or "arquivo")
+                os.makedirs(ponte.pasta_recebidos, exist_ok=True)
+                destino = _livre(os.path.join(ponte.pasta_recebidos, nome))
+                temp = destino + ".parcial"
+                try:
+                    with open(temp, "wb") as f:
+                        falta = tam
+                        while falta > 0:
+                            bloco = self.rfile.read(min(1 << 20, falta))
+                            if not bloco:
+                                break
+                            f.write(bloco)
+                            falta -= len(bloco)
+                    if falta > 0:
+                        raise OSError("envio interrompido")
+                    os.replace(temp, destino)
+                except OSError as e:
+                    try:
+                        os.remove(temp)
+                    except OSError:
+                        pass
+                    return self._resp(500, f"Não consegui salvar: {e}")
+                item = {"nome": os.path.basename(destino), "caminho": destino, "tamanho": tam,
+                        "pasta": os.path.dirname(destino), "quando": time.time()}
+                ponte.recebidos.append(item)
+                ponte.aviso("celular", fase="recebeu", **item)
+                return self._resp(200, json.dumps({"ok": True, "nome": item["nome"]}), "application/json")
+
+        return T
+
+
+# ---------------------------------------------------------------------- página do celular
+PAGINA = r"""<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Baixador no celular</title>
+<style>
+ :root{color-scheme:dark}
+ *{box-sizing:border-box}
+ body{margin:0;background:#000;color:#f2f2f2;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:max(1rem,env(safe-area-inset-top)) 1rem 6rem}
+ h1{font:italic 600 1.7rem Georgia,serif;margin:.2rem 0 .1rem}
+ .sub{color:#9a9a9a;margin:0 0 1rem;font-size:.92rem}
+ .estado{display:flex;align-items:center;gap:.5rem;font-size:.92rem;margin-bottom:1rem}
+ .ponto{width:.7rem;height:.7rem;border-radius:50%;background:#e5484d}
+ .ok .ponto{background:#30a46c}
+ .caixa{border:1px solid #333;border-radius:14px;padding:1rem;margin-bottom:1rem}
+ .caixa h2{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:#aaa;margin:0 0 .8rem}
+ ul{list-style:none;margin:0;padding:0}
+ li{display:flex;gap:.8rem;align-items:center;padding:.7rem 0;border-top:1px solid #222}
+ li:first-child{border-top:0}
+ .mini{width:3.4rem;height:3.4rem;border-radius:8px;background:#1a1a1a;flex:none;object-fit:cover;display:grid;place-items:center;font-size:.7rem;color:#888;text-transform:uppercase}
+ .txt{flex:1;min-width:0}
+ .nome{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .det{color:#8a8a8a;font-size:.82rem}
+ a.btn,button{font:inherit;color:#000;background:#fff;border:0;border-radius:10px;padding:.6rem .9rem;text-decoration:none;font-weight:600;flex:none}
+ button.sec,a.sec{background:#222;color:#fff}
+ .vazio{color:#777;font-style:italic;margin:0}
+ .linha{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+ label.sw{display:flex;gap:.6rem;align-items:center;font-size:.92rem;margin-top:.7rem}
+ input[type=checkbox]{width:1.2rem;height:1.2rem}
+ .barra{height:6px;background:#222;border-radius:3px;overflow:hidden;margin-top:.6rem}
+ .barra i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
+ #aviso{position:fixed;left:1rem;right:1rem;bottom:max(1rem,env(safe-area-inset-bottom));background:#fff;color:#000;padding:.8rem 1rem;border-radius:12px;font-weight:600;transform:translateY(160%);transition:transform .25s}
+ #aviso.on{transform:none}
+ .novo{animation:pisca 1.2s ease 2}
+ @keyframes pisca{50%{background:#1c2a1f}}
+</style></head><body>
+<h1>Baixador</h1>
+<p class="sub">Deixe esta página aberta. O que o PC mandar aparece aqui e é baixado sozinho.</p>
+<div class="estado" id="estado"><span class="ponto"></span><span id="estadoTxt">Procurando o PC…</span></div>
+
+<div class="caixa">
+  <h2>Chegou do PC</h2>
+  <ul id="lista"></ul>
+  <p class="vazio" id="vazio">Nada ainda. Mande alguma coisa pelo Baixador no PC.</p>
+  <label class="sw"><input type="checkbox" id="auto" checked> Baixar sozinho quando chegar</label>
+  <label class="sw"><input type="checkbox" id="acordado"> Não deixar a tela apagar</label>
+</div>
+
+<div class="caixa">
+  <h2>Mandar do celular para o PC</h2>
+  <div class="linha"><button id="escolher">Escolher fotos ou arquivos</button></div>
+  <input type="file" id="arqs" multiple hidden>
+  <div class="barra" id="barra" hidden><i></i></div>
+  <p class="det" id="envioTxt" style="margin:.5rem 0 0"></p>
+</div>
+<div id="aviso" role="status"></div>
+<script>
+const base = location.pathname.replace(/\/?$/, "/");
+const $ = s => document.querySelector(s);
+const vistos = new Set(JSON.parse(localStorage.getItem("bx_vistos") || "[]"));
+let primeira = true, falhas = 0, trava = null;
+$("#auto").checked = localStorage.getItem("bx_auto") !== "0";
+$("#auto").onchange = e => localStorage.setItem("bx_auto", e.target.checked ? "1" : "0");
+const tam = b => b < 1024 ? b + " B" : b < 1048576 ? (b / 1024).toFixed(0) + " KB" : b < 1073741824 ? (b / 1048576).toFixed(1) + " MB" : (b / 1073741824).toFixed(2) + " GB";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function aviso(t) { const a = $("#aviso"); a.textContent = t; a.classList.add("on"); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove("on"), 3500); }
+function baixar(a) {
+  const l = document.createElement("a"); l.href = base + "arq/" + a.id + "/" + encodeURIComponent(a.nome); l.download = a.nome;
+  document.body.appendChild(l); l.click(); l.remove();
+}
+function desenhar(arqs) {
+  $("#vazio").hidden = arqs.length > 0;
+  $("#lista").innerHTML = arqs.slice().reverse().map(a => {
+    const img = /^image\//.test(a.tipo), ext = (a.nome.split(".").pop() || "").slice(0, 4);
+    const mini = img ? `<img class="mini" src="${base}arq/${a.id}?ver=1" alt="" loading="lazy">` : `<span class="mini">${esc(ext)}</span>`;
+    return `<li data-id="${a.id}">${mini}<span class="txt"><div class="nome">${esc(a.nome)}</div><div class="det">${tam(a.tamanho)}</div></span>
+      <a class="btn" href="${base}arq/${a.id}/${encodeURIComponent(a.nome)}" download="${esc(a.nome)}">Salvar</a></li>`;
+  }).join("");
+}
+async function olhar() {
+  try {
+    const r = await fetch(base + "lista", { cache: "no-store" });
+    if (!r.ok) throw 0;
+    const { arquivos } = await r.json();
+    falhas = 0; $("#estado").classList.add("ok"); $("#estadoTxt").textContent = "Conectado ao PC";
+    desenhar(arquivos);
+    const novos = arquivos.filter(a => !vistos.has(a.id));
+    novos.forEach(a => vistos.add(a.id));
+    localStorage.setItem("bx_vistos", JSON.stringify([...vistos].slice(-200)));
+    if (!primeira && novos.length) {
+      if (navigator.vibrate) navigator.vibrate(120);
+      aviso(novos.length === 1 ? "Chegou: " + novos[0].nome : `Chegaram ${novos.length} arquivos`);
+      novos.forEach(a => { const li = document.querySelector(`li[data-id="${a.id}"]`); li && li.classList.add("novo"); });
+      if ($("#auto").checked) novos.forEach((a, i) => setTimeout(() => baixar(a), i * 900));
+    }
+    primeira = false;
+  } catch (e) {
+    if (++falhas > 1) { $("#estado").classList.remove("ok"); $("#estadoTxt").textContent = "Sem conexão com o PC. Ele está ligado e no mesmo Wi-Fi?"; }
+  }
+  setTimeout(olhar, document.hidden ? 4000 : 2000);
+}
+olhar();
+document.addEventListener("visibilitychange", () => { if (!document.hidden && $("#acordado").checked) acordar(); });
+async function acordar() { try { trava = await navigator.wakeLock.request("screen"); } catch (e) {} }
+$("#acordado").onchange = e => { if (e.target.checked) acordar(); else if (trava) { trava.release(); trava = null; } };
+if (!("wakeLock" in navigator)) $("#acordado").parentElement.hidden = true;
+
+$("#escolher").onclick = () => $("#arqs").click();
+$("#arqs").onchange = async e => {
+  const arqs = [...e.target.files]; e.target.value = "";
+  const barra = $("#barra"), txt = $("#envioTxt"); barra.hidden = false;
+  const total = arqs.reduce((s, a) => s + a.size, 0); let feito = 0, ok = 0;
+  for (const [i, a] of arqs.entries()) {
+    txt.textContent = `Mandando ${i + 1} de ${arqs.length}: ${a.name}`;
+    try {
+      await new Promise((res, rej) => {
+        const x = new XMLHttpRequest(); x.open("POST", base + "enviar");
+        x.setRequestHeader("X-Nome", encodeURIComponent(a.name));
+        x.upload.onprogress = p => { barra.firstChild.style.width = ((feito + p.loaded) / Math.max(1, total) * 100) + "%"; };
+        x.onload = () => x.status === 200 ? res() : rej(x.responseText); x.onerror = () => rej("sem conexão");
+        x.send(a);
+      });
+      ok++;
+    } catch (err) { aviso("Não deu para mandar " + a.name); }
+    feito += a.size;
+  }
+  barra.firstChild.style.width = "100%";
+  txt.textContent = ok === arqs.length ? `✓ ${ok} arquivo(s) chegaram no PC.` : `${ok} de ${arqs.length} chegaram no PC.`;
+  setTimeout(() => { barra.hidden = true; barra.firstChild.style.width = 0; }, 1500);
+};
+</script></body></html>"""

@@ -725,6 +725,68 @@
     .atu-cartao { min-height: 0; } .atu-icone { width: 5rem; }
   }
   @media (prefers-reduced-motion: reduce) { .atu-logo, .atu-icone .girando { animation: none; } }
+
+  /* assinar PDF */
+  #pdfAssinar { order: 4; }
+  .as-grade { display: grid; grid-template-columns: minmax(16rem, 26rem) minmax(18rem, 1fr); gap: 1.4rem; align-items: start; }
+  @media (max-width: 1100px) { .as-grade { grid-template-columns: 1fr; } }
+  .as-nav { justify-content: center; gap: .6rem; margin-bottom: .6rem; }
+  .as-nav .btn { padding: .2rem .8rem; }
+  .as-pagina { position: relative; background: #fff; border: 1px solid var(--linha2); border-radius: 6px; min-height: 12rem; overflow: hidden; touch-action: none; }
+  .as-pagina > img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
+  .as-vazio { color: #666; text-align: center; padding: 4rem 1rem; margin: 0; font-style: italic; }
+  .as-caixa { position: absolute; outline: 1.5px dashed #2f6fed; background: rgba(47,111,237,.06); cursor: move; touch-action: none; }
+  .as-caixa:focus-visible { outline: 2px solid #2f6fed; }
+  .as-caixa img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; display: block; }
+  .as-alca { position: absolute; right: -7px; bottom: -7px; width: 14px; height: 14px; background: #2f6fed; border: 2px solid #fff; border-radius: 50%; cursor: nwse-resize; }
+  #asPad { width: 100%; aspect-ratio: 3 / 1; background: #fff; border: 1px solid var(--linha2); border-radius: 8px; cursor: crosshair; touch-action: none;
+           background-image: linear-gradient(transparent calc(78% - 1px), #c9c9c9 calc(78% - 1px), #c9c9c9 78%, transparent 78%); }
+  .as-cores { display: inline-flex; gap: .4rem; }
+  .as-cor { width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 2px solid var(--linha2); cursor: pointer; }
+  .as-cor[aria-checked="true"] { outline: 2px solid var(--forte); outline-offset: 2px; }
+
+  /* mandar para o celular */
+  .cel-grade { display: grid; grid-template-columns: minmax(17rem, 22rem) 1fr; gap: 1.2rem; align-items: start; }
+  @media (max-width: 1050px) { .cel-grade { grid-template-columns: 1fr; } }
+  .cel-qr-img { background: #fff; border-radius: 10px; padding: .6rem; width: min(100%, 16rem); aspect-ratio: 1; display: grid; place-items: center; }
+  .cel-qr-img img { width: 100%; height: 100%; image-rendering: pixelated; }
+  .cel-qr-img .dica { color: #333; margin: 0; text-align: center; }
+  .cel-estado { display: flex; align-items: center; gap: .5rem; margin: .9rem 0 .4rem; }
+  .cel-estado .ponto { width: .7rem; height: .7rem; border-radius: 50%; background: #e5a50a; flex: none; }
+  .cel-estado.ok .ponto { background: #30a46c; }
+  .cel-passos { padding-left: 1.2rem; margin: .4rem 0 .6rem; line-height: 1.55; }
+  .cel-lista { margin-top: .8rem; }
+  .cel-lista li { display: flex; gap: .7rem; align-items: center; }
+  .cel-lista .nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ícones, fotos e CAD */
+  .ic-filtros { display: flex; flex-wrap: wrap; gap: .8rem 1.2rem; align-items: end; }
+  .ic-filtros input[type=search] { flex: 1 1 18rem; }
+  .ic-filtros label { display: flex; flex-direction: column; gap: .25rem; font-size: .9rem; }
+  .ic-filtros label.interruptor { flex-direction: row; align-items: center; }
+  .ic-filtros input[type=color] { width: 3.2rem; height: 2.3rem; padding: .1rem; }
+  .ic-grade { list-style: none; padding: 0; margin: .9rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: .5rem; }
+  .ic-item { width: 100%; display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: .8rem .3rem .5rem; background: #fff; color: #333; border: 1px solid var(--linha); border-radius: var(--raio); cursor: pointer; }
+  .ic-escuro .ic-item { background: #222; color: #ddd; }
+  .ic-item img { width: 40px; height: 40px; }
+  .ic-item span { font-size: .72rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ic-item:hover, .ic-item:focus-visible { outline: 2px solid var(--forte); outline-offset: 1px; }
+  .ic-item.salvando { opacity: .5; }
+  .ic-item.salvo { box-shadow: inset 0 0 0 2px #30a46c; }
+  .fo-lista .tex-img { aspect-ratio: 4 / 3; }
+  .fo-cred { padding: 0 .8rem; font-size: .78rem; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cb-cat { margin: 1.3rem 0 .5rem; }
+  .cb-grade { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .6rem; }
+  .cb-item { display: flex; flex-direction: column; gap: .35rem; align-items: center; text-align: center; padding: .6rem; border: 1px solid var(--linha); border-radius: var(--raio); cursor: pointer; font-size: .85rem; position: relative; height: 100%; }
+  .cb-item input { position: absolute; top: .5rem; left: .5rem; }
+  .cb-item:has(input:checked) { outline: 2px solid var(--forte); }
+  .cb-svg { width: 100%; height: 6.5rem; display: grid; place-items: center; color: var(--texto); }
+  .cb-svg svg { max-width: 100%; max-height: 100%; }
+  .ci-previas { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+  .ci-previas figure { margin: 0; }
+  .ci-previas img, .ci-svg { width: 100%; aspect-ratio: 1; object-fit: contain; background: #fff; border: 1px solid var(--linha); border-radius: 6px; display: grid; place-items: center; color: #000; }
+  .ci-svg svg { width: 100%; height: 100%; }
+  .ci-previas figcaption { font-size: .8rem; color: var(--suave); margin-top: .3rem; text-align: center; }
 </style>
 </head>
 <body>
@@ -756,6 +818,7 @@
         <button class="seta" data-dobra="ferr" aria-expanded="false" aria-controls="sub-ferr" aria-label="Mostrar as outras ferramentas" title="Mostrar as outras ferramentas"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
       <div class="sub-nav" id="sub-ferr" hidden></div>
+      <button class="item" role="tab" id="aba-celular" aria-controls="p-celular" aria-selected="false" tabindex="-1"><b>Mandar para o celular</b><small id="r-celular">pelo Wi-Fi de casa</small></button>
       <div class="grupo-nav" aria-hidden="true">Design</div>
       <div class="item-dobra">
         <button class="item" role="tab" id="aba-design" aria-controls="p-design" aria-selected="false" tabindex="-1"><b>Design</b><small id="r-design">fontes, mockups, SketchUp…</small></button>
@@ -1043,6 +1106,39 @@
           <p class="dica" id="pvMsg" role="status" aria-live="polite"></p>
         </div>
 
+        <div class="bloco" id="pdfAssinar" hidden>
+          <h3>Assinatura</h3>
+          <div class="as-grade">
+            <div class="as-lado-pag">
+              <div class="linha as-nav">
+                <button class="btn" id="asAnt" aria-label="Página anterior">‹</button>
+                <span id="asPagTxt">Página 1</span>
+                <button class="btn" id="asProx" aria-label="Próxima página">›</button>
+              </div>
+              <div class="as-pagina" id="asPagina">
+                <img id="asPagImg" alt="Página do PDF">
+                <div class="as-caixa" id="asCaixa" hidden title="Arraste para mudar o lugar"><img id="asCaixaImg" alt="Sua assinatura"><span class="as-alca" id="asAlca" title="Puxe para mudar o tamanho"></span></div>
+                <p class="as-vazio" id="asVazio">Adicione um PDF para ver a página aqui.</p>
+              </div>
+              <p class="dica" style="margin:.5rem 0 0">Arraste a assinatura para o lugar certo e puxe o canto para mudar o tamanho.</p>
+            </div>
+            <div class="as-lado-pad">
+              <p class="dica" style="margin:0 0 .5rem">Desenhe com o mouse (ou o dedo, na tela de toque):</p>
+              <canvas id="asPad" width="900" height="300" aria-label="Espaço para desenhar a assinatura"></canvas>
+              <div class="linha" style="margin-top:.6rem">
+                <span class="as-cores" role="radiogroup" aria-label="Cor da caneta">
+                  <button class="as-cor" data-cor="#111111" aria-label="Preta" aria-checked="true" role="radio" style="background:#111"></button>
+                  <button class="as-cor" data-cor="#1a3f9e" aria-label="Azul" aria-checked="false" role="radio" style="background:#1a3f9e"></button>
+                </span>
+                <button class="btn" id="asLimpar">Limpar</button>
+                <button class="btn" id="asImagem" title="Foto ou scan da assinatura no papel: o app tira o fundo">Usar uma foto da assinatura…</button>
+              </div>
+              <label class="interruptor" style="margin-top:.7rem"><input type="checkbox" id="asLembrar" role="switch" checked><span class="trilho" aria-hidden="true"></span>Guardar a assinatura neste PC para a próxima vez</label>
+              <p class="dica" id="asMsg" role="status" style="margin:.5rem 0 0"></p>
+            </div>
+          </div>
+        </div>
+
         <div class="bloco" id="pdfReorg" hidden>
           <h3>Páginas</h3>
           <div class="linha">
@@ -1087,6 +1183,7 @@
         <div class="segmentos" role="radiogroup" aria-label="Área do design" id="dzDiv">
           <button type="button" role="radio" aria-checked="true" data-v="grafico">Design gráfico</button>
           <button type="button" role="radio" aria-checked="false" data-v="ambientes" tabindex="-1">Ambientes (SketchUp, 3D)</button>
+          <button type="button" role="radio" aria-checked="false" data-v="cad" tabindex="-1">CAD (DWG/DXF)</button>
         </div>
       </div>
       <div class="abas-pdf" role="tablist" aria-label="Ferramentas de design" id="abasDesign">
@@ -1095,6 +1192,10 @@
         <button role="tab" id="dzb-mockups" data-dz="mockups" data-div="grafico" aria-controls="dz-mockups" aria-selected="false" tabindex="-1">Mockups</button>
         <button role="tab" id="dzb-achar" data-dz="achar" data-div="grafico" aria-controls="dz-achar" aria-selected="false" tabindex="-1">Achar a fonte</button>
         <button role="tab" id="dzb-cores" data-dz="cores" data-div="grafico" aria-controls="dz-cores" aria-selected="false" tabindex="-1">Cores</button>
+        <button role="tab" id="dzb-icones" data-dz="icones" data-div="grafico" aria-controls="dz-icones" aria-selected="false" tabindex="-1">Ícones</button>
+        <button role="tab" id="dzb-fotos" data-dz="fotos" data-div="grafico" aria-controls="dz-fotos" aria-selected="false" tabindex="-1">Fotos grátis</button>
+        <button role="tab" id="dzb-cadblocos" data-dz="cadblocos" data-div="cad" aria-controls="dz-cadblocos" aria-selected="false" tabindex="-1" hidden>Blocos grátis</button>
+        <button role="tab" id="dzb-cadimg" data-dz="cadimg" data-div="cad" aria-controls="dz-cadimg" aria-selected="false" tabindex="-1" hidden>Imagem → DXF</button>
         <button role="tab" id="dzb-texturas" data-dz="texturas" data-div="ambientes" aria-controls="dz-texturas" aria-selected="false" tabindex="-1" hidden>Texturas realistas</button>
         <button role="tab" id="dzb-skp" data-dz="skp" data-div="ambientes" aria-controls="dz-skp" aria-selected="false" tabindex="-1" hidden>Cores e acabamentos</button>
         <button role="tab" id="dzb-pisos" data-dz="pisos" data-div="ambientes" aria-controls="dz-pisos" aria-selected="false" tabindex="-1" hidden>Pisos</button>
@@ -1529,6 +1630,82 @@
         </div>
       </div>
 
+      <!-- ---------- Ícones ---------- -->
+      <div role="tabpanel" id="dz-icones" aria-labelledby="dzb-icones" hidden>
+        <h2>Ícones grátis</h2>
+        <p class="sub">Mais de 200 mil ícones de coleções abertas (Material, Phosphor, Tabler…), na cor e no tamanho que você quiser. Clique num ícone para salvar.</p>
+        <div class="cartao fontes-filtros ic-filtros">
+          <input type="search" id="icBusca" placeholder="Procurar: casa, telefone, seta, coração…" autocomplete="off" aria-label="Procurar ícones">
+          <label>Estilo <select id="icEstilo"><option value="">Todos</option><option value="contorno">Só contorno</option><option value="cheio">Só cheios</option></select></label>
+          <label>Cor <input type="color" id="icCor" value="#111111"></label>
+          <label>Salvar como <select id="icFormato"><option value="png">PNG (fundo transparente)</option><option value="svg">SVG (aumenta sem perder)</option></select></label>
+          <label id="icTamRot">Tamanho <select id="icTam"><option value="128">128 px</option><option value="256">256 px</option><option value="512" selected>512 px</option><option value="1024">1024 px</option><option value="2048">2048 px</option></select></label>
+        </div>
+        <p class="dica" id="icInfo" role="status" aria-live="polite">Digite o que você procura. Pode ser em português.</p>
+        <ul class="ic-grade" id="icLista" aria-label="Ícones encontrados"></ul>
+        <div class="acoes" style="justify-content:center"><button class="btn" id="icMais" hidden>Mostrar mais</button></div>
+      </div>
+
+      <!-- ---------- Fotos ---------- -->
+      <div role="tabpanel" id="dz-fotos" aria-labelledby="dzb-fotos" hidden>
+        <h2>Fotos grátis</h2>
+        <p class="sub">Fotos liberadas até para uso comercial (Openverse e Wikimedia Commons). Algumas pedem crédito ao autor: o app salva um .txt com o crédito pronto junto da foto.</p>
+        <div class="cartao fontes-filtros ic-filtros">
+          <input type="search" id="foBusca" placeholder="Procurar: cozinha, praia, café, escritório…" autocomplete="off" aria-label="Procurar fotos">
+          <label>Formato <select id="foOri"><option value="">Qualquer</option><option value="wide">Deitada</option><option value="tall">Em pé</option><option value="square">Quadrada</option></select></label>
+        </div>
+        <p class="dica" id="foInfo" role="status" aria-live="polite">Digite o que você procura. Pode ser em português.</p>
+        <ul class="tex-lista galeria fo-lista" id="foLista" aria-label="Fotos encontradas"></ul>
+        <div class="acoes" style="justify-content:center"><button class="btn" id="foMais" hidden>Mostrar mais</button></div>
+      </div>
+
+      <!-- ---------- CAD: blocos ---------- -->
+      <div role="tabpanel" id="dz-cadblocos" aria-labelledby="dzb-cadblocos" hidden>
+        <h2>Blocos grátis para CAD</h2>
+        <p class="sub">Portas, janelas, camas, sofás, mesas, banheiro, cozinha, carro, árvores e pessoas em planta, com medidas reais. Sai como bloco em DXF, que o AutoCAD, o SketchUp, o Revit e o LibreCAD abrem.</p>
+        <div class="cartao fontes-filtros ic-filtros">
+          <label>Unidade do desenho <select id="cbUni"><option value="cm">centímetros</option><option value="m">metros</option><option value="mm">milímetros</option></select></label>
+          <label>Arquivo <select id="cbFormato"><option value="dxf">DXF</option><option value="dwg">DWG</option></select></label>
+          <label class="interruptor"><input type="checkbox" id="cbJuntos" role="switch" checked><span class="trilho" aria-hidden="true"></span>Todos num arquivo só (biblioteca)</label>
+          <span class="cresce"></span>
+          <button class="btn" id="cbTodos">Marcar todos</button>
+          <button class="btn-principal" id="cbSalvar" style="flex:none">Salvar marcados</button>
+        </div>
+        <p class="dica" id="cbInfo" role="status" aria-live="polite"></p>
+        <ul class="resultados" id="cbResultados" aria-label="Arquivos criados"></ul>
+        <div id="cbLista"></div>
+        <details class="cartao" style="margin-top:1rem"><summary>Mais blocos em sites grátis</summary>
+          <p class="dica">Estes sites têm milhares de blocos prontos (abrem no navegador):</p>
+          <div class="linha" id="cbSites"></div>
+        </details>
+      </div>
+
+      <!-- ---------- CAD: imagem -> DXF ---------- -->
+      <div role="tabpanel" id="dz-cadimg" aria-labelledby="dzb-cadimg" hidden>
+        <h2>Imagem → DXF</h2>
+        <p class="sub">Transforma um logo, um desenho a traço ou uma planta escaneada em linhas de CAD, no tamanho real que você escolher.</p>
+        <div class="gera-grade">
+          <div class="gera-esq cartao">
+            <div class="linha"><button class="btn" id="ciEscolher">Escolher imagem…</button></div>
+            <p class="dica" id="ciNome">ou arraste a imagem para a janela</p>
+            <fieldset class="radios" aria-label="Tipo de imagem" style="margin-top:.6rem">
+              <label><input type="radio" name="ciModo" value="contorno" checked><span>Formas cheias (logo, silhueta)</span></label>
+              <label><input type="radio" name="ciModo" value="linhas"><span>Desenho a traço (planta, croqui)</span></label>
+            </fieldset>
+            <label style="margin-top:.6rem">Largura real <span class="linha" style="gap:.4rem"><input type="number" id="ciLarg" value="100" min="0.01" step="any" style="width:7rem"><select id="ciUni" style="width:auto"><option value="cm">cm</option><option value="m">m</option><option value="mm">mm</option></select></span></label>
+            <label style="margin-top:.6rem">Detalhe <input type="range" id="ciDet" min="0" max="100" value="60"></label>
+            <label class="interruptor" style="margin-top:.6rem"><input type="checkbox" id="ciInv" role="switch"><span class="trilho" aria-hidden="true"></span>Inverter (desenho claro em fundo escuro)</label>
+            <label style="margin-top:.6rem">Arquivo <select id="ciFormato"><option value="dxf">DXF</option><option value="dwg">DWG</option></select></label>
+            <div class="acoes" style="margin-top:1rem"><button class="btn-principal" id="ciConverter" disabled>Converter</button></div>
+            <p class="dica" id="ciStatus" role="status" aria-live="polite"></p>
+            <ul class="resultados" id="ciResultados" aria-label="Arquivo criado"></ul>
+          </div>
+          <div class="gera-dir cartao">
+            <div class="ci-previas"><figure><img id="ciImg" alt="Imagem escolhida"><figcaption>Imagem</figcaption></figure><figure><div id="ciSvg" class="ci-svg"></div><figcaption>Linhas do CAD</figcaption></figure></div>
+          </div>
+        </div>
+      </div>
+
       <!-- ---------- Cores ---------- -->
       <div role="tabpanel" id="dz-cores" aria-labelledby="dzb-cores" hidden>
         <h2>Cores</h2>
@@ -1592,6 +1769,48 @@
     </section>
 
     <!-- ================================================= CONVERTER -->
+    <section class="painel" id="p-celular" role="tabpanel" aria-labelledby="aba-celular" hidden>
+      <h2>Mandar para o celular</h2>
+      <p class="sub">Leia o QR Code com o celular uma vez e deixe a página aberta. O que você mandar daqui chega lá sozinho, pelo Wi-Fi de casa, sem cabo e sem internet.</p>
+      <div class="cel-grade">
+        <div class="bloco cel-qr">
+          <h3>Conectar o celular</h3>
+          <div class="cel-qr-img"><img id="celQr" alt="QR Code para abrir a página no celular"><p id="celQrMsg" class="dica">Ligando…</p></div>
+          <p class="cel-estado" id="celEstado" role="status"><span class="ponto"></span><span id="celEstadoTxt">Esperando o celular</span></p>
+          <ol class="cel-passos">
+            <li>O celular precisa estar <b>no mesmo Wi-Fi</b> que este PC.</li>
+            <li>Abra a <b>câmera</b> do celular e aponte para o QR Code.</li>
+            <li>Toque no link e <b>deixe a página aberta</b>. Dica: adicione à tela inicial.</li>
+          </ol>
+          <p class="dica" id="celUrl" style="word-break:break-all"></p>
+          <p class="dica">Se o Windows perguntar sobre o <b>Firewall</b>, marque <b>Redes privadas</b> e clique em <b>Permitir</b>. Sem isso, o celular não acha o PC.</p>
+          <div class="linha">
+            <button class="btn" id="celNovo" title="O celular que já leu o código deixa de entrar">Gerar código novo</button>
+            <button class="btn" id="celDesligar">Desligar</button>
+          </div>
+        </div>
+        <div>
+          <div class="bloco">
+            <h3>Mandar</h3>
+            <div class="linha">
+              <button class="btn-principal" id="celEscolher" aria-keyshortcuts="Control+O" style="flex:none">Escolher arquivos…</button>
+              <span class="dica" style="margin:0">ou arraste os arquivos para esta janela</span>
+            </div>
+            <label class="interruptor" style="margin-top:1rem"><input type="checkbox" id="celAuto" role="switch"><span class="trilho" aria-hidden="true"></span>Mandar sozinho tudo o que eu baixar ou criar no Baixador</label>
+            <p class="dica" style="margin:.3rem 0 0">Vídeos e músicas baixados, PDFs, conversões, legendas, fotos sem fundo… vão direto para o celular.</p>
+            <ul class="lista cel-lista" id="celEnviados" aria-label="Arquivos mandados"></ul>
+            <p class="vazio" id="celEnviadosVazio">Nada mandado ainda.</p>
+          </div>
+          <div class="bloco">
+            <h3>Chegou do celular</h3>
+            <p class="dica" style="margin-top:0">Na página do celular, toque em <b>Escolher fotos ou arquivos</b>. Eles caem aqui, na pasta <span id="celPasta">Downloads\Do celular</span>.</p>
+            <ul class="lista cel-lista" id="celRecebidos" aria-label="Arquivos recebidos do celular"></ul>
+            <p class="vazio" id="celRecebidosVazio">Nada recebido ainda.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="painel" id="p-conv" role="tabpanel" aria-labelledby="aba-conv" hidden>
       <h2>Converter arquivos</h2>
       <p class="sub">Imagens, músicas, vídeos, documentos e e-books, mantendo a qualidade original.</p>
@@ -1758,7 +1977,7 @@
     <div class="tabela-atalhos">
       <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span><span>Baixar / executar / converter</span>
       <span><kbd>Esc</kbd></span><span>Cancelar / fechar janela</span>
-      <span><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>9</kbd></span><span>Baixar, Cortar um trecho, Vídeo para redes, Converter, PDF, Mais ferramentas, Design</span>
+      <span><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>9</kbd></span><span>Baixar, Cortar um trecho, Vídeo para redes, Converter, PDF, Mais ferramentas, Mandar para o celular, Design</span>
       <span><kbd>Ctrl</kbd>+<kbd>,</kbd></span><span>Configurações (salvar em, histórico, tema)</span>
       <span><kbd>↑</kbd> <kbd>↓</kbd></span><span>Andar pela barra lateral</span>
       <span><kbd>←</kbd> <kbd>→</kbd></span><span>Trocar de ferramenta de PDF</span>
@@ -1802,8 +2021,8 @@ function aplicarZoom(z) {
 }
 
 /* =================================================================== seções (barra lateral) */
-const ABAS = ["links", "trecho", "formato", "conv", "pdf", "ferr", "design", "pasta", "hist", "geral"];
-const NAV = ["links", "trecho", "formato", "conv", "pdf", "ferr", "design"];   // barra lateral (Ctrl+1…7)
+const ABAS = ["links", "trecho", "formato", "conv", "pdf", "ferr", "celular", "design", "pasta", "hist", "geral"];
+const NAV = ["links", "trecho", "formato", "conv", "pdf", "ferr", "celular", "design"];   // barra lateral (Ctrl+1…8)
 const CFG = ["pasta", "hist", "geral"];                                       // dentro da engrenagem
 const PAINEL = { ferr: "pdf", formato: "pdf" };          // Ferramentas usa a mesma tela do PDF
 const BAIXAR = ["links", "trecho"];
@@ -1820,6 +2039,7 @@ function irAba(nome, focar = true) {
   $("#pdfVoltar").hidden = nome === "formato";
   if (nome === "hist") carregarHist();
   if (nome === "design") abrirDesign();
+  if (nome === "celular") celAbrir(); else celParar();
   if (BAIXAR.includes(nome)) conferirAreaTransferencia();
   $("#areaBaixar").hidden = !BAIXAR.includes(nome);
   if (nome === "links") {
@@ -1877,11 +2097,11 @@ function montarSubNav() {
     $("#sub-" + k).innerHTML = GRUPOS_FERR[k].map(([g, ids]) => `<div class="sub-grupo">${esc(g)}</div>` +
       ids.filter(id => FERR[id]).map(id => `<button class="sub-item" data-sub="${k}" data-id="${id}">${esc(FERR[id].nome)}</button>`).join("")).join("");
   }
-  $("#sub-design").innerHTML = [["grafico", "Design gráfico", "fontes, texturas, mockups, cores"], ["ambientes", "Ambientes e SketchUp", "pisos, materiais, céus, render…"]]
+  $("#sub-design").innerHTML = [["grafico", "Design gráfico", "fontes, ícones, fotos, mockups, cores"], ["ambientes", "Ambientes e SketchUp", "pisos, materiais, céus, render…"], ["cad", "CAD (DWG/DXF)", "blocos grátis, imagem → DXF"]]
     .map(([v, n, d]) => `<button class="sub-item" data-sub="design" data-id="${v}" title="${esc(d)}">${esc(n)}</button>`).join("");
   document.querySelectorAll(".sub-item[data-sub]").forEach(b => b.onclick = () => {
     const k = b.dataset.sub, id = b.dataset.id;
-    if (k === "design") { irAba("design", false); irDz((dz.ultima || {})[id] || (id === "grafico" ? "fontes" : "texturas")); }
+    if (k === "design") { irAba("design", false); irDz((dz.ultima || {})[id] || DZ_PRIMEIRA[id]); }
     else if (id === "f_formato_video") irAba("formato", false);
     else { if (abaAtual() !== k) irAba(k, false); abrirFerramenta(id); }
     marcarSubNav();
@@ -2076,7 +2296,7 @@ function itemFila(e) {
     if (["esperando", "baixando", "processando"].includes(e.estado))
       ac.innerHTML = `<button class="mini" data-f="cancelar" aria-label="Cancelar ${nome}" title="Cancelar">×</button>`;
     else if (e.estado === "pronto" || e.estado === "pulado")
-      ac.innerHTML = (e.arquivo ? `<button class="btn" data-f="abrir">Abrir</button>` : "") + `<button class="btn" data-f="pasta">Abrir pasta</button>`;
+      ac.innerHTML = (e.arquivo ? `<button class="btn" data-f="abrir">Abrir</button><button class="btn" data-f="cel" title="Mandar para o celular">No celular</button>` : "") + `<button class="btn" data-f="pasta">Abrir pasta</button>`;
     else ac.innerHTML = `<button class="btn" data-f="denovo">Tentar de novo</button>`;
   }
   li._dados = e;
@@ -2103,6 +2323,7 @@ $("#fila").addEventListener("click", ev => {
   else if (f === "abrir") api().abrir_arquivo(e.arquivo);
   else if (f === "pasta") api().mostrar_arquivo(e.arquivo || e.pasta);
   else if (f === "denovo") api().tentar_de_novo(e.id);
+  else if (f === "cel") celMandar([e.arquivo], b);
 });
 $("#filaLimpar").onclick = () => {
   api().limpar_fila();
@@ -2231,6 +2452,7 @@ async function soltarArquivos(arqs) {
     return;
   }
   if (aba === "conv") { convAdicionar(arqs); return; }
+  if (aba === "celular") { celMandar(arqs.map(a => a.caminho)); return; }
   const fontes = arqs.filter(a => /\.(ttf|otf|ttc)$/i.test(a.caminho));
   if (fontes.length) { instalarArquivosFonte(fontes.map(a => a.caminho)); return; }
   if (aba === "design") {
@@ -2238,6 +2460,7 @@ async function soltarArquivos(arqs) {
     if (dz.aba === "mockups") { if (img) mkArte(await api().design_abrir_imagem(img.caminho)); return; }
     if (dz.aba === "fotomat") { if (img) fmFoto({ caminho: img.caminho, nome: img.nome }); return; }
     if (dz.aba === "render") { if (img) reArte({ caminho: img.caminho, nome: img.nome }); return; }
+    if (dz.aba === "cadimg") { if (img) ciUsar(img); return; }
     if (dz.aba === "prancha") { arqs.filter(a => a.tipo === "imagem").forEach(a => am.pr.itens.push({ tipo: "img", caminho: a.caminho, nome: (a.nome || "").replace(/\.[^.]+$/, "") })); prDesenhar(); return; }
     if (!img) { if (dz.aba === "achar") $("#acharStatus").textContent = "Solte uma imagem."; return; }
     if (dz.aba === "cores") coresDaImagem(img.caminho);
@@ -2460,6 +2683,10 @@ const FERRAMENTAS_PDF = [
     campos: [{ id: "texto", tipo: "texto", rotulo: "Texto da marca d'água", ex: "CONFIDENCIAL", obrig: true },
              { id: "opacidade", tipo: "faixa", rotulo: "Transparência", padrao: 30, min: 10, max: 80, sufixo: "% visível" },
              { id: "diagonal", tipo: "switch", rotulo: "Na diagonal", padrao: true }] },
+  { id: "assinar", nome: "Assinar", titulo: "Assinar PDF", botao: "Assinar", assinar: true,
+    d: "Desenhe a sua assinatura (ou use uma foto dela no papel) e coloque no lugar certo da página. A assinatura fica guardada só neste PC.",
+    campos: [{ id: "onde", tipo: "select", rotulo: "Onde assinar", padrao: "esta", opcoes: [["esta", "Só na página mostrada"], ["ultima", "Na última página"], ["todas", "Em todas as páginas (rubrica)"]] },
+             { id: "data", tipo: "switch", rotulo: "Pôr a data de hoje embaixo", padrao: false }] },
   { id: "proteger", nome: "Pôr senha", titulo: "Proteger com senha", d: "Só abre quem souber a senha.", botao: "Proteger",
     campos: [{ id: "senha", tipo: "senha", rotulo: "Senha", obrig: true, dica: "Guarde bem: sem ela não dá para abrir o arquivo." },
              { id: "confirmar", tipo: "senha", rotulo: "Repita a senha", obrig: true }] },
@@ -2491,6 +2718,20 @@ const FERRAMENTAS_EXTRA = [
     d: "Cria um GIF animado (sem som) com cores boas. Para um pedaço do vídeo, use antes “Cortar arquivo” ou o Trecho.",
     campos: [{ id: "largura", tipo: "select", rotulo: "Largura", padrao: "480", opcoes: [["320", "320 px (leve)"], ["480", "480 px"], ["720", "720 px (pesado)"]] },
              { id: "fps", tipo: "select", rotulo: "Quadros por segundo", padrao: "15", opcoes: [["10", "10 (leve)"], ["15", "15"], ["24", "24 (suave, pesado)"]] }] },
+  { id: "f_legendar", nome: "Legendar vídeo", titulo: "Legenda automática", arquivo: "midia", botao: "Legendar", link: true,
+    d: "A IA escuta o vídeo e escreve a legenda sozinha, no seu PC. Sai o arquivo de legenda (.srt) e, se quiser, o vídeo com a legenda gravada, no estilo Reels/TikTok (palavra falada em destaque) ou clássico. Na primeira vez a IA é baixada (uma vez só).",
+    campos: [{ id: "estilo", tipo: "radio", rotulo: "Estilo da legenda no vídeo", padrao: "reels", largo: true, opcoes: [["reels", "Reels / TikTok", "palavras grandes, a falada em destaque"], ["classico", "Clássico", "frases embaixo, como em filme"]] },
+             { id: "saida", tipo: "select", rotulo: "O que salvar", padrao: "os_dois", opcoes: [["os_dois", "Vídeo legendado + arquivo .srt"], ["video", "Só o vídeo legendado"], ["srt", "Só o arquivo de legenda (.srt)"]] },
+             { id: "idioma", tipo: "select", rotulo: "Idioma da fala", padrao: "auto", opcoes: [["auto", "Descobrir sozinho"], ["pt", "Português"], ["en", "Inglês"], ["es", "Espanhol"], ["fr", "Francês"], ["it", "Italiano"], ["de", "Alemão"], ["ja", "Japonês"]] },
+             { id: "qualidade", tipo: "select", rotulo: "Precisão da IA", padrao: "bom", opcoes: [["rapido", "Rápida (download de 145 MB)"], ["bom", "Boa: recomendada (485 MB)"], ["melhor", "Máxima, mais lenta (1,5 GB)"]] },
+             { id: "posicao", tipo: "select", rotulo: "Posição", padrao: "baixo", opcoes: [["baixo", "Embaixo"], ["meio", "No meio"], ["cima", "Em cima"]] },
+             { id: "cor", tipo: "cor", rotulo: "Cor do destaque", padrao: "#ffd60a", se: ["estilo", "reels"] },
+             { id: "traduzir", tipo: "switch", rotulo: "Traduzir a legenda para inglês", padrao: false }] },
+  { id: "f_fundo", nome: "Tirar o fundo", titulo: "Tirar o fundo da imagem", arquivo: "imagem", botao: "Tirar o fundo",
+    d: "A IA acha a pessoa, o animal ou o objeto e tira o fundo, no seu PC. Sai PNG transparente, ou com uma cor ou o próprio fundo desfocado. Funciona com várias imagens de uma vez. Na primeira vez a IA é baixada (uma vez só).",
+    campos: [{ id: "fundo", tipo: "radio", rotulo: "Fundo", padrao: "transparente", largo: true, opcoes: [["transparente", "Transparente", "PNG"], ["cor", "Uma cor", "branco, azul…"], ["desfocado", "Desfocado", "como modo retrato"]] },
+             { id: "cor", tipo: "cor", rotulo: "Cor do fundo", padrao: "#ffffff", se: ["fundo", "cor"] },
+             { id: "recortar", tipo: "switch", rotulo: "Recortar no objeto (tira as sobras)", padrao: false }] },
   { id: "f_qrcode", nome: "QR Code", titulo: "Criar QR Code", semArquivos: true, botao: "Criar QR Code",
     d: "Crie um QR Code de um link, de um texto ou da senha do Wi-Fi (as visitas só apontam a câmera para entrar na rede).",
     campos: [{ id: "tipo", tipo: "radio", rotulo: "O que vai no QR Code", padrao: "link", largo: true, opcoes: [["link", "Link"], ["texto", "Texto"], ["wifi", "Wi-Fi"]] },
@@ -2589,13 +2830,14 @@ $("#reorgDesfazer").onclick = () => { montarPags(); desenharPags(); pdfStatus("V
 const GRUPOS_FERR = {
   pdf: [["Organizar páginas", ["reorganizar", "juntar", "dividir", "extrair", "remover", "girar"]],
         ["Transformar", ["comprimir", "imagens_pdf", "pdf_texto"]],
-        ["Escrever no PDF", ["numerar", "marca"]],
+        ["Escrever no PDF", ["assinar", "numerar", "marca"]],
         ["Senha", ["proteger", "desproteger"]]],
-  ferr: [["Vídeo", ["f_formato_video", "f_gif"]],
-         ["Imagem", ["f_aumentar", "f_imagens_menores"]],
+  ferr: [["Vídeo", ["f_formato_video", "f_legendar", "f_gif"]],
+         ["Imagem", ["f_fundo", "f_aumentar", "f_imagens_menores"]],
          ["Qualquer arquivo", ["f_comprimir", "f_qrcode"]]],
 };
-const CURTA = { f_comprimir: "Deixa vídeos, músicas, fotos, PDFs e Office mais leves, no mesmo formato.",
+const CURTA = { f_legendar: "A IA escreve a legenda sozinha; pode gravar no vídeo, estilo Reels.",
+  f_fundo: "Tira o fundo de fotos com IA: PNG transparente, cor ou desfocado.", f_comprimir: "Deixa vídeos, músicas, fotos, PDFs e Office mais leves, no mesmo formato.",
   f_imagens_menores: "Reduz o tamanho (em pixels e em MB) de várias fotos.",
   f_aumentar: "Aumenta 2x ou 4x e deixa a imagem mais nítida (IA).", f_formato_video: "Vira 9:16, 16:9, 1:1 ou 4:5 seguindo o principal.",
   f_qrcode: "Cria um QR Code de link, texto ou Wi-Fi.", f_gif: "Transforma um vídeo em GIF animado, com cores boas." };
@@ -2631,6 +2873,7 @@ function abrirFerramenta(id) {
   const campos = f.campos || [];
   $("#pdfCartaoOp").hidden = !campos.length;
   $("#pdfReorg").hidden = !f.reorg;
+  $("#pdfAssinar").hidden = !f.assinar; if (f.assinar) asIniciar();
   $("#pdfOpcoes").innerHTML = campos.map(campoHTML).join("");
   $("#pdfOpcoes").querySelectorAll("input, select").forEach(el => el.addEventListener("input", () => { atualizarCondicoes(); memorizarOp(); pvOpcoesMudaram(el); }));
   $("#pdfOpcoes").querySelectorAll("input[type=range]").forEach(el => el.addEventListener("input", () => {
@@ -2661,6 +2904,7 @@ function campoHTML(c0) {
       <div class="radios">${c.opcoes.map(([v, t, sub]) => `<label><input type="radio" name="${id}" value="${v}" ${String(c.padrao) === v ? "checked" : ""}><span>${t}${sub ? `<small>${sub}</small>` : ""}</span></label>`).join("")}</div>${dica}</fieldset>`;
   if (c.tipo === "select") return `<div class="${cls}"${se}><label for="${id}">${c.rotulo}</label><select id="${id}"${desc}>${c.opcoes.map(([v, t]) => `<option value="${esc(v)}" ${c.padrao === v ? "selected" : ""}>${t}</option>`).join("")}</select>${dica}</div>`;
   if (c.tipo === "switch") return `<div class="${cls}"${se} style="align-self:end"><label class="interruptor"><input type="checkbox" id="${id}" role="switch" ${c.padrao ? "checked" : ""}><span class="trilho" aria-hidden="true"></span>${c.rotulo}</label></div>`;
+  if (c.tipo === "cor") return `<div class="${cls}"${se}><label for="${id}">${c.rotulo}</label><input type="color" id="${id}" value="${esc(c.padrao || "#ffffff")}" class="cor-campo"></div>`;
   if (c.tipo === "faixa") return `<div class="${cls}"${se}><label for="${id}">${c.rotulo}: <strong id="${id}_v">${c.padrao}${c.sufixo || ""}</strong></label><input type="range" id="${id}" min="${c.min}" max="${c.max}" value="${c.padrao}" data-sufixo="${c.sufixo || ""}" style="accent-color:var(--forte)"></div>`;
   const tipo = c.tipo === "senha" ? "password" : c.tipo === "numero" ? "number" : "text";
   const extra = c.tipo === "numero" ? ` min="${c.min ?? 0}" value="${c.padrao ?? ""}"` : (c.ex ? ` placeholder="ex.: ${esc(c.ex)}"` : "");
@@ -2697,6 +2941,7 @@ function desenharLista() {
       <button class="mini" data-acao="tirar" data-i="${i}" aria-label="Tirar ${esc(a.nome)} da lista">×</button></li>`;
   }).join("");
   if (f.reorg) { montarPags(); desenharPags(); }
+  if (f.assinar) asCarregarPagina();
   carregarMinis(ul);
   atualizarPreviaFormato();
   atualizarPrevia();
@@ -2750,6 +2995,11 @@ async function executarPdf() {
       pdfStatus("Em “Eu escolho”, desenhe uma caixa na prévia em cada vídeo (os sem caixa vão no Automático).");
     }
   }
+  if (f.assinar) {
+    if (!as_.img) { pdfStatus("Desenhe ou escolha a sua assinatura primeiro."); $("#asPad").focus(); return; }
+    Object.assign(opcoes, { assinatura: as_.img, x: as_.x, y: as_.y, w: as_.w, proporcao: as_.prop, pagina: as_.pag });
+    api().assinatura_salvar($("#asLembrar").checked ? as_.img : "");
+  }
   if (f.reorg) {
     if (!pdf.pags.length) { pdfStatus("Nenhuma página na lista."); return; }
     const idx = Object.fromEntries(pdf.arquivos.map((a, i) => [a.caminho, i]));
@@ -2767,10 +3017,12 @@ function listaResultados(ul, arquivos) {
   ul.innerHTML = arquivos.slice(0, 300).map((a, i) => `<li><span class="nome" title="${esc(a.caminho)}">${esc(a.nome)}</span>
       <span class="meta">${tamanho(a.tamanho)}</span>
       <button class="btn" data-abrir="${i}">Abrir</button>
+      <button class="btn" data-cel="${i}" title="Mandar para o celular">No celular</button>
       ${i === 0 ? `<button class="btn" data-pasta="${i}">Abrir pasta</button>` : ""}</li>`).join("")
       + (n > 300 ? `<li>… e mais ${n - 300}</li>` : "");
   ul.querySelectorAll("[data-abrir]").forEach(b => b.onclick = () => api().abrir_arquivo(arquivos[+b.dataset.abrir].caminho));
   ul.querySelectorAll("[data-pasta]").forEach(b => b.onclick = () => api().abrir_pasta(arquivos[0].pasta));
+  ul.querySelectorAll("[data-cel]").forEach(b => b.onclick = () => celMandar([arquivos[+b.dataset.cel].caminho], b));
 }
 function pdfFim(e) {
   pdf.ocupado = false; $("#pdfExecutar").disabled = false; $("#pdfCancelar").hidden = true;
@@ -2944,6 +3196,7 @@ window.app = {
     else if (e.tipo === "link_ferr") lkEvento(e);
     else if (e.tipo === "design_status") { $("#acharStatus").textContent = e.texto; barra($("#acharBarra"), e.pct); }
     else if (e.tipo === "pdf_status") pdfStatus(e.texto, e.pct);
+    else if (e.tipo === "celular") celEvento(e);
     else if (e.tipo === "pdf_fim") { pdfFim(e); avisarSeLonge(e.ok ? "Pronto" : "Não deu certo", e.ok ? `${(pdf.atual || {}).titulo || "Tarefa"}: ${e.arquivos.length} arquivo(s) criado(s)` : e.erro); }
     else if (e.tipo.startsWith("conv_")) { convEvento(e); if (e.tipo === "conv_fim") avisarSeLonge("Conversão terminada", "Os arquivos convertidos estão prontos."); }
   }
@@ -2971,6 +3224,7 @@ async function iniciarApp() {
       "ffmpeg não encontrado: MP3, alta qualidade, cortes e conversão de vídeo não vão funcionar.", ini.ffmpeg ? "ok" : "aviso");
   if (!ini.deno) log("Deno não encontrado: alguns formatos do YouTube podem faltar.", "aviso");
   resumos();
+  if (ini.cfg.celular_auto) api().celular_ligar().then(r => { if (r && !r.erro) celInfo(r); });
   const abrir = ini.abrir || [];
   if (abrir.length && abrir.every(a => a.tipo === "pdf")) {
     irAba("pdf", false); if (pdf.menu) abrirFerramenta("reorganizar"); pdfAdicionar(abrir); $("#pdfExecutar").focus();
@@ -3085,11 +3339,11 @@ document.addEventListener("keydown", e => {
     else if (BAIXAR.includes(aba) && estado.baixando) api().cancelar();
   }
   else if (ctrl && (e.key === "l" || e.key === "L")) { e.preventDefault(); irAba("links", false); $("#links").focus(); }
-  else if (ctrl && /^[1-7]$/.test(e.key)) { e.preventDefault(); irAba(NAV[+e.key - 1]); }
+  else if (ctrl && /^[1-8]$/.test(e.key)) { e.preventDefault(); irAba(NAV[+e.key - 1]); }
   else if (ctrl && e.key === ",") { e.preventDefault(); $("#btnConfig").click(); }
   else if (ctrl && (e.key === "o" || e.key === "O")) {
     e.preventDefault();
-    if (aba === "pdf" || aba === "ferr" || aba === "formato") adicionarArquivos(); else if (aba === "conv") $("#convAdd").click(); else escolherPasta();
+    if (aba === "pdf" || aba === "ferr" || aba === "formato") adicionarArquivos(); else if (aba === "conv") $("#convAdd").click(); else if (aba === "celular") $("#celEscolher").click(); else escolherPasta();
   }
   else if (ctrl && (e.key === "+" || e.key === "=")) { e.preventDefault(); aplicarZoom(estado.zoom + 10); salvarPrefs(); }
   else if (ctrl && e.key === "-") { e.preventDefault(); aplicarZoom(estado.zoom - 10); salvarPrefs(); }
@@ -3420,7 +3674,7 @@ async function carregarMinis(ul) {
 }
 
 /* =================================================================== prévias das ferramentas (antes e depois) */
-const PV_MODO = { f_comprimir: "comparar", f_imagens_menores: "comparar", f_aumentar: "comparar", f_cortar: "corte", imagens_pdf: "paginas" };
+const PV_MODO = { f_fundo: "comparar", f_comprimir: "comparar", f_imagens_menores: "comparar", f_aumentar: "comparar", f_cortar: "corte", imagens_pdf: "paginas" };
 const pv = { caminho: "", fx: 0.5, fy: 0.5, seq: 0, timer: 0, chave: "" };
 function pvMsg(t) { $("#pvMsg").textContent = t || ""; }
 function pvElegiveis() {
@@ -3472,7 +3726,7 @@ async function pvGerar() {
   if (chave === pv.chave) return; pv.chave = chave;
   const seq = ++pv.seq, ehVideo = (pdf.arquivos.find(a => a.caminho === pv.caminho) || {}).tipo === "video";
   $("#pvComp").classList.add("pv-carregando");
-  pvMsg(ehVideo ? "Gerando um pedaço de 4 segundos com estas opções… (alguns segundos)" : (id === "f_aumentar" ? "Aumentando um pedaço da imagem…" : "Gerando a prévia…"));
+  pvMsg(ehVideo ? "Gerando um pedaço de 4 segundos com estas opções… (alguns segundos)" : (id === "f_aumentar" ? "Aumentando um pedaço da imagem…" : id === "f_fundo" ? "Tirando o fundo para a prévia… (na primeira vez a IA é baixada)" : "Gerando a prévia…"));
   const r = await api().previa_ferramenta(id, pv.caminho, op, pv.fx, pv.fy);
   if (seq !== pv.seq || r.cancelado) return;
   $("#pvComp").classList.remove("pv-carregando");
@@ -3603,6 +3857,168 @@ $("#ctVideo").addEventListener("timeupdate", () => {
 });
 $("#ctMarcaIni").onclick = () => { $("#ctIni").value = $("#ctVideo").currentTime; ctParaCampos("ini"); };
 $("#ctMarcaFim").onclick = () => { $("#ctFim").value = $("#ctVideo").currentTime; ctParaCampos("fim"); };
+
+/* =================================================================== mandar para o celular */
+const cel = { timer: null, ligado: false, conectado: false };
+async function celAbrir() {
+  const r = await api().celular_ligar();
+  if (r.erro) { $("#celQrMsg").textContent = "! Não consegui ligar: " + r.erro; $("#celQr").hidden = true; return; }
+  celInfo(r);
+  clearInterval(cel.timer);
+  cel.timer = setInterval(async () => celInfo(await api().celular_estado()), 2500);
+}
+function celParar() { clearInterval(cel.timer); cel.timer = null; }
+function celInfo(r) {
+  if (!r) return;
+  cel.ligado = !!r.ligado; cel.conectado = !!r.conectado;
+  if (r.qr) { $("#celQr").src = r.qr; $("#celQr").hidden = false; $("#celQrMsg").hidden = true; }
+  if (!r.ligado) { $("#celQr").hidden = true; $("#celQrMsg").hidden = false; $("#celQrMsg").textContent = "Desligado. Clique em “Mandar para o celular” de novo para ligar."; }
+  if (r.url) $("#celUrl").textContent = "Ou digite no navegador do celular: " + r.url;
+  $("#celAuto").checked = !!r.auto;
+  if (r.pasta) $("#celPasta").textContent = r.pasta;
+  $("#celEstado").classList.toggle("ok", cel.conectado);
+  $("#celEstadoTxt").textContent = !r.ligado ? "Desligado" : cel.conectado ? `Celular conectado${r.aparelho && r.aparelho !== "celular" ? " (" + r.aparelho + ")" : ""}` : "Esperando o celular abrir a página";
+  $("#r-celular").textContent = !r.ligado ? "pelo Wi-Fi de casa" : cel.conectado ? "celular conectado" : "esperando o celular";
+  if (r.enviados) {
+    $("#celEnviadosVazio").hidden = r.enviados.length > 0;
+    $("#celEnviados").innerHTML = r.enviados.map(a => `<li><span class="nome" title="${esc(a.caminho)}">${esc(a.nome)}</span>
+      <span class="meta">${tamanho(a.tamanho)} · ${a.baixado ? "✓ salvo no celular" : "esperando o celular"}</span>
+      <button class="mini" data-tirar="${a.id}" aria-label="Tirar ${esc(a.nome)} da página do celular" title="Tirar da página do celular">×</button></li>`).join("");
+    $("#celEnviados").querySelectorAll("[data-tirar]").forEach(b => b.onclick = async () => { await api().celular_tirar(+b.dataset.tirar); celInfo(await api().celular_estado()); });
+  }
+  if (r.recebidos) {
+    $("#celRecebidosVazio").hidden = r.recebidos.length > 0;
+    $("#celRecebidos").innerHTML = r.recebidos.map((a, i) => `<li><span class="nome" title="${esc(a.caminho)}">${esc(a.nome)}</span>
+      <span class="meta">${tamanho(a.tamanho)}</span><button class="btn" data-ab="${i}">Abrir</button><button class="btn" data-pa="${i}">Abrir pasta</button></li>`).join("");
+    $("#celRecebidos").querySelectorAll("[data-ab]").forEach(b => b.onclick = () => api().abrir_arquivo(r.recebidos[+b.dataset.ab].caminho));
+    $("#celRecebidos").querySelectorAll("[data-pa]").forEach(b => b.onclick = () => api().mostrar_arquivo(r.recebidos[+b.dataset.pa].caminho));
+  }
+}
+async function celMandar(caminhos, botao) {
+  caminhos = (caminhos || []).filter(Boolean); if (!caminhos.length) return;
+  const r = await api().celular_mandar(caminhos);
+  if (r.erro) { log("Celular: " + r.erro, "erro"); if (botao) botao.textContent = "Não deu"; return; }
+  const n = (r.arquivos || []).length;
+  if (botao) { botao.textContent = "✓ Mandado"; botao.disabled = true; }
+  if (!r.conectado) {
+    log(`${n} arquivo(s) esperando o celular. Abra “Mandar para o celular” e leia o QR Code.`, "aviso");
+    if (botao && abaAtual() !== "celular") avisarSeLonge("Falta conectar o celular", "Abra “Mandar para o celular” e leia o QR Code.");
+  } else log(`✓ ${n} arquivo(s) mandado(s) para o celular.`, "ok");
+  if (abaAtual() === "celular") celInfo(await api().celular_estado());
+}
+function celEvento(e) {
+  if (e.fase === "recebeu") { log(`Chegou do celular: ${e.nome}`, "ok"); avisarSeLonge("Chegou do celular", e.nome); }
+  if (e.fase === "conectou") log(`Celular conectado (${e.aparelho}).`, "ok");
+  if (e.fase === "mandou") log(`Mandado sozinho para o celular: ${e.arquivos.map(a => a.nome).join(", ")}`);
+  if (abaAtual() === "celular") api().celular_estado().then(celInfo);
+}
+$("#celEscolher").onclick = async () => {
+  const r = await api().celular_escolher();
+  if (r.erro) { log("Celular: " + r.erro, "erro"); return; }
+  celInfo(await api().celular_estado());
+};
+$("#celAuto").onchange = e => api().celular_auto(e.target.checked);
+$("#celDesligar").onclick = async () => { await api().celular_desligar(); celParar(); celInfo(await api().celular_estado()); };
+$("#celNovo").onclick = async () => { celInfo(await api().celular_novo_codigo()); log("Código novo criado: leia o QR Code de novo no celular.", "ok"); };
+
+/* =================================================================== assinar PDF */
+const as_ = { img: "", prop: 0.35, x: 0.58, y: 0.8, w: 0.3, pag: 0, total: 1, cor: "#111111", iniciado: false, tracos: 0 };
+function asIniciar() {
+  if (as_.iniciado) { asCarregarPagina(); return; }
+  as_.iniciado = true;
+  const c = $("#asPad"), g = c.getContext("2d");
+  let ant = null, meio = null;
+  const ponto = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
+  c.addEventListener("pointerdown", e => { c.setPointerCapture(e.pointerId); ant = meio = ponto(e); g.beginPath(); g.arc(ant[0], ant[1], 1.6, 0, 7); g.fillStyle = as_.cor; g.fill(); });
+  c.addEventListener("pointermove", e => {
+    if (!ant) return;
+    const p = ponto(e), m = [(ant[0] + p[0]) / 2, (ant[1] + p[1]) / 2];
+    g.strokeStyle = as_.cor; g.lineWidth = 4.2; g.lineCap = g.lineJoin = "round";
+    g.beginPath(); g.moveTo(meio[0], meio[1]); g.quadraticCurveTo(ant[0], ant[1], m[0], m[1]); g.stroke();
+    ant = p; meio = m;
+  });
+  const fim = () => { if (!ant) return; ant = null; as_.tracos++; asDoPad(); };
+  c.addEventListener("pointerup", fim); c.addEventListener("pointercancel", fim);
+  $("#asLimpar").onclick = () => { g.clearRect(0, 0, c.width, c.height); as_.tracos = 0; as_.img = ""; $("#asCaixa").hidden = true; $("#asMsg").textContent = "Limpo. Desenhe a assinatura."; };
+  document.querySelectorAll(".as-cor").forEach(b => b.onclick = () => {
+    as_.cor = b.dataset.cor; document.querySelectorAll(".as-cor").forEach(x => x.setAttribute("aria-checked", x === b));
+    if (as_.tracos) {                                   // repinta o que já foi desenhado com a cor nova
+      const d = g.getImageData(0, 0, c.width, c.height), [r, gg, bb] = [1, 3, 5].map(i => parseInt(as_.cor.slice(i, i + 2), 16));
+      for (let i = 0; i < d.data.length; i += 4) if (d.data[i + 3]) { d.data[i] = r; d.data[i + 1] = gg; d.data[i + 2] = bb; }
+      g.putImageData(d, 0, 0); asDoPad();
+    }
+  });
+  $("#asImagem").onclick = async () => {
+    const r = await api().assinatura_de_imagem();
+    if (r.erro) { $("#asMsg").textContent = "! " + r.erro; return; }
+    if (r.imagem) { asUsar(r.imagem); $("#asMsg").textContent = "Foto pronta: o fundo do papel foi tirado. Arraste para o lugar certo."; }
+  };
+  $("#asAnt").onclick = () => { if (as_.pag > 0) { as_.pag--; asCarregarPagina(); } };
+  $("#asProx").onclick = () => { if (as_.pag < as_.total - 1) { as_.pag++; asCarregarPagina(); } };
+  // arrastar e redimensionar a assinatura em cima da página
+  const caixa = $("#asCaixa"), pag = $("#asPagina");
+  let arr = null;
+  caixa.addEventListener("pointerdown", e => {
+    e.preventDefault(); caixa.setPointerCapture(e.pointerId);
+    const r = pag.getBoundingClientRect();
+    arr = { modo: e.target === $("#asAlca") ? "tam" : "mover", x0: e.clientX, y0: e.clientY, x: as_.x, y: as_.y, w: as_.w, W: r.width, H: r.height };
+  });
+  caixa.addEventListener("pointermove", e => {
+    if (!arr) return;
+    const dx = (e.clientX - arr.x0) / arr.W, dy = (e.clientY - arr.y0) / arr.H;
+    if (arr.modo === "mover") { as_.x = arr.x + dx; as_.y = arr.y + dy; }
+    else as_.w = Math.max(0.05, Math.min(0.9, arr.w + dx));
+    asPosicionar();
+  });
+  const solta = () => { arr = null; };
+  caixa.addEventListener("pointerup", solta); caixa.addEventListener("pointercancel", solta);
+  caixa.tabIndex = 0;
+  caixa.addEventListener("keydown", e => {        // teclado: setas mexem, + e − mudam o tamanho
+    const k = { ArrowLeft: [-.01, 0], ArrowRight: [.01, 0], ArrowUp: [0, -.01], ArrowDown: [0, .01] }[e.key];
+    if (k) { as_.x += k[0]; as_.y += k[1]; } else if (e.key === "+" || e.key === "=") as_.w += .02; else if (e.key === "-") as_.w -= .02; else return;
+    e.preventDefault(); asPosicionar();
+  });
+  api().assinatura_salva().then(d => { if (d && !as_.img) { asUsar(d); $("#asMsg").textContent = "Usando a assinatura guardada. Para trocar, desenhe de novo ou clique em Limpar."; } });
+  asCarregarPagina();
+}
+function asDoPad() {                         // recorta o desenho (sem sobras) e usa como assinatura
+  const c = $("#asPad"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+  let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 10) {
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  if (x1 < 0) return;
+  const m = 6, t = document.createElement("canvas");
+  x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(c.width - 1, x1 + m); y1 = Math.min(c.height - 1, y1 + m);
+  t.width = x1 - x0 + 1; t.height = y1 - y0 + 1;
+  t.getContext("2d").drawImage(c, x0, y0, t.width, t.height, 0, 0, t.width, t.height);
+  asUsar(t.toDataURL("image/png"));
+  $("#asMsg").textContent = "Pronto. Arraste a assinatura na página para o lugar certo.";
+}
+function asUsar(dado) {
+  const im = new Image();
+  im.onload = () => { as_.img = dado; as_.prop = im.naturalHeight / Math.max(1, im.naturalWidth); $("#asCaixaImg").src = dado; asPosicionar(); };
+  im.src = dado;
+}
+async function asCarregarPagina() {
+  const a = pdf.arquivos.find(x => x.tipo === "pdf" || /\.pdf$/i.test(x.caminho));
+  $("#asVazio").hidden = !!a; $("#asPagImg").hidden = !a;
+  if (!a) { $("#asCaixa").hidden = true; $("#asPagTxt").textContent = "Página"; return; }
+  as_.total = a.paginas || 1; as_.pag = Math.min(as_.pag, as_.total - 1);
+  $("#asPagTxt").textContent = `Página ${as_.pag + 1} de ${as_.total}`;
+  $("#asAnt").disabled = as_.pag === 0; $("#asProx").disabled = as_.pag >= as_.total - 1;
+  const url = await api().pdf_miniatura(a.caminho, as_.pag, 720);
+  if (url) { $("#asPagImg").src = url; $("#asPagImg").onload = asPosicionar; }
+}
+function asPosicionar() {
+  const im = $("#asPagImg"); if (!as_.img || im.hidden || !im.naturalWidth) { $("#asCaixa").hidden = !as_.img || im.hidden; return; }
+  const asp = im.naturalWidth / im.naturalHeight;                // largura / altura da página
+  as_.w = Math.max(0.05, Math.min(0.9, as_.w));
+  const h = as_.w * as_.prop * asp;                              // altura da assinatura em fração da página
+  as_.x = Math.max(0, Math.min(1 - as_.w, as_.x)); as_.y = Math.max(0, Math.min(1 - h, as_.y));
+  const c = $("#asCaixa"); c.hidden = false;
+  c.style.left = as_.x * 100 + "%"; c.style.top = as_.y * 100 + "%"; c.style.width = as_.w * 100 + "%"; c.style.height = h * 100 + "%";
+}
 
 /* =================================================================== atualização do app */
 const atu = { info: null, ocupado: false };
@@ -3813,6 +4229,7 @@ const dz = { aba: "fontes", iniciado: false, google: null, pc: [], instaladas: n
 const AMOSTRA = "Uma boa fonte muda tudo · Áá Çç Ññ 0123";
 const NOME_CAT = { serifa: "Serifada", sem: "Sem serifa", display: "Display", manuscrita: "Manuscrita", mono: "Monoespaçada" };
 
+const DZ_PRIMEIRA = { grafico: "fontes", ambientes: "texturas", cad: "cadblocos" };
 function abrirDesign() {
   if (!dz.iniciado) {
     dz.iniciado = true;
@@ -3822,7 +4239,7 @@ function abrirDesign() {
   resumoDesign();
 }
 function resumoDesign() {
-  $("#r-design").textContent = { fontes: "Fontes", texgraf: "Texturas", mockups: "Mockups", achar: "Achar a fonte", cores: "Cores", texturas: "Ambientes · texturas", skp: "Ambientes · cores", pisos: "Ambientes · pisos", fotomat: "Ambientes · foto", ceus: "Ambientes · céus", calc: "Ambientes · contas", prancha: "Ambientes · prancha", render: "Ambientes · render" }[dz.aba];
+  $("#r-design").textContent = { fontes: "Fontes", texgraf: "Texturas", mockups: "Mockups", achar: "Achar a fonte", cores: "Cores", texturas: "Ambientes · texturas", skp: "Ambientes · cores", pisos: "Ambientes · pisos", fotomat: "Ambientes · foto", ceus: "Ambientes · céus", calc: "Ambientes · contas", prancha: "Ambientes · prancha", render: "Ambientes · render", icones: "Ícones", fotos: "Fotos grátis", cadblocos: "CAD · blocos", cadimg: "CAD · imagem → DXF" }[dz.aba];
 }
 function irDz(nome, focar) {
   dz.aba = nome;
@@ -3839,6 +4256,9 @@ function irDz(nome, focar) {
   if (nome === "texturas" && !tx.iniciado) { tx.iniciado = true; carregarTexturas(); }
   if (nome === "texgraf" || nome === "mockups" || nome === "skp") iniciarGerador(nome);
   if (["pisos", "fotomat", "ceus", "calc", "prancha", "render"].includes(nome)) iniciarAmb(nome);
+  if (nome === "icones") setTimeout(() => $("#icBusca").focus(), 50);
+  if (nome === "fotos") setTimeout(() => $("#foBusca").focus(), 50);
+  if (nome === "cadblocos") cbIniciar();
   resumoDesign();
 }
 
@@ -3884,10 +4304,165 @@ async function baixarTextura(it, li, btn) {
   log(`Textura “${it.nome}” (${res}) salva em ${r.pasta}`, "ok");
 }
 
+/* ---------- Ícones grátis (Iconify) */
+const ic = { pagina: 0, pedido: 0, busca: "", itens: [] };
+async function icBuscar(mais) {
+  const busca = $("#icBusca").value.trim(); if (!busca) return;
+  const meu = ++ic.pedido;
+  if (!mais) { ic.pagina = 0; $("#icLista").innerHTML = ""; }
+  $("#icInfo").textContent = "Procurando…"; $("#icMais").hidden = true;
+  const r = await api().design_icones(busca, $("#icEstilo").value, ic.pagina);
+  if (meu !== ic.pedido) return;
+  if (!r || r.erro) { $("#icInfo").textContent = "! " + ((r && r.erro) || "Não consegui buscar."); return; }
+  $("#icInfo").textContent = r.total ? `${r.total} ícones${r.busca_en ? ` (busquei “${r.busca_en}”)` : ""}. Clique para salvar como ${$("#icFormato").value.toUpperCase()}.` : "Nada encontrado. Tente outra palavra (em inglês costuma achar mais).";
+  const cor = encodeURIComponent($("#icCor").value);
+  for (const it of r.itens) {
+    const li = document.createElement("li");
+    const [pre, nome] = it.id.split(":");
+    li.innerHTML = `<button type="button" class="ic-item" title="${esc(it.nome)} · ${esc(it.colecao)} · licença ${esc(it.licenca)}${it.credito ? " (pede crédito)" : ""}" aria-label="Salvar o ícone ${esc(it.nome)}, da coleção ${esc(it.colecao)}">
+      <img loading="lazy" alt="" data-src="https://api.iconify.design/${pre}/${nome}.svg?height=48&color=${cor}"><span>${esc(it.nome)}</span></button>`;
+    li.querySelector("button").onclick = e => icSalvar(it, e.currentTarget);
+    $("#icLista").appendChild(li);
+  }
+  icCores();
+  $("#icMais").hidden = !r.mais;
+}
+function icCores() {
+  const cor = encodeURIComponent($("#icCor").value);
+  document.querySelectorAll("#icLista img").forEach(im => {
+    const base = (im.dataset.src || im.src).replace(/color=[^&]*/, "color=" + cor);
+    im.dataset.src = base; im.src = base;
+  });
+  const fundo = $("#icCor").value.toLowerCase();
+  const claro = parseInt(fundo.slice(1, 3), 16) * .3 + parseInt(fundo.slice(3, 5), 16) * .59 + parseInt(fundo.slice(5, 7), 16) * .11 > 200;
+  $("#icLista").classList.toggle("ic-escuro", claro);
+}
+async function icSalvar(it, botao) {
+  const fmt = $("#icFormato").value;
+  botao.classList.add("salvando");
+  const r = await api().design_baixar_icone(it.id, fmt, $("#icCor").value, +$("#icTam").value);
+  botao.classList.remove("salvando");
+  if (r.erro) { $("#icInfo").textContent = "! " + r.erro; return; }
+  botao.classList.add("salvo");
+  $("#icInfo").innerHTML = `✓ Salvo: ${esc(r.nome)} (licença ${esc(it.licenca)}${it.credito ? ", dê o crédito a " + esc(it.autor || it.colecao) : ""}). <button class="txt" id="icPasta">Abrir pasta</button>`;
+  $("#icPasta").onclick = () => api().mostrar_arquivo(r.caminho);
+}
+let icTimer = null;
+$("#icBusca").addEventListener("input", () => { clearTimeout(icTimer); icTimer = setTimeout(() => icBuscar(), 450); });
+$("#icBusca").addEventListener("keydown", e => { if (e.key === "Enter") { clearTimeout(icTimer); icBuscar(); } });
+$("#icEstilo").onchange = () => icBuscar();
+$("#icCor").oninput = icCores;
+$("#icFormato").onchange = () => { $("#icTamRot").hidden = $("#icFormato").value === "svg"; };
+$("#icMais").onclick = () => { ic.pagina++; icBuscar(true); };
+
+/* ---------- Fotos grátis (Openverse / Wikimedia Commons) */
+const fo = { pagina: 1, pedido: 0 };
+async function foBuscar(mais) {
+  const busca = $("#foBusca").value.trim(); if (!busca) return;
+  const meu = ++fo.pedido;
+  if (!mais) { fo.pagina = 1; $("#foLista").innerHTML = ""; }
+  $("#foInfo").textContent = "Procurando…"; $("#foMais").hidden = true;
+  const r = await api().design_fotos(busca, $("#foOri").value, fo.pagina);
+  if (meu !== fo.pedido) return;
+  if (!r || r.erro) { $("#foInfo").textContent = "! " + ((r && r.erro) || "Não consegui buscar."); return; }
+  $("#foInfo").textContent = (r.aviso ? r.aviso + " " : "") + (r.itens.length ? `Fotos do ${r.site}. Clique na foto para ver no site.` : "Nada encontrado. Tente outra palavra.");
+  for (const it of r.itens) {
+    const li = document.createElement("li");
+    li.innerHTML = `<button type="button" class="tex-img" data-ver aria-label="Ver ${esc(it.titulo)} no site"><img loading="lazy" alt="" src="${esc(it.miniatura)}"></button>
+      <div class="tex-info"><b title="${esc(it.titulo)}">${esc(it.titulo)}</b></div>
+      <div class="fo-cred">${esc(it.autor).slice(0, 60)} · <span title="${esc(it.licenca)}">${esc(it.licenca)}</span>${it.largura ? ` · ${it.largura}×${it.altura}` : ""}</div>
+      <div class="tex-acoes"><button class="btn" data-baixar>Baixar</button><span class="dica" data-st></span></div>`;
+    li.querySelector("[data-ver]").onclick = () => it.pagina && api().abrir_link(it.pagina);
+    li.querySelector("[data-baixar]").onclick = async e => {
+      const b = e.currentTarget, st = li.querySelector("[data-st]");
+      b.disabled = true; st.textContent = "Baixando…";
+      const x = await api().design_baixar_foto(it);
+      b.disabled = false;
+      if (x.erro) { st.textContent = "! " + x.erro; return; }
+      st.innerHTML = `✓ ${it.credito ? "Salva (crédito no .txt)" : "Salva"} · <button class="txt">Abrir pasta</button>`;
+      st.querySelector("button").onclick = () => api().mostrar_arquivo(x.caminho);
+    };
+    $("#foLista").appendChild(li);
+  }
+  $("#foMais").hidden = !r.mais;
+}
+$("#foBusca").addEventListener("keydown", e => { if (e.key === "Enter") foBuscar(); });
+let foTimer = null;
+$("#foBusca").addEventListener("input", () => { clearTimeout(foTimer); foTimer = setTimeout(() => foBuscar(), 800); });
+$("#foOri").onchange = () => foBuscar();
+$("#foMais").onclick = () => { fo.pagina++; foBuscar(true); };
+
+/* ---------- CAD: blocos grátis */
+const cb = { iniciado: false, itens: [], marcados: new Set(), dwg: false };
+const CB_SITES = [["CAD Blocos (cadblocos.arq.br)", "https://www.cadblocos.arq.br/"], ["Bibliocad", "https://www.bibliocad.com/pt/"],
+                  ["CAD Blocks Free", "https://www.cadblocksfree.com/"], ["DWGmodels", "https://dwgmodels.com/"], ["First In Architecture", "https://www.firstinarchitecture.co.uk/cad-blocks/"]];
+async function cbIniciar() {
+  if (cb.iniciado) return;
+  cb.iniciado = true;
+  $("#cbSites").innerHTML = CB_SITES.map(([n, u], i) => `<button class="btn" data-site="${i}">${esc(n)}</button>`).join("");
+  $("#cbSites").querySelectorAll("[data-site]").forEach(b => b.onclick = () => api().abrir_link(CB_SITES[+b.dataset.site][1]));
+  $("#cbInfo").textContent = "Carregando…";
+  const r = await api().cad_blocos();
+  cb.itens = r.itens; cb.dwg = r.dwg;
+  ciFormatos();
+  const cats = [...new Set(cb.itens.map(x => x.categoria))];
+  $("#cbLista").innerHTML = cats.map(c => `<h3 class="rotulo-bloco cb-cat">${esc(c)}</h3><ul class="cb-grade">` +
+    cb.itens.filter(x => x.categoria === c).map(x => `<li><label class="cb-item"><input type="checkbox" data-bl="${x.id}"><span class="cb-svg" aria-hidden="true">${x.svg}</span><span>${esc(x.nome)}</span></label></li>`).join("") + "</ul>").join("");
+  $("#cbLista").querySelectorAll("[data-bl]").forEach(i => i.onchange = () => { i.checked ? cb.marcados.add(i.dataset.bl) : cb.marcados.delete(i.dataset.bl); cbResumo(); });
+  cbResumo();
+}
+function ciFormatos() {
+  for (const id of ["#cbFormato", "#ciFormato"]) {
+    const o = $(id).querySelector('[value="dwg"]');
+    o.disabled = !cb.dwg; o.textContent = cb.dwg ? "DWG" : "DWG (precisa do ODA File Converter, grátis)";
+  }
+}
+function cbResumo() {
+  const n = cb.marcados.size;
+  $("#cbInfo").textContent = n ? `${n} bloco(s) marcado(s).` : `${cb.itens.length} blocos. Marque os que quiser e clique em “Salvar marcados”. Medidas reais, desenhados em planta (vistos de cima).`;
+  $("#cbSalvar").disabled = !n;
+  $("#cbTodos").textContent = n === cb.itens.length ? "Desmarcar todos" : "Marcar todos";
+}
+$("#cbTodos").onclick = () => {
+  const todos = cb.marcados.size !== cb.itens.length;
+  cb.marcados = new Set(todos ? cb.itens.map(x => x.id) : []);
+  $("#cbLista").querySelectorAll("[data-bl]").forEach(i => i.checked = todos);
+  cbResumo();
+};
+$("#cbSalvar").onclick = async () => {
+  $("#cbSalvar").disabled = true; $("#cbInfo").textContent = "Salvando…";
+  const r = await api().cad_salvar_blocos([...cb.marcados], $("#cbUni").value, $("#cbFormato").value, $("#cbJuntos").checked);
+  $("#cbSalvar").disabled = false;
+  if (r.erro) { $("#cbInfo").textContent = "! " + r.erro; return; }
+  $("#cbInfo").textContent = `✓ Pronto: ${r.arquivos.length} arquivo(s) na pasta Downloads\\Blocos CAD.`;
+  listaResultados($("#cbResultados"), r.arquivos);
+};
+
+/* ---------- CAD: imagem -> DXF */
+const ci = { arq: null };
+function ciUsar(a) {
+  ci.arq = a; $("#ciNome").textContent = a.nome || a.caminho.split(/[\\/]/).pop();
+  $("#ciConverter").disabled = false; $("#ciSvg").innerHTML = ""; $("#ciResultados").innerHTML = ""; $("#ciStatus").textContent = "";
+  api().design_abrir_imagem(a.caminho).then(r => { if (r && r.previa) $("#ciImg").src = r.previa; });
+}
+$("#ciEscolher").onclick = async () => { const r = await api().escolher_arquivos("imagem", false); if (r && r.length) ciUsar(r[0]); };
+$("#ciConverter").onclick = async () => {
+  if (!ci.arq) return;
+  $("#ciConverter").disabled = true; $("#ciStatus").textContent = "Convertendo…";
+  if (!cb.iniciado) { const r0 = await api().cad_blocos(); cb.dwg = r0.dwg; }
+  const r = await api().cad_imagem(ci.arq.caminho, +$("#ciLarg").value || 100, $("#ciUni").value,
+    document.querySelector('input[name="ciModo"]:checked').value, +$("#ciDet").value, $("#ciInv").checked, $("#ciFormato").value);
+  $("#ciConverter").disabled = false;
+  if (r.erro) { $("#ciStatus").textContent = "! " + r.erro; return; }
+  $("#ciSvg").innerHTML = r.svg;
+  $("#ciStatus").textContent = `✓ ${r.linhas} linha(s). Tamanho: ${r.largura} × ${r.altura} ${$("#ciUni").value}.`;
+  listaResultados($("#ciResultados"), r.arquivos);
+};
+
 /* ---------- Design gráfico / Ambientes: texturas geradas, mockups, cores para SketchUp */
 $("#dzDiv").addEventListener("click", e => {
   const b = e.target.closest("[data-v]"); if (!b) return;
-  irDz((dz.ultima || {})[b.dataset.v] || (b.dataset.v === "grafico" ? "fontes" : "texturas"));
+  irDz((dz.ultima || {})[b.dataset.v] || DZ_PRIMEIRA[b.dataset.v]);
 });
 const gr = { op: null, tg: { tipo: "papel", semente: 1, pedido: 0 }, mk: { tipo: "poster", arte: "", pedido: 0, cor: "" },
              sk: { cor: "#9fae95", nome: "Verde sálvia", acab: "fosca", semente: 7, pedido: 0 },
@@ -4891,7 +5466,7 @@ $("#salvas").addEventListener("click", async e => {
 
 /* colar imagem (Ctrl+V) em "Achar a fonte" e "Cores" */
 document.addEventListener("paste", e => {
-  if (abaAtual() !== "design" || !["achar", "cores", "mockups", "fotomat", "render", "prancha"].includes(dz.aba)) return;
+  if (abaAtual() !== "design" || !["achar", "cores", "mockups", "fotomat", "render", "prancha", "cadimg"].includes(dz.aba)) return;
   const item = [...(e.clipboardData && e.clipboardData.items || [])].find(i => i.type.startsWith("image/"));
   if (!item) return;
   e.preventDefault();
@@ -4900,6 +5475,7 @@ document.addEventListener("paste", e => {
     const r = await api().design_abrir_imagem(leitor.result);
     if (dz.aba === "achar") acharImagem(r); else if (dz.aba === "mockups") mkArte(r);
     else if (dz.aba === "fotomat") fmFoto(r); else if (dz.aba === "render") reArte(r);
+    else if (dz.aba === "cadimg") { if (r.caminho) ciUsar(r); }
     else if (dz.aba === "prancha") { if (r.caminho) { am.pr.itens.push({ tipo: "img", caminho: r.caminho, nome: "Imagem colada" }); prDesenhar(); } }
     else if (r.caminho) coresDaImagem(r.caminho);
   };

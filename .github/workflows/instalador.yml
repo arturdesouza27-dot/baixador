@@ -22,7 +22,7 @@ jobs:
       - name: Dependências
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "yt-dlp[default]" pywebview pymupdf python-docx pillow pillow-heif segno opencv-python-headless numpy pyinstaller
+          python -m pip install "yt-dlp[default]" pywebview pymupdf python-docx pillow pillow-heif segno opencv-python-headless numpy faster-whisper onnxruntime ezdxf pyinstaller
 
       - name: ffmpeg, Deno e Real-ESRGAN
         shell: pwsh
@@ -60,8 +60,11 @@ jobs:
           --hidden-import menu_contexto --hidden-import visualizador --hidden-import ferramentas_extra
           --hidden-import design --hidden-import grafico --hidden-import ambientes --hidden-import reenquadrar --hidden-import cv2 --hidden-import numpy
           --hidden-import segno --hidden-import tkinter --hidden-import tkinter.ttk --hidden-import pillow_heif
+          --hidden-import legendas --hidden-import fundo --hidden-import celular --hidden-import recursos --hidden-import cad
+          --collect-all faster_whisper --collect-all ctranslate2 --collect-all onnxruntime --hidden-import tokenizers
+          --collect-data ezdxf --hidden-import ezdxf --hidden-import ezdxf.addons.odafc
           --collect-data docx
-          --exclude-module pdf2docx --exclude-module pymupdf.layout --exclude-module matplotlib --exclude-module onnxruntime
+          --exclude-module pdf2docx --exclude-module pymupdf.layout --exclude-module matplotlib
           --hidden-import clr --collect-all pythonnet --collect-all clr_loader
           baixador.py
 
@@ -85,6 +88,9 @@ jobs:
           $p = Start-Process dist\Baixador\Baixador.exe -ArgumentList '--instalar-menu' -PassThru -Wait
           if ($p.ExitCode -ne 0) { Write-Warning "instalar-menu saiu com $($p.ExitCode)" }
           & dist\Baixador\Baixador.exe --remover-menu
+          $t = Start-Process dist\Baixador\Baixador.exe -ArgumentList '--testar-partes', "$PWD\partes.txt" -PassThru -Wait
+          Get-Content partes.txt
+          if ($t.ExitCode -ne 0) { throw "faltou alguma parte no programa (veja acima)" }
           foreach ($c in 'cv2\cv2.pyd', 'modelos\rosto_yunet.onnx', 'realesrgan\realesrgan-ncnn-vulkan.exe', 'realesrgan\models\realesrgan-x4plus.bin', 'deno\deno.exe', 'ui\index.html', 'versao_build.txt') {
             if (-not (Test-Path "dist\Baixador\_internal\$c")) { throw "faltou $c" }
           }

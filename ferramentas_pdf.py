@@ -554,8 +554,71 @@ def reorganizar(arquivos, op, destino, progresso):
     return [salvar(novo, saida)]
 
 
+def assinar(arquivos, op, destino, progresso):
+    """Põe a assinatura (imagem PNG com fundo transparente) no lugar escolhido na prévia."""
+    import base64
+    import datetime
+    dado = op.get("assinatura") or ""
+    if not dado.startswith("data:image"):
+        raise ErroPDF("Desenhe ou escolha a sua assinatura primeiro.")
+    png = base64.b64decode(dado.split(",", 1)[1])
+    x, y, w = float(op.get("x", 0.6)), float(op.get("y", 0.8)), float(op.get("w", 0.3))
+    prop = float(op.get("proporcao") or 0.35)           # altura / largura da assinatura
+    onde = op.get("onde") or "esta"
+    criados = []
+    for a in arquivos:
+        doc = abrir(a)
+        n = doc.page_count
+        alvo = range(n) if onde == "todas" else [n - 1] if onde == "ultima" else [min(max(0, int(op.get("pagina") or 0)), n - 1)]
+        for i in alvo:
+            pg = doc[i]
+            r = pg.rect                                   # como a página aparece (já girada)
+            larg = w * r.width
+            vis = pymupdf.Rect(x * r.width, y * r.height, x * r.width + larg, y * r.height + larg * prop)
+            caixa = vis * pg.derotation_matrix            # volta para as coordenadas do PDF
+            caixa.normalize()
+            pg.insert_image(caixa, stream=png, keep_proportion=True, rotate=pg.rotation, overlay=True)
+            if op.get("data"):
+                texto = datetime.date.today().strftime("%d/%m/%Y")
+                tam = max(7.0, min(11.0, larg / 12))
+                ponto = pymupdf.Point(vis.x0 + 2, vis.y1 + tam + 2) * pg.derotation_matrix
+                pg.insert_text(ponto, texto, fontsize=tam, fontname="helv", color=(0.15, 0.15, 0.15), rotate=pg.rotation)
+        criados.append(salvar(doc, nome_livre(_pasta(destino, a), f"{_base(a)} (assinado)", ".pdf")))
+    return criados
+
+
+def assinatura_de_imagem(caminho):
+    """Foto ou scan de uma assinatura no papel -> PNG transparente só com a tinta, recortado."""
+    import base64
+    import io
+
+    import numpy as np
+    from PIL import Image, ImageOps
+    with Image.open(caminho) as im:
+        im = ImageOps.exif_transpose(im).convert("RGBA")
+    if im.getextrema()[3][0] < 250:                      # já tem transparência: usa como está
+        out = im
+    else:
+        rgb = np.asarray(im.convert("RGB"), dtype=np.float32)
+        cinza = rgb.mean(axis=2)
+        fundo = np.percentile(cinza, 90)                  # o papel
+        tinta = np.clip((fundo - cinza) / max(30.0, fundo * 0.55), 0, 1)
+        tinta[tinta < 0.12] = 0
+        alfa = (tinta * 255).astype(np.uint8)
+        cor = np.clip(rgb * 0.6, 0, 255).astype(np.uint8)  # escurece a tinta (sai mais firme no PDF)
+        out = Image.fromarray(np.dstack([cor, alfa]), "RGBA")
+    caixa = out.getchannel("A").point(lambda v: 255 if v > 20 else 0).getbbox()
+    if not caixa:
+        raise ErroPDF("Não achei a assinatura nessa imagem (use uma foto da assinatura em papel claro).")
+    out = out.crop(caixa)
+    out.thumbnail((1400, 700), Image.LANCZOS)
+    buf = io.BytesIO()
+    out.save(buf, "PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
 FERRAMENTAS = {
-    "reorganizar": reorganizar,
+    "reorganizar": reorganizar, "assinar": assinar,
     "juntar": juntar, "dividir": dividir, "extrair": extrair, "remover": remover,
     "girar": girar, "comprimir": comprimir, "pdf_imagens": pdf_para_imagens,
     "imagens_pdf": imagens_para_pdf, "pdf_word": pdf_para_word, "pdf_texto": pdf_para_texto,

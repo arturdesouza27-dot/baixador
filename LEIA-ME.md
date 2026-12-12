@@ -10,9 +10,10 @@ A barra lateral tem três grupos:
 
 - **Baixar da internet:** **Vídeos e músicas**. A setinha ao lado abre **Cortar um trecho** e
   **Vídeo para redes** (9:16, 16:9, 1:1, 4:5).
-- **Arquivos:** **Converter arquivos**, **PDF** e **Mais ferramentas**. A **setinha** ao lado de
-  PDF e de Mais ferramentas abre a lista de todas as ferramentas, para ir direto na que quer.
-- **Design:** a setinha mostra **Design gráfico** e **Ambientes e SketchUp**.
+- **Arquivos:** **Converter arquivos**, **PDF**, **Mais ferramentas** e **Mandar para o celular**. A
+  **setinha** ao lado de PDF e de Mais ferramentas abre a lista de todas as ferramentas, para ir
+  direto na que quer.
+- **Design:** a setinha mostra **Design gráfico**, **Ambientes e SketchUp** e **CAD (DWG/DXF)**.
 
 A **engrenagem**, no canto de cima à direita (ou Ctrl + vírgula), abre as **Configurações**:
 **Salvar em** (a pasta dos downloads), **Histórico** e **Geral** (tema, tamanho do texto, Spotify,
@@ -70,8 +71,15 @@ O visual é em **blocos**: em tela larga, o conteúdo fica à esquerda e o cart�
 ## PDF
 
 Na seção **PDF**, as ferramentas ficam em abas em cima: **Reorganizar**, Juntar, Dividir,
-Extrair, Remover, Girar, Comprimir, Imagens → PDF, PDF → Texto, Numerar, Marca d'água,
+Extrair, Remover, Girar, Comprimir, Imagens → PDF, PDF → Texto, **Assinar**, Numerar, Marca d'água,
 Pôr senha e Tirar senha.
+
+- **Assinar:** desenhe a assinatura com o mouse (ou o dedo, em tela de toque), em preto ou azul, ou
+  use **uma foto da assinatura no papel** (o app tira o fundo branco). Veja a página do PDF, arraste a
+  assinatura até o lugar certo e puxe o canto para mudar o tamanho. Dá para assinar só a página
+  mostrada, a última ou todas (rubrica), e pôr a data de hoje embaixo. A assinatura fica guardada
+  **só neste PC** para a próxima vez. Sai como `Contrato (assinado).pdf`. (É uma assinatura
+  desenhada, como no papel; não é certificado digital.)
 
 - **Reorganizar:** mostra todas as páginas em miniatura. Arraste para mudar a ordem, gire
   (⟲ ⟳) ou tire (×) páginas. Adicione mais de um PDF para misturar as páginas deles.
@@ -149,10 +157,44 @@ recorte andando; Imagens → PDF mostra as páginas.
     arrastar a imagem da direita para ajustar o enquadramento. Teclas + e − também funcionam.
 - **QR Code:** de um link, de um texto ou da senha do Wi-Fi. Sai em PNG (e SVG, se quiser), na
   pasta Downloads.
+- **Legendar vídeo:** a IA ouve o vídeo (ou a música) e escreve a legenda sozinha, no idioma que
+  está sendo falado (ou traduz para o inglês). Dois estilos: **Reels** (palavras grandes, poucas por
+  vez, com a palavra falada em destaque na cor que você escolher) e **Clássico** (embaixo, em até 2
+  linhas). Sai o vídeo já legendado e/ou o arquivo **.srt** (para YouTube, Premiere, CapCut…). Aceita
+  arquivo do PC ou link. Três qualidades: Rápido (145 MB), Bom (485 MB) e Melhor (1,5 GB); o modelo
+  é baixado **só na primeira vez** e depois funciona sem internet.
+- **Tirar o fundo:** recorta a pessoa, o produto ou o bicho da foto com IA. Fundo transparente
+  (PNG), de uma cor, ou a própria foto desfocada; com prévia de antes e depois. O modelo (180 MB) é
+  baixado só na primeira vez.
+
+## Mandar para o celular
+
+Manda arquivos do PC para o celular (e do celular para o PC) **pelo Wi-Fi de casa**, sem cabo,
+sem conta e sem internet.
+
+1. O celular precisa estar **no mesmo Wi-Fi** que o PC.
+2. Abra **Mandar para o celular** no app e aponte a **câmera** do celular para o QR Code.
+3. Toque no link e **deixe a página aberta** (dá para pôr na tela inicial). Ela fica com a bolinha
+   verde "Conectado ao PC".
+
+Depois disso, tudo o que você mandar (botão **Escolher arquivos**, arrastar para a janela, ou o
+botão **No celular** que aparece ao lado de cada arquivo pronto) chega na página e é **baixado
+sozinho**. Ligando **Mandar sozinho tudo o que eu baixar ou criar**, cada vídeo, música, PDF,
+conversão, legenda ou foto sem fundo vai direto para o celular, sem clicar em nada (com essa opção
+ligada, a conexão já abre junto com o app). Na página do celular, **Escolher fotos ou arquivos**
+manda para o PC, na pasta Downloads\Do celular.
+
+- Na primeira vez, o **Firewall do Windows** pode perguntar: marque **Redes privadas** e clique em
+  **Permitir**. Sem isso o celular não acha o PC.
+- O endereço tem um código secreto: só quem leu o QR entra. **Gerar código novo** tira o acesso dos
+  celulares que já tinham lido.
+- Alguns celulares (principalmente iPhone) perguntam antes de salvar cada arquivo; se não baixar
+  sozinho, toque em **Salvar**.
 
 ## Design (em teste)
 
-O Design tem duas áreas, escolhidas no topo: **Design gráfico** e **Ambientes (SketchUp, 3D)**.
+O Design tem três áreas, escolhidas no topo: **Design gráfico**, **Ambientes (SketchUp, 3D)** e
+**CAD (DWG/DXF)**.
 
 ### Design gráfico
 
@@ -189,6 +231,14 @@ O Design tem duas áreas, escolhidas no topo: **Design gráfico** e **Ambientes 
   app diz que harmonia formam (com nota) e lista as **melhores combinações**, juntando harmonia e
   contraste de leitura (ótimo para texto, bom, só títulos, não use). Paletas podem ser salvas.
 
+- **Ícones:** mais de 200 mil ícones grátis de coleções abertas (Material, Phosphor, Tabler…),
+  pelo Iconify. Busque em português, escolha a cor e clique para salvar em **PNG** (fundo
+  transparente, 128 a 2048 px) ou **SVG**. Ficam em Downloads\Ícones. Cada ícone mostra a licença;
+  as que não deixam uso comercial ficam de fora.
+- **Fotos grátis:** fotos liberadas até para uso comercial, do **Openverse** (e do **Wikimedia
+  Commons**, se o Openverse estiver ocupado). Ficam em Downloads\Fotos grátis. Quando a licença pede
+  crédito ao autor, o app salva junto um .txt com o crédito pronto para copiar.
+
 ### Ambientes (SketchUp, 3D)
 
 - **Texturas realistas:** madeira, pedra, mármore, tijolo, concreto, piso, tecido, metal e muito
@@ -222,6 +272,21 @@ O Design tem duas áreas, escolhidas no topo: **Design gráfico** e **Ambientes 
   fundo claro ou escuro) em Downloads\Pranchas.
 - **Melhorar render:** luz, contraste, cor, temperatura, nitidez, vinheta, granulado e brilho nas
   luzes, com estilos prontos e botão Comparar. Salva ao lado do original com "(ajustado)" no nome.
+
+### CAD (DWG/DXF)
+
+- **Blocos grátis:** 35 blocos em planta, com medidas reais: portas (70, 80, 90, dupla, de correr),
+  janelas, camas (solteiro, casal, queen, king), sofás, poltrona, mesas com cadeiras, vaso,
+  lavatório, box, banheira, fogão, geladeira, pia de cozinha, mesa de trabalho, carro, árvores,
+  vaso com planta, pessoas, escada e seta do norte. Escolha a unidade (cm, m ou mm), marque os que
+  quiser e salve um arquivo por bloco ou **todos numa biblioteca**. Ficam em Downloads\Blocos CAD.
+  Também tem atalhos para sites com milhares de blocos grátis.
+- **Imagem → DXF:** transforma um logo (**Formas cheias**) ou um desenho/planta escaneada
+  (**Desenho a traço**) em linhas de CAD, no tamanho real que você digitar. Mostra a prévia das
+  linhas e salva ao lado da imagem.
+- **DXF ou DWG:** o app salva em **DXF**, que o AutoCAD, o SketchUp, o Revit, o LibreCAD e o
+  DraftSight abrem normalmente. Para sair direto em **DWG**, instale o **ODA File Converter**
+  (grátis, do site da Open Design Alliance): o app o encontra sozinho e libera a opção DWG.
 
 ## Botão direito do Explorador (sem abrir o app)
 

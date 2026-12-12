@@ -69,6 +69,29 @@ if len(sys.argv) >= 3 and sys.argv[1] == "--ver":
         diagnostico.erro_fatal(APP_NOME, _e, "Baixador")
     sys.exit(0)
 
+# Usado na montagem do instalador: confere se as partes que carregam bibliotecas pesadas entraram
+# no programa. Escreve o resultado no arquivo pedido e sai com 0 (tudo certo) ou 1.
+if len(sys.argv) >= 3 and sys.argv[1] == "--testar-partes":
+    _linhas, _ok = [], True
+    for _m in ("legendas", "fundo", "celular", "recursos", "cad", "faster_whisper", "ctranslate2", "onnxruntime",
+               "ezdxf", "ezdxf.addons.odafc", "segno", "cv2"):
+        try:
+            __import__(_m)
+            _linhas.append(f"ok    {_m}")
+        except Exception as _e:  # noqa: BLE001
+            _ok = False
+            _linhas.append(f"FALTA {_m}: {_e}")
+    try:
+        import cad as _cad
+        _cad.salvar_blocos(["cama_casal"], os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), "teste_cad"))
+        _linhas.append("ok    bloco DXF salvo")
+    except Exception as _e:  # noqa: BLE001
+        _ok = False
+        _linhas.append(f"FALTA bloco DXF: {_e}")
+    with open(sys.argv[2], "w", encoding="utf-8") as _f:
+        _f.write("\n".join(_linhas) + "\n")
+    sys.exit(0 if _ok else 1)
+
 # Usado pelo GERAR_EXE.bat: liga/desliga o menu do botão direito sem abrir a janela
 if len(sys.argv) >= 2 and sys.argv[1] in ("--instalar-menu", "--remover-menu"):
     import menu_contexto
@@ -666,6 +689,7 @@ class Api:
 
     # ---------------------------------------------------------------- eventos -> UI
     def _emitir(self, tipo, **dados):
+        self._auto_celular(tipo, dados)
         if not self._janela:
             return
         dados["tipo"] = tipo
@@ -701,6 +725,7 @@ class Api:
                 "paralelos": self._cfg.get("paralelos", 2),
                 "spotify_ok": bool(self._cfg.get("spotify_id") and self._cfg.get("spotify_secret")),
                 "spotify_id": self._cfg.get("spotify_id", ""),
+                "celular_auto": bool(self._cfg.get("celular_auto")),
             },
             "ffmpeg": bool(self._ffmpeg),
             "deno": bool(self._deno or shutil.which("node")),
@@ -1735,6 +1760,76 @@ class Api:
         except Exception as e:  # noqa: BLE001
             return {"erro": f"Não consegui carregar as texturas: {str(e)[:150]}"}
 
+    # ---------------------------------------------------------------- CAD: blocos e imagem -> DXF
+    def cad_blocos(self):
+        import cad
+        return {"itens": cad.lista(), "dwg": cad.odafc_instalado()}
+
+    def cad_salvar_blocos(self, ids, unidade="cm", formato="dxf", juntos=False):
+        import cad
+        import design
+        try:
+            criados = cad.salvar_blocos(list(ids or []), os.path.join(design.pasta_downloads(), "Blocos CAD"),
+                                        unidade, formato, bool(juntos))
+            return {"arquivos": self._resultado(criados)}
+        except cad.ErroCAD as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui salvar: {str(e)[:200]}"}
+
+    def cad_imagem(self, caminho, largura=100, unidade="cm", modo="contorno", detalhe=50, inverter=False, formato="dxf"):
+        import cad
+        try:
+            r = cad.imagem_para_dxf(caminho, os.path.dirname(caminho), float(largura or 100), unidade, modo,
+                                    int(detalhe), bool(inverter), formato)
+            r["arquivos"] = self._resultado([r["caminho"]])
+            return r
+        except cad.ErroCAD as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui converter: {str(e)[:200]}"}
+
+    # ---------------------------------------------------------------- ícones e fotos grátis
+    def design_icones(self, busca, estilo="", pagina=0):
+        import recursos
+        try:
+            return recursos.icones(busca, estilo, int(pagina or 0))
+        except recursos.ErroRecurso as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui buscar os ícones: {str(e)[:150]}"}
+
+    def design_baixar_icone(self, ident, formato="png", cor="#000000", tamanho=512):
+        import design
+        import recursos
+        try:
+            c = recursos.baixar_icone(ident, formato, cor, tamanho, os.path.join(design.pasta_downloads(), "Ícones"))
+            return {"caminho": c, "nome": os.path.basename(c), "pasta": os.path.dirname(c)}
+        except recursos.ErroRecurso as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui salvar o ícone: {str(e)[:150]}"}
+
+    def design_fotos(self, busca, orientacao="", pagina=1):
+        import recursos
+        try:
+            return recursos.fotos(busca, orientacao, int(pagina or 1))
+        except recursos.ErroRecurso as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui buscar as fotos: {str(e)[:150]}"}
+
+    def design_baixar_foto(self, item):
+        import design
+        import recursos
+        try:
+            c = recursos.baixar_foto(item or {}, os.path.join(design.pasta_downloads(), "Fotos grátis"))
+            return {"caminho": c, "nome": os.path.basename(c), "pasta": os.path.dirname(c)}
+        except recursos.ErroRecurso as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui baixar a foto: {str(e)[:150]}"}
+
     def design_baixar_textura(self, site, ident, nome="", resolucao="4K", tudo=False):
         """Baixa para Downloads/Texturas/<nome> (resolução). Avisa o andamento pelo evento "textura"."""
         import design
@@ -2240,12 +2335,155 @@ class Api:
         subprocess.Popen(cmd, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if not getattr(sys, "frozen", False) else 0)
         return True
 
-    def pdf_miniatura(self, caminho, pagina):
+    # ---------------------------------------------------------------- mandar para o celular
+    def _auto_celular(self, tipo, dados):
+        """Com a opção ligada, tudo o que o app baixa ou cria vai sozinho para o celular."""
+        try:
+            if not (getattr(self, "_celular", None) and self._celular.ligado and self._cfg.get("celular_auto")):
+                return
+            caminhos = []
+            if tipo == "item" and dados.get("estado") == "pronto" and dados.get("arquivo"):
+                caminhos = [dados["arquivo"]]
+            elif tipo in ("pdf_fim", "conv_fim") and dados.get("arquivos"):
+                caminhos = [a["caminho"] for a in dados["arquivos"]]
+            if caminhos:
+                novos = self._celular.mandar(caminhos)
+                if novos and self._janela:
+                    self._janela.evaluate_js(f"window.app && app.evento({json.dumps({'tipo': 'celular', 'fase': 'mandou', 'arquivos': novos})})")
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _ponte_celular(self):
+        import celular
+        if not getattr(self, "_celular", None):
+            dados = self._cfg.get("celular") or {}
+            pasta = os.path.join(self._cfg.get("pasta") or os.path.join(os.path.expanduser("~"), "Downloads"),
+                                 "Do celular")
+            self._celular = celular.Ponte(pasta, aviso=self._emitir, porta=dados.get("porta"), token=dados.get("token"))
+        return self._celular
+
+    def celular_ligar(self):
+        try:
+            p = self._ponte_celular()
+            info = p.ligar()
+        except Exception as e:  # noqa: BLE001
+            return {"erro": str(e)[:200]}
+        if self._cfg.get("celular") != {"porta": p.porta, "token": p.token}:
+            self._cfg["celular"] = {"porta": p.porta, "token": p.token}
+            salvar_config(self._cfg)
+        diagnostico.passo(f"celular: ligado na porta {p.porta}")
+        info["qr"] = self._qr_svg(info["url"])
+        info["auto"] = bool(self._cfg.get("celular_auto"))
+        info["pasta"] = p.pasta_recebidos
+        return info
+
+    def _qr_svg(self, texto):
+        import base64
+        import io
+        import segno
+        b = io.BytesIO()
+        segno.make(texto, error="m", micro=False).save(b, kind="svg", scale=8, border=2, dark="#000", light="#fff")
+        return "data:image/svg+xml;base64," + base64.b64encode(b.getvalue()).decode()
+
+    def celular_estado(self):
+        p = getattr(self, "_celular", None)
+        if not p or not p.ligado:
+            return {"ligado": False, "auto": bool(self._cfg.get("celular_auto"))}
+        info = p.info()
+        info["auto"] = bool(self._cfg.get("celular_auto"))
+        info["pasta"] = p.pasta_recebidos
+        return info
+
+    def celular_desligar(self):
+        p = getattr(self, "_celular", None)
+        if p:
+            p.desligar()
+        return True
+
+    def celular_novo_codigo(self):
+        """Troca o código secreto: o celular antigo deixa de entrar e é preciso ler o QR de novo."""
+        p = getattr(self, "_celular", None)
+        if p:
+            p.desligar()
+        self._celular = None
+        self._cfg.pop("celular", None)
+        import secrets
+        self._cfg["celular"] = {"porta": (p.porta if p else None), "token": secrets.token_urlsafe(9)}
+        salvar_config(self._cfg)
+        return self.celular_ligar()
+
+    def celular_auto(self, ligar):
+        self._cfg["celular_auto"] = bool(ligar)
+        salvar_config(self._cfg)
+        return True
+
+    def celular_mandar(self, caminhos):
+        p = self._ponte_celular()
+        if not p.ligado:
+            r = self.celular_ligar()
+            if r.get("erro"):
+                return r
+        return {"arquivos": p.mandar(caminhos), "conectado": p.conectado()}
+
+    def celular_escolher(self):
+        import webview
+        dlg = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG
+        r = self._dialogo(dlg, allow_multiple=True) if self._janela else None
+        if not r:
+            return {"arquivos": []}
+        return self.celular_mandar([r] if isinstance(r, str) else list(r))
+
+    def celular_tirar(self, ident):
+        p = getattr(self, "_celular", None)
+        if p:
+            p.tirar(ident)
+        return True
+
+    def pdf_miniatura(self, caminho, pagina, largura=170):
         import ferramentas_pdf
         try:
-            return ferramentas_pdf.miniatura(caminho, int(pagina))
+            return ferramentas_pdf.miniatura(caminho, int(pagina), int(largura))
         except Exception:  # noqa: BLE001
             return ""
+
+    # ---------------------------------------------------------------- assinatura (fica só neste PC)
+    def _arq_assinatura(self):
+        return os.path.join(_dir_config(), "assinatura.png")
+
+    def assinatura_salva(self):
+        import base64
+        try:
+            with open(self._arq_assinatura(), "rb") as f:
+                return "data:image/png;base64," + base64.b64encode(f.read()).decode()
+        except OSError:
+            return ""
+
+    def assinatura_salvar(self, dado):
+        import base64
+        try:
+            if not dado:
+                if os.path.exists(self._arq_assinatura()):
+                    os.remove(self._arq_assinatura())
+                return {"ok": True}
+            os.makedirs(os.path.dirname(self._arq_assinatura()), exist_ok=True)
+            with open(self._arq_assinatura(), "wb") as f:
+                f.write(base64.b64decode(dado.split(",", 1)[1]))
+            return {"ok": True}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": str(e)[:200]}
+
+    def assinatura_de_imagem(self):
+        import webview
+
+        import ferramentas_pdf
+        dlg = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG
+        r = self._dialogo(dlg, allow_multiple=False, file_types=("Imagens (*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.heic)",))
+        if not r:
+            return {}
+        try:
+            return {"imagem": ferramentas_pdf.assinatura_de_imagem(r[0] if isinstance(r, (list, tuple)) else r)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": str(e)[:200]}
 
     # ---------------------------------------------------------------- execução
     # ================================================================ fila de downloads
