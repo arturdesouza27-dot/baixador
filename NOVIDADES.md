@@ -1,10 +1,7 @@
 ## Novidades
 
-- Barra lateral nova e curta: Início, Favoritas, Categorias e Configurações
-- Cada categoria abre uma página com todas as ferramentas em cartões, com filtros por seção
-- Dentro de uma ferramenta, um caminho no alto mostra onde você está e abas levam às ferramentas parecidas
-- Início com um céu que muda com a hora do dia
-- Previsão do tempo opcional no Início: escolha sua cidade em Configurações (só o nome da cidade é enviado ao serviço Open-Meteo)
-- Cartões com animações ao passar o mouse e ao abrir
+- Tela de atualização nova: porcentagem grande e frases mostrando o que está acontecendo
+- Saiu o aviso de "você copiou um link" que aparecia no alto da tela
+- Some o contorno branco que às vezes aparecia em volta da tela ao abrir uma ferramenta
 
 Seus arquivos, histórico, favoritas e configurações continuam do jeito que estão.

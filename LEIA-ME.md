@@ -109,10 +109,6 @@ e **No celular** (com "Mandar sozinho" ligado, vai para o celular sem clicar).
 - **Pôr na fila:** enquanto baixa, cole mais links e aperte o botão. Eles entram na mesma fila.
 - **Histórico:** tudo o que você baixou, com busca, **Abrir**, **Abrir pasta** e **Baixar de
   novo**. Tirar algo do histórico não apaga o arquivo.
-- **Link copiado:** ao copiar um link do YouTube, do Spotify e de outros sites e voltar para a aba
-  Vídeos e músicas, ele pergunta se quer pôr o link na lista ou baixar na hora.
-- **Barra lateral:** clique nos títulos cinza (Vídeo e imagem, Arquivos, Texto, Design) para
-  mostrar ou esconder cada grupo. O app lembra como você deixou.
 - **Arrastar e soltar:** arraste arquivos para a janela. PDFs vão para **PDF**, outros arquivos
   para **Converter** (ou para a ferramenta que estiver aberta) e listas `.txt`/`.csv` para
   **Vídeos e músicas**. Também dá para arrastar um link do navegador.
