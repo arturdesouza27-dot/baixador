@@ -1249,6 +1249,32 @@
   .pp-caixa { position: relative; display: inline-block; max-width: 100%; margin-top: .3rem; }
   .pp-caixa img { display: block; max-width: 100%; max-height: 60vh; border-radius: 8px; cursor: crosshair; }
   .pp-alvo { position: absolute; width: 1.3rem; height: 1.3rem; margin: -.65rem 0 0 -.65rem; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #000, 0 2px 8px rgba(0,0,0,.5); pointer-events: none; }
+  /* 0.40: temas extras e recursos em teste */
+  html[data-variante="papel"] { --fundo: #f4efe4; --fundo2: #ebe4d4; --texto: #2b2418; --suave: #5e5444; --fraco: #857a66;
+    --linha: #dcd3bf; --linha2: #b3a88f; --forte: #2b2418; --inv: #f4efe4; --foco: #2b2418; }
+  html[data-variante="papel"] :is(.cartao, .bloco, .cat-card, .ferr-dir, .in-atalho, .fontes-lista li, .tex-lista li, main.dupla .lado-baixar) { background: #faf6ec; }
+  html[data-variante="meianoite"] { --fundo: #0d1321; --fundo2: #141c2e; --texto: #e8ecf5; --suave: #9aa6bf; --fraco: #6d7890;
+    --linha: #243049; --linha2: #3c4a68; --forte: #e8ecf5; --inv: #0d1321; --foco: #e8ecf5; }
+  html[data-variante="cafe"] { --fundo: #16110d; --fundo2: #1f1813; --texto: #f2e8dc; --suave: #b3a493; --fraco: #85776a;
+    --linha: #33281f; --linha2: #54463a; --forte: #f2e8dc; --inv: #16110d; --foco: #f2e8dc; }
+  .cfg-sel { min-width: 12rem; }
+  .cfg-lista .btn { white-space: nowrap; }
+  .cfg-teste { margin-top: 1.4rem; padding: 0; }
+  .cfg-teste > summary { cursor: pointer; padding: 1rem 1.2rem; list-style: none; display: grid; grid-template-columns: auto 1fr; gap: .1rem .6rem; align-items: center; }
+  .cfg-teste > summary::-webkit-details-marker { display: none; }
+  .cfg-teste > summary small { grid-column: 1 / -1; color: var(--suave); font-size: .85rem; }
+  .cfg-teste > summary::after { content: "▸"; position: absolute; right: 1.2rem; top: 1rem; color: var(--suave); transition: transform .2s; }
+  .cfg-teste { position: relative; } .cfg-teste[open] > summary::after { transform: rotate(90deg); }
+  .cfg-teste > .cfg-lista { padding: 0 1rem 1rem; }
+  .cfg-teste .cartao { background: transparent; }
+  .tag-teste { justify-self: start; font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; padding: .05rem .45rem; border-radius: 999px; border: 1px solid var(--linha2); color: var(--suave); }
+  .cfg-checks { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
+  .cfg-checks label { display: inline-flex; gap: .35rem; align-items: center; font-size: .92rem; cursor: pointer; }
+  .cfg-inicio { flex-wrap: wrap; }
+  .ceu[data-liso] { --c1: var(--fundo2); --c2: var(--fundo2); color: var(--texto); --ceu-txt: var(--texto); --ceu-luz: var(--suave); border: 1px solid var(--linha); }
+  .ceu[data-liso] .ceu-estrelas, .ceu[data-liso] .ceu-astro, .ceu[data-liso] .ceu-nuvem, .ceu[data-liso] .ceu-chuva { display: none; }
+  #p-inicio[data-sem~="ceu"] .ceu, #p-inicio[data-sem~="link"] :is(.in-link, .in-soltar), #p-inicio[data-sem~="cats"] :is(#inCatsRot, #inCats),
+  #p-inicio[data-sem~="fav"] :is(#inFavRot, #inFav), #p-inicio[data-sem~="usadas"] :is(#inUsadasRot, #inUsadas), #p-inicio[data-sem~="baixo"] .in-baixo { display: none !important; }
 </style>
 </head>
 <body>
@@ -1365,8 +1391,8 @@
           <button class="btn" type="submit">Salvar</button></form></div>
         <div class="cartao cfg-linha"><div><b>Tour pelo app</b><small>Mostra de novo onde fica cada coisa.</small></div>
           <button class="btn" id="btnTour">Ver o tour</button></div>
-        <div class="cartao cfg-linha"><div><b>Tema</b><small>Escuro, claro ou alto contraste.</small></div>
-          <button class="btn" id="btnTema"><span id="nomeTema">Escuro</span></button></div>
+        <div class="cartao cfg-linha"><div><b>Tema</b><small>As cores do app. “Automático” troca sozinho.</small></div>
+          <label for="cfgTema" class="sr">Tema</label><select id="cfgTema" class="cfg-sel"></select></div>
         <div class="cartao cfg-linha"><div><b>Tamanho do texto</b><small>Também dá com Ctrl + e Ctrl −.</small></div>
           <div class="linha"><button class="btn" id="btnMenos" aria-label="Diminuir o texto" title="Diminuir o texto (Ctrl −)">A−</button>
           <button class="btn" id="btnMais" aria-label="Aumentar o texto" title="Aumentar o texto (Ctrl +)">A+</button></div></div>
@@ -1377,6 +1403,26 @@
         <div class="cartao cfg-linha"><div><b>Ajuda</b><small>Como usar cada parte e os atalhos (F1).</small></div>
           <button class="btn" id="btnAjuda" aria-keyshortcuts="F1">Abrir a ajuda</button></div>
       </div>
+      <details class="cartao cfg-teste" id="cfgTeste">
+        <summary><b>Recursos em teste</b> <span class="tag-teste">teste</span><small>Coisas novas que ainda estão sendo testadas. Podem mudar ou sair.</small></summary>
+        <div class="cfg-lista">
+          <div class="cartao cfg-linha"><div><b>Seu nome</b><small>Aparece na saudação do Início (“Bom dia, Ana!”). Fica só neste PC.</small></div>
+            <form class="linha" id="cfgNomeForm"><label for="cfgNome" class="sr">Seu nome</label><input type="text" id="cfgNome" placeholder="Ex.: Ana" maxlength="30" autocomplete="off" spellcheck="false">
+            <button class="btn" type="submit">Salvar</button></form></div>
+          <div class="cartao cfg-linha"><div><b>Fundo do Início</b><small>O céu que muda com a hora, um céu fixo ou um fundo liso.</small></div>
+            <label for="cfgCeu" class="sr">Fundo do Início</label><select id="cfgCeu" class="cfg-sel">
+              <option value="auto">Céu que muda com a hora</option><option value="manha">Sempre de manhã</option><option value="por">Sempre pôr do sol</option>
+              <option value="noite">Sempre noite</option><option value="liso">Liso, sem céu</option></select></div>
+          <div class="cartao cfg-linha cfg-inicio"><div><b>O que aparece no Início</b><small>Desligue o que você não usa.</small></div>
+            <div class="cfg-checks" id="cfgInicio"></div></div>
+          <div class="cartao cfg-linha"><div><b>Separar por tipo</b><small>Vídeos vão para a subpasta “Vídeos” e músicas para “Músicas”, dentro da pasta onde você salva.</small></div>
+            <label class="interruptor"><input type="checkbox" id="cfgPorTipo" role="switch"><span class="trilho" aria-hidden="true"></span><span class="sr">Separar por tipo</span></label></div>
+          <div class="cartao cfg-linha"><div><b>Som ao terminar</b><small>Um som curto quando um download ou uma ferramenta termina.</small></div>
+            <div class="linha"><label class="interruptor"><input type="checkbox" id="cfgSom" role="switch"><span class="trilho" aria-hidden="true"></span><span class="sr">Som ao terminar</span></label>
+            <button class="btn" id="btnTestarSom">Ouvir</button></div></div>
+          <div class="cartao cfg-linha"><div><b>Também em teste</b><small>Busca rápida (Ctrl+K), fila de downloads, busca no histórico, antes e depois nas ferramentas de imagem, temas Papel, Meia-noite e Café e o tema automático.</small></div></div>
+        </div>
+      </details>
     </section>
     <!-- ================================================= BAIXAR -->
     <section class="painel" id="p-inicio" role="tabpanel" aria-labelledby="aba-inicio">
@@ -1397,7 +1443,7 @@
         <button class="btn-principal" id="inBaixar" type="submit">Baixar</button>
       </form>
       <div class="in-soltar" aria-hidden="true">ou arraste arquivos para qualquer tela: o app pergunta o que fazer com eles</div>
-      <h3 class="rotulo-bloco in-rot">Categorias</h3>
+      <h3 class="rotulo-bloco in-rot" id="inCatsRot">Categorias</h3>
       <div class="in-cats" id="inCats"></div>
       <div class="in-atalhos" id="inAtalhos" hidden></div>
       <h3 class="rotulo-bloco in-rot" id="inFavRot" hidden>Favoritas</h3>
@@ -2597,7 +2643,11 @@
 
 <script>
 const $ = s => document.querySelector(s);
-const TEMAS = [["escuro", "Escuro"], ["claro", "Claro"], ["contraste", "Alto contraste"]];
+const TEMAS = [["escuro", "Escuro"], ["claro", "Claro"], ["contraste", "Alto contraste"], ["papel", "Papel (claro, quente) · teste"],
+  ["meianoite", "Meia-noite (azul escuro) · teste"], ["cafe", "Café (escuro, quente) · teste"],
+  ["auto", "Automático: igual ao Windows · teste"], ["horario", "Automático: claro de dia, escuro à noite · teste"]];
+const TEMA_BASE = { papel: ["claro", "papel"], meianoite: ["escuro", "meianoite"], cafe: ["escuro", "cafe"] };
+const temaEscuroSO = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
 let FORMATOS = {}, estado = { tipo: "Vídeo", tema: "escuro", zoom: 100, baixando: false };
 const api = () => window.pywebview.api;
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -2615,12 +2665,21 @@ function barra(el, pct) {
 }
 
 /* ---------- tema e zoom ---------- */
-function aplicarTema(t) {
-  estado.tema = t;
-  document.documentElement.dataset.tema = t;
-  $("#nomeTema").textContent = TEMAS.find(x => x[0] === t)[1];
-  $("#btnTema").setAttribute("aria-label", "Tema: " + $("#nomeTema").textContent + ". Trocar tema");
+function temaResolver(t) {
+  if (t === "auto") return [temaEscuroSO && !temaEscuroSO.matches ? "claro" : "escuro", ""];
+  if (t === "horario") { const h = new Date().getHours(); return [h >= 7 && h < 18 ? "claro" : "escuro", ""]; }
+  return TEMA_BASE[t] || [t, ""];
 }
+function aplicarTema(t) {
+  if (!TEMAS.some(x => x[0] === t)) t = "escuro";
+  estado.tema = t;
+  const [base, variante] = temaResolver(t), h = document.documentElement;
+  h.dataset.tema = base;
+  if (variante) h.dataset.variante = variante; else delete h.dataset.variante;
+  const sel = $("#cfgTema"); if (sel && sel.value !== t) sel.value = t;
+}
+if (temaEscuroSO && temaEscuroSO.addEventListener) temaEscuroSO.addEventListener("change", () => { if (estado.tema === "auto") aplicarTema("auto"); });
+setInterval(() => { if (estado.tema === "horario") aplicarTema("horario"); }, 60 * 1000);
 function aplicarZoom(z) {
   estado.zoom = Math.max(80, Math.min(180, z));
   document.documentElement.style.fontSize = (16 * estado.zoom / 100) + "px";
@@ -4181,6 +4240,7 @@ $("#menuLigar").onclick = async () => {
 /* =================================================================== eventos vindos do Python */
 window.app = {
   evento(e) {
+    if (e.tipo === "fim" || e.tipo === "conv_fim" || e.tipo === "pdf_fim") somEvento(e);
     if (e.tipo === "site_baixa") { sbEvento(e); return; }
     if (e.tipo === "cad_dwg") { cadDwgEvento(e); return; }
     if (e.tipo === "textura") { texEvento(e); return; }
@@ -4224,7 +4284,8 @@ async function iniciarApp() {
   FORMATOS = ini.formatos;
   atuMostrar({ atual: ini.build });
   if (ini.build) setTimeout(() => atuProcurar(true), 4000);
-  aplicarTema(ini.cfg.tema in { escuro: 1, claro: 1, contraste: 1 } ? ini.cfg.tema : "escuro");
+  aplicarTema(ini.cfg.tema || "escuro");
+  $("#cfgPorTipo").checked = !!ini.cfg.pasta_por_tipo;
   aplicarZoom(ini.cfg.zoom || 100);
   estado.tela = ["9:16", "16:9", "1:1", "4:5"].includes(ini.cfg.tela) ? ini.cfg.tela : ""; $("#tela").value = estado.tela;
   if (estado.tela) memoOp.f_formato_video = { formato: estado.tela };
@@ -4252,7 +4313,10 @@ async function iniciarApp() {
   }
 }
 
-$("#btnTema").onclick = () => { const i = TEMAS.findIndex(t => t[0] === estado.tema); aplicarTema(TEMAS[(i + 1) % 3][0]); salvarPrefs(); };
+$("#cfgTema").innerHTML = TEMAS.map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join("");
+$("#cfgTema").value = estado.tema || "escuro";
+$("#cfgTema").onchange = e => { aplicarTema(e.target.value); salvarPrefs(); };
+$("#cfgPorTipo").onchange = e => api().definir_opcao("pasta_por_tipo", e.target.checked);
 $("#btnMais").onclick = () => { aplicarZoom(estado.zoom + 10); salvarPrefs(); };
 $("#btnMenos").onclick = () => { aplicarZoom(estado.zoom - 10); salvarPrefs(); };
 $("#btnAjuda").onclick = () => $("#dlgAjuda").showModal();
@@ -7402,6 +7466,43 @@ function trilhaAtualizar() {
 }
 catMontar(); navCatsDesenhar();
 
+
+/* =================================================================== 0.40: recursos em teste (nome, fundo, Início, sons) */
+function prefLer(k, p) { try { const v = localStorage.getItem(k); return v === null ? p : v; } catch (e) { return p; } }
+function prefSalvar(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* sem espaço */ } }
+const INICIO_BLOCOS = [["ceu", "Céu e saudação"], ["link", "Caixa de link"], ["cats", "Categorias"], ["fav", "Favoritas"], ["usadas", "Mais usadas"], ["baixo", "Recentes e celular"]];
+function inicioAplicar() { $("#p-inicio").dataset.sem = prefLer("bx_inicio_sem", ""); }
+$("#cfgInicio").innerHTML = INICIO_BLOCOS.map(([k, n]) => `<label><input type="checkbox" data-bloco="${k}"> ${esc(n)}</label>`).join("");
+$("#cfgInicio").querySelectorAll("input").forEach(c => {
+  c.checked = !prefLer("bx_inicio_sem", "").split(" ").includes(c.dataset.bloco);
+  c.onchange = () => { prefSalvar("bx_inicio_sem", [...$("#cfgInicio").querySelectorAll("input")].filter(x => !x.checked).map(x => x.dataset.bloco).join(" ")); inicioAplicar(); };
+});
+inicioAplicar();
+$("#cfgNome").value = prefLer("bx_nome", "");
+$("#cfgNomeForm").onsubmit = e => { e.preventDefault(); prefSalvar("bx_nome", $("#cfgNome").value.trim()); ceuAtualizar();
+  const b = $("#cfgNomeForm button"); b.textContent = "Salvo ✓"; setTimeout(() => b.textContent = "Salvar", 2000); };
+$("#cfgCeu").value = prefLer("bx_ceu", "auto");
+$("#cfgCeu").onchange = e => { prefSalvar("bx_ceu", e.target.value); ceuAtualizar(); };
+/* som curto feito na hora (sem arquivo de áudio) */
+let somCtx = null;
+function tocarSom(ok = true) {
+  try {
+    somCtx = somCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = somCtx.currentTime, notas = ok ? [659.25, 987.77] : [392, 311.13];
+    notas.forEach((f, i) => { const o = somCtx.createOscillator(), g = somCtx.createGain();
+      o.type = "sine"; o.frequency.value = f; o.connect(g); g.connect(somCtx.destination);
+      const t = t0 + i * 0.13; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+      o.start(t); o.stop(t + 0.5); });
+  } catch (e) { /* sem áudio */ }
+}
+$("#cfgSom").checked = prefLer("bx_som", "") === "1";
+$("#cfgSom").onchange = e => { prefSalvar("bx_som", e.target.checked ? "1" : ""); if (e.target.checked) tocarSom(); };
+$("#btnTestarSom").onclick = () => tocarSom();
+function somEvento(e) {
+  if (prefLer("bx_som", "") !== "1") return;
+  if (e.tipo === "fim" || e.tipo === "conv_fim") tocarSom(!e.erro);
+  else if (e.tipo === "pdf_fim") tocarSom(!e.erro);
+}
 /* =================================================================== Início: céu que muda com a hora + previsão do tempo */
 const TEMPO_NOMES = [[0, "Céu limpo", "sol"], [2, "Poucas nuvens", "parcial"], [3, "Nublado", "nuvem"], [48, "Neblina", "nuvem"], [57, "Garoa", "chuva"],
   [67, "Chuva", "chuva"], [77, "Neve", "nuvem"], [82, "Pancadas de chuva", "chuva"], [99, "Tempestade", "raio"]];
@@ -7419,8 +7520,10 @@ function ceuFase(h) { return h < 5 ? "noite" : h < 7 ? "amanhecer" : h < 12 ? "m
 const FASE_NOME = { noite: "noite", amanhecer: "amanhecer", manha: "manhã", tarde: "tarde", por: "fim de tarde" };
 function ceuAtualizar() {
   const el = $("#inCeu"); if (!el) return;
-  const d = new Date(), h = d.getHours() + d.getMinutes() / 60, fase = ceuFase(d.getHours());
+  const d = new Date(), h = d.getHours() + d.getMinutes() / 60, fundo = prefLer("bx_ceu", "auto");
+  const fase = ["manha", "por", "noite"].includes(fundo) ? fundo : ceuFase(d.getHours());
   el.dataset.fase = fase;
+  if (fundo === "liso") el.dataset.liso = "1"; else delete el.dataset.liso;
   const tp = ceu.tempo && !ceu.tempo.erro ? tempoNome(ceu.tempo.codigo)[2] : "";
   el.dataset.tempo = tp;
   /* sol de 6h às 18h e lua de 18h às 6h, num arco */
@@ -7429,7 +7532,8 @@ function ceuAtualizar() {
   a.style.left = (8 + f * 74) + "%"; a.style.top = (62 - Math.sin(f * Math.PI) * 48) + "%";
   $("#ceuHora").textContent = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + " · " + FASE_NOME[fase];
   const H = d.getHours();
-  $("#inTitulo").textContent = (H < 5 ? "Boa noite" : H < 12 ? "Bom dia" : H < 18 ? "Boa tarde" : "Boa noite") + "! O que vamos fazer?";
+  const nome = prefLer("bx_nome", "").trim();
+  $("#inTitulo").textContent = (H < 5 ? "Boa noite" : H < 12 ? "Bom dia" : H < 18 ? "Boa tarde" : "Boa noite") + (nome ? ", " + nome : "") + "! O que vamos fazer?";
 }
 function cidade() { try { return localStorage.getItem("bx_cidade") || ""; } catch (e) { return ""; } }
 async function tempoAtualizar(forcar) {

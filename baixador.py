@@ -728,6 +728,7 @@ class Api:
                 "spotify_id": self._cfg.get("spotify_id", ""),
                 "celular_auto": bool(self._cfg.get("celular_auto")),
                 "perguntar_pasta": bool(self._cfg.get("perguntar_pasta", True)),
+                "pasta_por_tipo": bool(self._cfg.get("pasta_por_tipo")),
             },
             "atualizado": "--atualizado" in sys.argv,
             "ffmpeg": bool(self._ffmpeg),
@@ -759,6 +760,14 @@ class Api:
         self._cfg["ultima_pasta"] = escolha
         salvar_config(self._cfg)
         return escolha
+
+    def definir_opcao(self, chave, valor):
+        """Opções simples guardadas no config.json (só as da lista)."""
+        if chave not in ("pasta_por_tipo",):
+            return False
+        self._cfg[chave] = bool(valor)
+        salvar_config(self._cfg)
+        return True
 
     def perguntar_pasta(self, ligar):
         self._cfg["perguntar_pasta"] = bool(ligar)
@@ -1240,6 +1249,14 @@ class Api:
             return {"erro": f"Pasta inválida: {e}"}
         tipo = p.get("tipo") if p.get("tipo") in FORMATOS else "Vídeo"
         formato = p.get("formato") if p.get("formato") in FORMATOS[tipo] else next(iter(FORMATOS[tipo]))
+        pasta_musica = pasta
+        if self._cfg.get("pasta_por_tipo"):          # Recursos em teste: Vídeos e Músicas em pastas separadas
+            pasta_musica = os.path.join(pasta, "Músicas")
+            pasta = os.path.join(pasta, "Músicas" if tipo == "Áudio" else "Vídeos")
+            try:
+                os.makedirs(pasta, exist_ok=True)
+            except OSError as e:
+                return {"erro": f"Pasta inválida: {e}"}
 
         corte = None
         if p.get("corte"):
@@ -1317,7 +1334,7 @@ class Api:
         enq = p.get("enquadrar") if tipo == "Vídeo" else None
         if not (isinstance(enq, dict) and enq.get("formato") in FORMATOS_TELA):
             enq = None
-        lote = {"opts": opts, "opts_musica": opts_musica, "pasta": pasta, "corte": corte,
+        lote = {"opts": opts, "opts_musica": opts_musica, "pasta": pasta, "pasta_musica": pasta_musica, "corte": corte,
                 "tipo": tipo, "playlist": bool(p.get("playlist")),
                 "enquadrar": enq, "gif": tipo == "Vídeo" and formato == FORMATO_GIF}
         with self._lock:
@@ -2930,7 +2947,7 @@ class Api:
                 "js_runtimes": lote["opts"].get("js_runtimes"), "logger": _LoggerMudo()}
 
     def _produzir(self, trabalhos, lote):
-        pasta = lote["pasta"]
+        pasta = lote.get("pasta_musica") or lote["pasta"]
         try:
             with yt_dlp.YoutubeDL(self._busca_opts(lote)) as busca:
                 for kind, valor in trabalhos:

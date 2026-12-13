@@ -513,9 +513,23 @@ Windows 10. Se o app não abrir, instale o "WebView2 Runtime" no site da Microso
 O SmartScreen pode avisar "aplicativo não reconhecido". Clique em
 **Mais informações → Executar assim mesmo**.
 
+## Recursos em teste
+
+Em **Configurações**, no fim da página, abra **Recursos em teste**. São coisas novas que ainda estão
+sendo testadas e podem mudar:
+
+- **Seu nome** na saudação do Início ("Bom dia, Ana!"). Fica só neste PC.
+- **Fundo do Início:** o céu que muda com a hora, um céu fixo (manhã, pôr do sol, noite) ou liso.
+- **O que aparece no Início:** desligue os blocos que você não usa (céu, link, categorias, favoritas,
+  mais usadas, recentes e celular).
+- **Separar por tipo:** vídeos vão para a subpasta "Vídeos" e músicas para "Músicas".
+- **Som ao terminar:** um som curto quando um download ou uma ferramenta termina.
+- **Temas novos** (em Tema): Papel, Meia-noite e Café, e o **automático**, que segue o Windows ou
+  fica claro de dia e escuro à noite.
+
 ## Acessibilidade
 
-- Temas **Escuro**, **Claro** e **Alto contraste**, e texto ajustável (**A− / A+**).
+- Temas **Escuro**, **Claro**, **Alto contraste** (e, em teste, Papel, Meia-noite, Café e automático), e texto ajustável (**A− / A+**).
 - Tudo funciona pelo teclado. O item em foco ganha uma borda destacada.
   - **Ctrl+Enter** baixa / executa / converte, **Esc** cancela e **F1** abre a ajuda.
   - **Ctrl+1 … 9** vai para cada seção (Ctrl+1 é o Início); **↑ ↓** anda pela barra lateral.
