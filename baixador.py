@@ -1109,6 +1109,43 @@ class Api:
         except Exception:  # noqa: BLE001
             return False
 
+    def tempo_previsao(self, cidade):
+        """Previsão do tempo para o céu do Início (Open-Meteo, grátis, sem chave).
+        Só é chamada quando a pessoa escreve uma cidade nas Configurações; manda só o nome da cidade
+        e, depois, a latitude/longitude aproximada dela."""
+        import urllib.request
+        cidade = str(cidade or "").strip()[:80]
+        if not cidade:
+            return {"erro": "sem cidade"}
+        cache = getattr(self, "_tempo_cache", None)
+        if cache and cache[0] == cidade.lower() and time.time() - cache[1] < 20 * 60:
+            return cache[2]
+
+        def pegar(url):
+            req = urllib.request.Request(url, headers={"User-Agent": "Baixador"})
+            with urllib.request.urlopen(req, timeout=12) as r:  # noqa: S310
+                return json.load(r)
+        try:
+            g = pegar("https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&format=json&name="
+                      + urllib.parse.quote(cidade))
+            achou = (g.get("results") or [None])[0]
+            if not achou:
+                return {"erro": "Não achei essa cidade. Confira o nome."}
+            lat, lon = round(float(achou["latitude"]), 2), round(float(achou["longitude"]), 2)
+            p = pegar("https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s&timezone=auto&forecast_days=4"
+                      "&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min"
+                      % (lat, lon))
+            atual, dia = p.get("current") or {}, p.get("daily") or {}
+            dias = [{"data": d, "codigo": c, "max": mx, "min": mn} for d, c, mx, mn in
+                    zip(dia.get("time", []), dia.get("weather_code", []), dia.get("temperature_2m_max", []),
+                        dia.get("temperature_2m_min", []))]
+            res = {"cidade": achou.get("name") or cidade, "temp": atual.get("temperature_2m"),
+                   "codigo": atual.get("weather_code"), "dia": atual.get("is_day", 1), "dias": dias}
+        except Exception:  # noqa: BLE001
+            return {"erro": "Sem internet, ou o serviço do tempo não respondeu."}
+        self._tempo_cache = (cidade.lower(), time.time(), res)
+        return res
+
     def notificar(self, titulo, texto):
         """Aviso do Windows (canto da tela) quando termina com o app minimizado."""
         if os.name != "nt":

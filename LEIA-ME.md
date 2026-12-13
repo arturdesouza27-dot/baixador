@@ -6,11 +6,17 @@ nenhum programa pesado. Tudo num app só, com as seções numa barra lateral.
 
 ## O que ele faz
 
-O app abre no **Início** (com uma animação de entrada): cole um link e clique em **Baixar**, use
-as **Mais usadas por você** (as ferramentas que você mais abre aparecem no topo), escolha um dos
-**atalhos** (cada ferramenta em um clique), veja os **baixados recentemente** (com Abrir, Abrir pasta e No celular) e
-se o celular está conectado. Arrastar arquivos para o Início manda PDFs para o PDF e o resto para
-Converter. Clicar em **Baixador**, no alto da barra lateral, volta para o Início.
+O app abre no **Início**. No alto há um **céu que muda com a hora do dia** (manhã, tarde, fim de
+tarde e noite, com sol ou lua no lugar certo). Logo abaixo: cole um link e clique em **Baixar**, escolha
+uma das **categorias**, veja suas **favoritas**, as **mais usadas por você**, os **baixados
+recentemente** (com Abrir, Abrir pasta e No celular) e se o celular está conectado. Arrastar arquivos
+para o Início manda PDFs para o PDF e o resto para Converter. **Início**, no alto da barra lateral,
+volta para cá.
+
+**Previsão do tempo (opcional):** em Configurações → Geral → **Previsão do tempo no Início**, escreva
+sua cidade e clique em Salvar. O céu passa a mostrar nuvens ou chuva de verdade, a temperatura e os
+próximos 3 dias. Só o nome da cidade é enviado ao serviço gratuito Open-Meteo (sem conta, sem
+cadastro); deixe vazio para desligar.
 
 **Procurar (Ctrl+K):** a caixa no alto da barra lateral acha qualquer ferramenta: digite "tirar
 fundo", "juntar pdf", "mp3", "abnt"… e aperte Enter.
@@ -30,24 +36,26 @@ volta para a tela anterior, como num navegador.
 A janela pode ficar pequena: os botões descem para baixo do nome em vez de sumir, e abaixo de uns
 560 pixels de largura a barra lateral vai para o alto.
 
-A barra lateral junta o que é parecido:
+A barra lateral é curta e fixa: **Início**, **Favoritas**, as **Categorias** e, no rodapé,
+**Configurações** e **Atualizar**. Clicar numa categoria abre uma página com todas as ferramentas dela
+em cartões, separados por seção, com **filtros** no alto para ver só uma seção:
 
-- **Baixar da internet:** **Vídeos e músicas**. A setinha ao lado abre **Cortar um trecho** e
-  **Vídeo para redes** (9:16, 16:9, 1:1, 4:5).
-- **Arquivos:** **Converter arquivos**, **PDF**, **Comprimir e QR Code** e **Mandar para o celular**.
-- **Vídeo e imagem:** **Vídeo** (legendar, GIF, vídeo para redes) e **Imagem** (tirar o fundo,
-  aumentar, diminuir).
-- **Texto:** **Revisar texto** (corrigir, parafrasear, resumir, contar, maiúsculas, limpar, comparar)
-  e **Trabalhos e documentos** (referência ABNT, salvar em Word/PDF, transcrever áudio).
+- **Vídeo e imagem:** Baixar (vídeos e músicas, cortar um trecho), Vídeo (formato para redes,
+  legendar, GIF) e Imagem (tirar o fundo, aumentar, diminuir).
+- **Arquivos:** Converter e mandar (converter, mandar para o celular), Comprimir e QR Code e as
+  ferramentas de PDF (organizar páginas, transformar, escrever no PDF, senha).
+- **Texto:** revisar texto (corrigir, parafrasear, resumir, contar, maiúsculas, limpar, comparar) e
+  trabalhos e documentos (referência ABNT, salvar em Word/PDF, transcrever áudio).
+- **Design:** Design gráfico, Ambientes e SketchUp e CAD (DWG/DXF).
 
-  Clicar no nome mostra os cartões só daquele grupo; a **setinha** ao lado abre a lista das
-  ferramentas para ir direto na que quer. Cada tela e ferramenta abre com uma animação curta (se o
-  Windows estiver com "mostrar animações" desligado, elas não aparecem).
-- **Design:** a setinha mostra **Design gráfico**, **Ambientes e SketchUp** e **CAD (DWG/DXF)**.
+Dentro de uma ferramenta, o **caminho** no alto (ex.: Vídeo e imagem › Imagem › Tirar o fundo) mostra
+onde você está: clique numa parte dele para voltar. As **abas** logo abaixo levam às ferramentas
+vizinhas da mesma seção. Os cartões sobem um pouco ao passar o mouse e "abrem" para a ferramenta com
+uma animação curta (se o Windows estiver com "mostrar animações" desligado, elas não aparecem).
 
-A **engrenagem**, no canto de cima à direita (ou Ctrl + vírgula), abre as **Configurações**:
+**Configurações**, no rodapé da barra lateral (ou Ctrl + vírgula), abre:
 **Geral** (**Salvar em**, a pasta dos downloads, **cor de destaque** (padrão, azul, verde, roxo,
-laranja ou rosa), **avisar quando terminar** (aviso no canto da tela e ícone piscando na barra de
+laranja ou rosa), **previsão do tempo no Início**, **avisar quando terminar** (aviso no canto da tela e ícone piscando na barra de
 tarefas quando algo termina com o app minimizado, com botão **Testar**), tema, tamanho do texto, Spotify,
 botão direito do Windows e ajuda) e **Histórico**. **Atualizar** fica embaixo da barra lateral; uma bolinha
 vermelha avisa que tem versão nova.

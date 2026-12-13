@@ -1042,6 +1042,148 @@
   .sem-previa svg { width: 2.4rem; height: 2.4rem; opacity: .8; }
   .sem-previa small { font-style: italic; font-size: .76rem; }
   .tex-img:hover .sem-previa { color: var(--texto); }
+
+  /* ================================================ 0.37: barra lateral por categorias + páginas com cartões */
+  .nav-antiga[hidden], .trilha[hidden] { display: none; }
+  .nav-rot { font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; color: var(--fraco); padding: .95rem 1.5rem .35rem; }
+  .nav-it { display: flex; align-items: center; gap: .7rem; width: calc(100% - 1.2rem); margin: 1px .6rem; padding: .5rem .75rem; border-radius: 10px;
+            background: none; border: 1px solid transparent; color: var(--texto); font: inherit; font-size: 1rem; text-align: left; cursor: pointer; position: relative;
+            transition: background .15s, border-color .15s, transform .15s; }
+  .nav-it svg { width: 1.15rem; height: 1.15rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; color: var(--suave); transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+  .nav-it span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav-it small { font-size: .74rem; color: var(--fraco); }
+  .nav-it:hover { background: var(--fundo2); }
+  .nav-it:hover svg { transform: scale(1.12); }
+  .nav-it[aria-current], .nav-it[aria-pressed="true"] { background: var(--fundo2); border-color: var(--linha2); font-weight: 650; }
+  .nav-it[aria-current] svg, .nav-it[aria-pressed="true"] svg { color: var(--texto); }
+  .nav-it:active { transform: scale(.97); }
+  #navInicio { margin-top: .2rem; }
+  .nav .fav-lista .sub-item { padding: .3rem .75rem; }
+  .nav-rodape { display: flex; flex-direction: column; gap: .2rem; padding: .6rem 0 0; }
+  .nav-rodape #btnAtualizar { margin: 0 .6rem; text-align: left; padding: .3rem .75rem; font-size: .85rem; color: var(--fraco); }
+  #btnConfig { position: relative; top: auto; right: auto; z-index: auto; width: calc(100% - 1.2rem); height: auto; }
+  #btnConfig.nova::after { content: ""; position: absolute; top: .55rem; left: 1.55rem; width: .5rem; height: .5rem; border-radius: 50%; background: #ff3b30; }
+  #btnConfig:hover svg { transform: rotate(45deg); }
+  #btnFav { right: 1.1rem; }
+  main { padding-right: 3.2rem; }
+  @media (max-width: 1000px) { main { padding-right: 1.6rem; } }
+
+  /* caminho no alto da ferramenta */
+  .trilha { margin: -.4rem 0 1.1rem; }
+  .trilha-caminho { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; font-size: .88rem; color: var(--fraco); }
+  .trilha-caminho button { font: inherit; background: none; border: 0; padding: .1rem .2rem; color: var(--suave); cursor: pointer; border-radius: 6px; position: relative; overflow: hidden; }
+  .trilha-caminho button:hover { color: var(--texto); text-decoration: underline; text-underline-offset: 3px; }
+  .trilha-caminho b { color: var(--texto); font-weight: 600; }
+  .trilha-abas { display: flex; flex-wrap: wrap; gap: .15rem; margin-top: .55rem; border-bottom: 1px solid var(--linha); }
+  .trilha-abas button { font: inherit; font-size: .92rem; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--suave);
+                        padding: .45rem .8rem; margin-bottom: -1px; cursor: pointer; white-space: nowrap; }
+  .trilha-abas button:hover { color: var(--texto); }
+  .trilha-abas button[aria-current] { color: var(--texto); border-bottom-color: var(--forte); font-weight: 650; }
+  main.dupla .trilha { grid-column: 1 / -1; }
+
+  /* página da categoria */
+  .cat-filtros { display: flex; flex-wrap: wrap; gap: .45rem; margin: .2rem 0 .4rem; }
+  .chip-f { font: inherit; font-size: .88rem; background: none; color: var(--suave); border: 1px solid var(--linha2); border-radius: 999px; padding: .3rem .9rem; cursor: pointer; }
+  .chip-f:hover { color: var(--texto); }
+  .chip-f[aria-pressed="true"] { background: var(--texto); color: var(--fundo); border-color: var(--texto); font-weight: 650; }
+  .cat-sec { margin: 1.5rem 0 .6rem; }
+  .cat-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(16.5rem, 100%), 1fr)); gap: .7rem; }
+  .painel:has(> .trilha:not([hidden])) #pdfVoltar { display: none; }
+  .cat-card { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); grid-template-rows: auto auto; column-gap: .8rem; align-items: center; text-align: left;
+              font: inherit; color: var(--texto); background: var(--fundo2); border: 1px solid var(--linha); border-radius: var(--raio); padding: .8rem .9rem;
+              cursor: pointer; position: relative; overflow: hidden; transition: border-color .15s, transform .2s cubic-bezier(.2,.8,.2,1), box-shadow .2s; }
+  [data-tema="claro"] .cat-card { background: #fff; }
+  .cat-card svg { grid-row: span 2; width: 2.5rem; height: 2.5rem; padding: .5rem; border-radius: 10px; background: var(--fundo); border: 1px solid var(--linha);
+                  fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; box-sizing: border-box; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+  .cat-card b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cat-card span { font-size: .8rem; color: var(--suave); font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cat-card:hover { border-color: var(--linha2); transform: translateY(-3px); box-shadow: 0 10px 24px rgba(0,0,0,.25); }
+  .cat-card:hover svg { animation: pulinho .5s cubic-bezier(.2,.8,.2,1); }
+  .cat-card:active { transform: scale(.97); }
+  .cat-card:focus-visible { outline: 2px solid var(--forte); outline-offset: 2px; }
+  .cat-fav { color: #e8a317; font-style: normal; font-size: .85em; }
+  @keyframes pulinho { 35% { transform: translateY(-4px) scale(1.08) rotate(-6deg); } 70% { transform: translateY(1px) scale(.98); } }
+  #p-cat.entrando h2, #p-cat.entrando .sub, #p-cat.entrando .cat-filtros { animation: entrar .45s cubic-bezier(.2,.8,.2,1) both; }
+  #p-cat.entrando .cat-sec { animation: entrar .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(80ms + var(--j, 0) * 60ms); }
+  #p-cat.entrando .cat-card { animation: surgir .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(100ms + var(--j, 0) * 35ms); }
+  #p-cat.entrando .cat-card svg { animation: icone .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(180ms + var(--j, 0) * 35ms); }
+  .onda { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--texto); opacity: .25; pointer-events: none;
+          animation: onda .55s ease-out forwards; }
+  @keyframes onda { to { transform: scale(40); opacity: 0; } }
+  .card-voa { position: fixed; z-index: 70; border-radius: var(--raio); background: var(--fundo2); border: 1px solid var(--linha2); pointer-events: none;
+              transition: left .42s cubic-bezier(.2,.8,.2,1), top .42s cubic-bezier(.2,.8,.2,1), width .42s cubic-bezier(.2,.8,.2,1), height .42s cubic-bezier(.2,.8,.2,1), opacity .42s ease-in; }
+  .painel.abrindo .trilha-abas button[aria-current] { animation: marcar .35s cubic-bezier(.2,.8,.2,1); }
+  @media (prefers-reduced-motion: reduce) {
+    .nav-it, .nav-it svg, .cat-card, .cat-card svg { transition: none; }
+    .nav-it:hover svg, .cat-card:hover, .cat-card:active, .nav-it:active { transform: none; }
+    .cat-card:hover svg, #p-cat.entrando *, .onda, .painel.abrindo .trilha-abas button[aria-current] { animation: none !important; }
+  }
+  /* 0.37: céu do Início */
+  .ceu { position: relative; overflow: hidden; border-radius: calc(var(--raio) * 1.4); padding: 1.6rem 1.6rem 1.4rem; margin-bottom: 1.4rem; min-height: 10.5rem;
+    display: flex; align-items: flex-end; gap: 1rem; flex-wrap: wrap; color: #fff; --c1: #0b1530; --c2: #2a3a6b; transition: color .6s; }
+  .ceu-fundo { position: absolute; inset: 0; background: linear-gradient(180deg, var(--c1), var(--c2)); transition: background 1s; }
+  .ceu[data-fase="amanhecer"] { --c1: #3b4f8c; --c2: #f2a37a; }
+  .ceu[data-fase="manha"] { --c1: #6fb4ef; --c2: #cfe8fb; color: #0d2340; }
+  .ceu[data-fase="tarde"] { --c1: #4a9de0; --c2: #a9d4f5; color: #0d2340; }
+  .ceu[data-fase="por"] { --c1: #4b3a78; --c2: #f08a5d; }
+  .ceu[data-tempo="nuvem"], .ceu[data-tempo="chuva"], .ceu[data-tempo="raio"] { --c1: #5b6878; --c2: #9aa7b5; color: #fff; }
+  .ceu[data-fase="noite"][data-tempo="nuvem"], .ceu[data-fase="noite"][data-tempo="chuva"], .ceu[data-fase="noite"][data-tempo="raio"] { --c1: #11161f; --c2: #2d3644; }
+  .ceu-estrelas { position: absolute; inset: 0; opacity: 0; transition: opacity 1s;
+    background-image: radial-gradient(1.5px 1.5px at 12% 22%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 28% 60%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 44% 18%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 58% 42%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 72% 14%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 86% 50%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 93% 24%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 6% 70%, #fff 50%, transparent 51%);
+    animation: piscar 4s ease-in-out infinite alternate; }
+  .ceu[data-fase="noite"] .ceu-estrelas { opacity: .85; }
+  .ceu[data-fase="amanhecer"] .ceu-estrelas, .ceu[data-fase="por"] .ceu-estrelas { opacity: .25; }
+  @keyframes piscar { to { filter: brightness(.55); } }
+  .ceu-astro { position: absolute; width: 3.2rem; height: 3.2rem; margin: -1.6rem 0 0 -1.6rem; border-radius: 50%; transition: left 1s, top 1s;
+    background: radial-gradient(circle, #fff6c8, #ffd34d 60%); box-shadow: 0 0 2.4rem 0.6rem rgba(255, 214, 90, .55); }
+  .ceu[data-fase="por"] .ceu-astro, .ceu[data-fase="amanhecer"] .ceu-astro { background: radial-gradient(circle, #ffe2b0, #ff9a4d 65%); box-shadow: 0 0 2.4rem .8rem rgba(255, 140, 70, .5); }
+  .ceu-astro.lua { width: 2.4rem; height: 2.4rem; margin: -1.2rem 0 0 -1.2rem; background: radial-gradient(circle at 35% 35%, #fff, #dfe4ee 70%); box-shadow: 0 0 1.6rem .3rem rgba(220, 230, 255, .35); }
+  .ceu-nuvem { position: absolute; width: 7rem; height: 2.2rem; border-radius: 2rem; background: rgba(255, 255, 255, .8); opacity: 0; transition: opacity 1s;
+    animation: nuvem 70s linear infinite; }
+  .ceu-nuvem::before, .ceu-nuvem::after { content: ""; position: absolute; border-radius: 50%; background: inherit; }
+  .ceu-nuvem::before { width: 3rem; height: 3rem; top: -1.4rem; left: 1.2rem; }
+  .ceu-nuvem::after { width: 2.2rem; height: 2.2rem; top: -.9rem; left: 3.6rem; }
+  .ceu-nuvem.n1 { top: 22%; animation-delay: -10s; }
+  .ceu-nuvem.n2 { top: 45%; transform: scale(.7); animation-duration: 95s; animation-delay: -50s; }
+  .ceu-nuvem.n3 { top: 12%; transform: scale(.55); animation-duration: 120s; animation-delay: -80s; }
+  @keyframes nuvem { from { left: -9rem; } to { left: 105%; } }
+  .ceu[data-tempo="parcial"] .ceu-nuvem.n1, .ceu[data-tempo="parcial"] .ceu-nuvem.n3 { opacity: .75; }
+  .ceu[data-tempo="nuvem"] .ceu-nuvem, .ceu[data-tempo="chuva"] .ceu-nuvem, .ceu[data-tempo="raio"] .ceu-nuvem { opacity: .55; }
+  .ceu[data-fase="noite"] .ceu-nuvem { background: rgba(200, 210, 230, .35); }
+  .ceu[data-tempo="nuvem"] .ceu-astro, .ceu[data-tempo="chuva"] .ceu-astro, .ceu[data-tempo="raio"] .ceu-astro { opacity: .35; }
+  .ceu-chuva { position: absolute; inset: -20% 0 0; opacity: 0; background: repeating-linear-gradient(105deg, transparent 0 14px, rgba(255, 255, 255, .35) 14px 15px);
+    background-size: 100% 60px; animation: chover .5s linear infinite; }
+  .ceu[data-tempo="chuva"] .ceu-chuva, .ceu[data-tempo="raio"] .ceu-chuva { opacity: .6; }
+  @keyframes chover { to { background-position: -16px 60px; } }
+  .ceu-texto { position: relative; flex: 1 1 18rem; }
+  .ceu-texto h2 { margin: .15rem 0 .3rem; }
+  .ceu { --ceu-txt: #fff; --ceu-luz: rgba(255, 255, 255, .55); }
+  .ceu[data-fase="manha"], .ceu[data-fase="tarde"] { --ceu-txt: #0d2340; --ceu-luz: #3d6fa8; }
+  .ceu[data-tempo="nuvem"], .ceu[data-tempo="chuva"], .ceu[data-tempo="raio"] { --ceu-txt: #fff; --ceu-luz: rgba(255, 255, 255, .55); }
+  .ceu #inTitulo { background-image: linear-gradient(90deg, var(--ceu-txt) 0 40%, var(--ceu-luz) 50%, var(--ceu-txt) 60% 100%); }
+  .ceu-texto .sub { color: inherit; opacity: .85; margin: 0; }
+  .ceu-hora { font-size: .85rem; font-variant-numeric: tabular-nums; opacity: .85; }
+  .ceu-tempo { position: relative; padding: .7rem .9rem; border-radius: var(--raio); background: rgba(255, 255, 255, .18); backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, .3); min-width: 13rem; animation: surgir .4s both; }
+  .ceu-tempo svg { width: 1.6rem; height: 1.6rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .ceu-agora { display: flex; align-items: center; gap: .5rem; }
+  .ceu-agora b { font-size: 1.8rem; font-weight: 600; }
+  .ceu-desc { font-size: .85rem; opacity: .9; margin: .1rem 0 .5rem; }
+  .ceu-dias { display: flex; gap: .9rem; }
+  .ceu-dias span { display: flex; flex-direction: column; align-items: center; gap: .1rem; }
+  .ceu-dias svg { width: 1.15rem; height: 1.15rem; }
+  .ceu-dias small { font-size: .75rem; } .ceu-dias i { font-style: normal; opacity: .7; }
+  .ceu-ligar { position: relative; background: rgba(255, 255, 255, .2); color: inherit; border: 1px solid rgba(255, 255, 255, .4); border-radius: 2rem; padding: .45rem .9rem; font: inherit; font-size: .85rem; cursor: pointer; }
+  .ceu-ligar:hover { background: rgba(255, 255, 255, .32); }
+  .in-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .7rem; margin-bottom: 1.4rem; }
+  .in-cat b small { font-weight: 400; color: var(--fraco); margin-left: .2rem; }
+  .cfg-tempo .linha { display: flex; gap: .5rem; }
+  .cfg-tempo input { min-width: 12rem; }
+  @media (prefers-reduced-motion: reduce) {
+    .ceu-estrelas, .ceu-nuvem, .ceu-chuva { animation: none; }
+    .ceu-nuvem.n1 { left: 10%; } .ceu-nuvem.n2 { left: 55%; } .ceu-nuvem.n3 { left: 78%; }
+    .ceu-astro, .ceu-fundo { transition: none; }
+  }
 </style>
 </head>
 <body>
@@ -1058,9 +1200,17 @@
              role="combobox" aria-expanded="false" aria-controls="buscaLista" aria-autocomplete="list">
     </div>
     <ul id="buscaLista" class="busca-lista" role="listbox" aria-label="Resultados" hidden></ul>
-    <nav class="nav" role="tablist" aria-orientation="vertical" aria-label="Seções">
+    <nav class="nav" aria-label="Seções">
+      <button class="nav-it" id="navInicio" data-ir="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Início</span></button>
+      <div id="navFav" hidden><div class="nav-rot">Favoritas</div><div class="fav-lista" id="navFavLista"></div></div>
+      <div class="nav-rot">Categorias</div>
+      <div id="navCats"></div>
+    </nav>
+    <!-- abas antigas: continuam existindo (o resto do app usa), mas ficam escondidas -->
+    <div class="nav-antiga" id="abasOcultas" role="tablist" aria-label="Seções" hidden>
+      <button class="item" role="tab" id="aba-cat" aria-controls="p-cat" aria-selected="false" tabindex="-1"><b>Categoria</b></button>
+
       <button class="item" role="tab" id="aba-inicio" aria-controls="p-inicio" aria-selected="true"><b>Início</b><small id="r-inicio">atalhos e recentes</small></button>
-      <div id="navFav" hidden><div class="grupo-nav" aria-hidden="true">Favoritas</div><div class="fav-lista" id="navFavLista"></div></div>
       <button type="button" class="grupo-nav" data-grupo="vi" aria-expanded="true" aria-controls="gc-vi"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Vídeo e imagem</span></button>
       <div class="grupo-corpo" id="gc-vi">
       <div class="item-dobra">
@@ -1097,8 +1247,9 @@
       </div>
       <div class="sub-nav" id="sub-design" hidden></div>
       </div>
-    </nav>
-    <div class="ajustes" role="group" aria-label="Atualizar">
+    </div>
+    <div class="ajustes nav-rodape" role="group" aria-label="Configurações e versão">
+      <button class="nav-it" id="btnConfig" aria-pressed="false" title="Configurações (Ctrl+,)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Configurações</span></button>
       <button class="txt largo" id="btnAtualizar" title="Procurar e instalar a versão mais nova">Atualizar <span class="estado" id="nomeVersao">beta</span></button>
     </div>
   </aside>
@@ -1110,7 +1261,16 @@
     </section>
     <button class="engrenagem" id="btnVoltar" hidden aria-label="Voltar" title="Voltar (Alt + ←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="engrenagem" id="btnFav" hidden aria-pressed="false" title="Favoritar esta ferramenta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button>
-    <button class="engrenagem" id="btnConfig" aria-label="Configurações" title="Configurações: salvar em, histórico, tema, atualizar…" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M10.3 2.8h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9-2.6-.5v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8z"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
+    <nav class="trilha" id="trilha" aria-label="Onde você está" hidden>
+      <div class="trilha-caminho" id="trilhaCaminho"></div>
+      <div class="trilha-abas" id="trilhaAbas"></div>
+    </nav>
+    <section class="painel" id="p-cat" role="tabpanel" aria-labelledby="aba-cat" hidden>
+      <h2 id="catTitulo">Categoria</h2>
+      <p class="sub" id="catSub"></p>
+      <div class="cat-filtros" id="catFiltros" role="group" aria-label="Mostrar só uma parte"></div>
+      <div id="catCorpo"></div>
+    </section>
     <div class="cfg-topo" id="cfgTopo" hidden>
       <h2>Configurações</h2>
       <div class="cfg-abas" role="tablist" aria-label="Configurações">
@@ -1135,6 +1295,9 @@
         <div class="cartao cfg-linha"><div><b>Avisar quando terminar</b><small>Com o app minimizado, mostra um aviso no canto da tela e faz o ícone piscar na barra de tarefas.</small></div>
           <div class="linha"><label class="interruptor"><input type="checkbox" id="cfgAvisar" role="switch" checked><span class="trilho" aria-hidden="true"></span><span class="sr">Avisar</span></label>
           <button class="btn" id="btnTestarAviso">Testar</button></div></div>
+        <div class="cartao cfg-linha cfg-tempo"><div><b>Previsão do tempo no Início</b><small>Escreva sua cidade para ver o tempo no céu do Início. O nome da cidade vai para um serviço grátis de previsão (Open-Meteo). Deixe vazio para desligar.</small></div>
+          <form class="linha" id="cfgTempoForm"><label for="cfgCidade" class="sr">Cidade</label><input type="text" id="cfgCidade" placeholder="Ex.: Curitiba" autocomplete="off" spellcheck="false" maxlength="80">
+          <button class="btn" type="submit">Salvar</button></form></div>
         <div class="cartao cfg-linha"><div><b>Tour pelo app</b><small>Mostra de novo onde fica cada coisa.</small></div>
           <button class="btn" id="btnTour">Ver o tour</button></div>
         <div class="cartao cfg-linha"><div><b>Tema</b><small>Escuro, claro ou alto contraste.</small></div>
@@ -1152,8 +1315,16 @@
     </section>
     <!-- ================================================= BAIXAR -->
     <section class="painel" id="p-inicio" role="tabpanel" aria-labelledby="aba-inicio">
-      <h2 id="inTitulo">Olá! O que vamos fazer?</h2>
-      <p class="sub">Cole um link para baixar, arraste arquivos para esta janela ou escolha um atalho.</p>
+      <div class="ceu" id="inCeu">
+        <div class="ceu-fundo" aria-hidden="true"><i class="ceu-estrelas"></i><i class="ceu-astro" id="ceuAstro"></i><i class="ceu-nuvem n1"></i><i class="ceu-nuvem n2"></i><i class="ceu-nuvem n3"></i><i class="ceu-chuva"></i></div>
+        <div class="ceu-texto">
+          <span class="ceu-hora" id="ceuHora"></span>
+          <h2 id="inTitulo">Olá! O que vamos fazer?</h2>
+          <p class="sub">Cole um link, arraste arquivos para esta janela ou escolha uma categoria.</p>
+        </div>
+        <div class="ceu-tempo" id="ceuTempo" hidden></div>
+        <button type="button" class="ceu-ligar" id="ceuLigar" hidden>Mostrar a previsão do tempo</button>
+      </div>
       <div class="in-aviso" id="inAtualizado" hidden role="status"></div>
       <form class="cartao in-link" id="inForm">
         <label for="inLink" class="sr">Link para baixar</label>
@@ -1161,12 +1332,13 @@
         <button class="btn-principal" id="inBaixar" type="submit">Baixar</button>
       </form>
       <div class="in-soltar" aria-hidden="true">ou arraste arquivos para qualquer tela: o app pergunta o que fazer com eles</div>
+      <h3 class="rotulo-bloco in-rot">Categorias</h3>
+      <div class="in-cats" id="inCats"></div>
+      <div class="in-atalhos" id="inAtalhos" hidden></div>
       <h3 class="rotulo-bloco in-rot" id="inFavRot" hidden>Favoritas</h3>
       <div class="in-atalhos in-usadas" id="inFav" hidden></div>
       <h3 class="rotulo-bloco in-rot" id="inUsadasRot" hidden>Mais usadas por você</h3>
       <div class="in-atalhos in-usadas" id="inUsadas" hidden></div>
-      <h3 class="rotulo-bloco in-rot">Atalhos</h3>
-      <div class="in-atalhos" id="inAtalhos"></div>
       <div class="in-baixo">
         <div class="cartao">
           <h3 class="rotulo-bloco" style="margin-top:0">Baixados recentemente</h3>
@@ -2393,7 +2565,7 @@ function aplicarZoom(z) {
 }
 
 /* =================================================================== seções (barra lateral) */
-const ABAS = ["inicio", "links", "trecho", "formato", "conv", "pdf", "ferr", "celular", "design", "geral", "hist"];
+const ABAS = ["inicio", "cat", "links", "trecho", "formato", "conv", "pdf", "ferr", "celular", "design", "geral", "hist"];
 const NAV = ["inicio", "links", "trecho", "formato", "conv", "pdf", "celular", "design"];   // barra lateral (Ctrl+1…9)
 const CFG = ["geral", "hist"];                                       // dentro da engrenagem
 const PAINEL = { ferr: "pdf", formato: "pdf" };          // Ferramentas usa a mesma tela do PDF
@@ -2431,7 +2603,11 @@ function irAba(nome, focar = true) {
   if (CFG.includes(nome)) estado.cfgUltima = nome;
   marcarSubNav();
   if (nome === "trecho" || nome === "formato") abrirDobra("links", true);
-  if (focar) (nome === "ferr" ? document.querySelector('.item-fg[aria-current="page"]') || $("#fg-0") : $("#aba-" + nome)).focus();
+  if (focar) {
+    const el = nome === "inicio" ? $("#navInicio") : CFG.includes(nome) ? $("#aba-" + nome) : $("#p-" + (PAINEL[nome] || nome));
+    if (!el.matches("button")) el.tabIndex = -1;
+    el.focus({ preventScroll: true });
+  }
   navMudou();
 }
 function animar(el, cls, ms = 700) {
@@ -2451,6 +2627,13 @@ $(".nav").addEventListener("keydown", e => {
   else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const b = document.querySelector(`[data-dobra="${abaAtual()}"]`); if (b) { e.preventDefault(); abrirDobra(abaAtual(), e.key === "ArrowRight"); } return; }
   else return;
   e.preventDefault(); irAba(NAV[i]);
+});
+$(".nav").addEventListener("keydown", e => {
+  if (!e.target.matches(".nav-it, .fav-lista .sub-item") || !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+  const l = [...document.querySelectorAll(".nav .nav-it, .nav .fav-lista .sub-item")].filter(b => b.getClientRects().length);
+  let i = l.indexOf(e.target);
+  i = e.key === "Home" ? 0 : e.key === "End" ? l.length - 1 : (i + (e.key === "ArrowDown" ? 1 : l.length - 1)) % l.length;
+  e.preventDefault(); l[i].focus();
 });
 $("#cfgTopo").addEventListener("keydown", e => {
   let i = CFG.indexOf(abaAtual()); if (i < 0) return;
@@ -4439,8 +4622,7 @@ function inAnimar() {
 }
 async function inAbrir() {
   inUsadas(); inAnimar();
-  const h = new Date().getHours();
-  $("#inTitulo").textContent = (h < 5 ? "Boa noite" : h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite") + "! O que vamos fazer?";
+  try { ceuAtualizar(); tempoAtualizar(); } catch (e) {}
   const [r, c] = await Promise.all([api().historico(""), api().celular_estado()]);
   const itens = ((r && r.itens) || []).filter(e => e.existe).slice(0, 6);
   $("#inRecentesVazio").hidden = itens.length > 0;
@@ -4461,7 +4643,7 @@ function navFoto() {
   const a = abaAtual();
   return { aba: a, ferr: (a === "pdf" || a === "ferr") && !pdf.menu && pdf.atual ? pdf.atual.id : "", dz: a === "design" ? dz.aba : "" };
 }
-function navMudou() { clearTimeout(nav.t); nav.t = setTimeout(navRegistrar, 0); }
+function navMudou() { clearTimeout(nav.t); nav.t = setTimeout(() => { navRegistrar(); navMarcar(); trilhaAtualizar(); }, 0); }
 function navRegistrar() {
   if (nav.voltando) return;
   const f = navFoto(), k = JSON.stringify(f);
@@ -6705,13 +6887,206 @@ $("#btnTestarAviso").onclick = async () => {
   setTimeout(() => $("#btnTestarAviso").textContent = "Testar", 2500);
 };
 
+/* =================================================================== categorias: barra lateral + páginas com cartões */
+Object.assign(IC, {
+  pasta: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  paleta: '<circle cx="12" cy="12" r="8.5"/><circle cx="8.6" cy="10" r="1.2"/><circle cx="12.5" cy="7.8" r="1.2"/><circle cx="15.8" cy="11.2" r="1.2"/><path d="M12 20.5c-1.5 0-1.8-2.2-.6-3 .9-.6 2.6-.4 3.2-1.6"/>',
+  casa: '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+});
+const CAT_INFO = {
+  vi: { n: "Vídeo e imagem", d: "Baixar, cortar, legendar, tirar o fundo…", i: "video" },
+  arq: { n: "Arquivos", d: "Converter, PDF, comprimir, celular…", i: "pasta" },
+  tx: { n: "Texto", d: "Corrigir, resumir, ABNT, transcrever…", i: "texto" },
+  ds: { n: "Design", d: "Fontes, cores, mockups, SketchUp, CAD…", i: "paleta" },
+};
+const DIV_NOMES = { grafico: "Design gráfico", ambientes: "Ambientes e SketchUp", cad: "CAD (DWG/DXF)" };
+let CATS = null;
+function catMontar() {
+  const fg = lugar => GRUPOS_FERR.ferr.filter(([g]) => (NAV_FG[g] || ["arq"])[0] === lugar)
+    .map(([g, ids]) => [g, ids.filter(id => FERR[id]).map(id => id === "f_formato_video" ? "formato" : "f:" + id)]);
+  const dzs = div => [...document.querySelectorAll(`[id^=dzb-][data-div="${div}"]`)].map(b => "d:" + b.dataset.dz);
+  CATS = {
+    vi: [["Baixar", ["links", "trecho"]], ...fg("vi").map(([g, l]) => [g, g === "Vídeo" ? ["formato", ...l.filter(x => x !== "formato")] : l])],
+    arq: [["Converter e mandar", ["conv", "celular"]], ...fg("arq"),
+          ...GRUPOS_FERR.pdf.map(([g, ids]) => ["PDF: " + g.toLowerCase(), ids.filter(id => FERR[id]).map(id => "f:" + id)])],
+    tx: fg("tx"),
+    ds: Object.keys(DIV_NOMES).map(div => [DIV_NOMES[div], dzs(div)]),
+  };
+}
+function catTodos(k) { return CATS[k].flatMap(([, l]) => l); }
+function catInfo(alvo) {
+  if (alvo.startsWith("f:") && FERR[alvo.slice(2)]) {
+    const f = FERR[alvo.slice(2)], x = infoAlvo(alvo) || {};
+    let d = CURTA[f.id] || x.d || (f.d || "").split(/[.:]/)[0];
+    if (d.length > 70) d = d.slice(0, 68).replace(/\s+\S*$/, "") + "…";
+    return { n: FERRAMENTAS_PDF.some(y => y.id === f.id) ? f.titulo || f.nome : f.nome || f.titulo, d, i: x.i || "conv" };
+  }
+  if (alvo.startsWith("d:")) {
+    const b = $("#dzb-" + alvo.slice(2)), dz1 = alvo.slice(2);
+    return { n: b ? b.textContent.trim() : dz1, d: DIV_NOMES[b && b.dataset.div] || "Design", i: /^cad/.test(dz1) ? "cad" : dz1 === "fontes" || dz1 === "achar" ? "fontes" : /tex|pisos|fotomat|ceus|render/.test(dz1) ? "imagem" : "icones" };
+  }
+  return infoAlvo(alvo) || { n: alvo, d: "", i: "conv" };
+}
+/* em que categoria e seção está um alvo ("links", "f:juntar", "d:fontes"…) */
+function catDe(alvo) {
+  if (!alvo || !CATS) return null;
+  for (const k in CATS) for (const [s, l] of CATS[k]) if (l.includes(alvo)) return { k, s, irmas: l };
+  return null;
+}
+function alvoAtual() {
+  const f = navFoto();
+  if (f.aba === "formato") return "formato";
+  if (f.ferr) return f.ferr === "f_formato_video" ? "formato" : "f:" + f.ferr;
+  if (f.dz) return "d:" + f.dz;
+  return f.aba;
+}
+function navCatsDesenhar() {
+  $("#navCats").innerHTML = Object.entries(CAT_INFO).map(([k, c]) =>
+    `<button class="nav-it" data-cat="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[c.i]}</svg><span>${esc(c.n)}</span><small>${catTodos(k).length}</small></button>`).join("");
+  $("#navCats").querySelectorAll("[data-cat]").forEach(b => b.onclick = e => abrirCat(b.dataset.cat, null, e.detail === 0));
+}
+function navMarcar() {
+  const a = abaAtual(), c = catDe(alvoAtual());
+  const cat = a === "cat" ? estado.cat : c && c.k;
+  $("#navInicio").toggleAttribute("aria-current", a === "inicio");
+  $("#navCats").querySelectorAll("[data-cat]").forEach(b => b.toggleAttribute("aria-current", b.dataset.cat === cat));
+  $("#btnConfig").setAttribute("aria-pressed", CFG.includes(a));
+}
+$("#navInicio").onclick = () => irAba("inicio", false);
+/* página da categoria */
+function abrirCat(k, secao, focar) {
+  if (!CATS) catMontar();
+  estado.cat = k; estado.catFiltro = secao || null;
+  irAba("cat", false);
+  catDesenhar();
+  if (focar) setTimeout(() => { const c = $("#catCorpo .cat-card"); if (c) c.focus(); }, 30);
+}
+function catDesenhar() {
+  const k = estado.cat, c = CAT_INFO[k], secs = CATS[k], filtro = estado.catFiltro;
+  $("#catTitulo").textContent = c.n;
+  $("#catSub").textContent = `${catTodos(k).length} ferramentas · ${c.d}`;
+  $("#catFiltros").innerHTML = [["", "Tudo"], ...secs.map(([s]) => [s, s])].map(([v, n]) =>
+    `<button type="button" class="chip-f" data-f="${esc(v)}" aria-pressed="${(filtro || "") === v}">${esc(n)}</button>`).join("");
+  $("#catFiltros").querySelectorAll("[data-f]").forEach(b => b.onclick = () => { estado.catFiltro = b.dataset.f || null; catDesenhar(); });
+  let j = 0;
+  $("#catCorpo").innerHTML = secs.filter(([s]) => !filtro || s === filtro).map(([s, l], si) =>
+    `<h3 class="rotulo-bloco cat-sec" style="--j:${si}">${esc(s)}</h3><div class="cat-grade">` + l.map(alvo => {
+      const x = catInfo(alvo), fav = lerFav().includes(alvo);
+      return `<button class="cat-card" data-alvo="${esc(alvo)}" style="--j:${j++}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[x.i] || IC.conv}</svg><b>${esc(x.n)}${fav ? ' <i class="cat-fav" title="Favorita">★</i>' : ""}</b><span>${esc(x.d)}</span></button>`;
+    }).join("") + `</div>`).join("");
+  $("#catCorpo").querySelectorAll("[data-alvo]").forEach(b => b.onclick = e => cardAbrir(b, () => irAtalho(b.dataset.alvo), e));
+  animar($("#p-cat"), "entrando", 1400);
+}
+/* clique no cartão: onda + o cartão cresce até virar a página */
+const semMovimento = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function cardAbrir(el, ir, e) {
+  if (semMovimento() || !el.getClientRects().length) { ir(); return; }
+  const r = el.getBoundingClientRect(), onda = document.createElement("span");
+  onda.className = "onda";
+  const x = e && e.clientX ? e.clientX - r.left : r.width / 2, y = e && e.clientY ? e.clientY - r.top : r.height / 2;
+  onda.style.left = x + "px"; onda.style.top = y + "px"; el.appendChild(onda); setTimeout(() => onda.remove(), 600);
+  const m = document.querySelector("main").getBoundingClientRect(), cl = document.createElement("div");
+  cl.className = "card-voa"; Object.assign(cl.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+  document.body.appendChild(cl);
+  requestAnimationFrame(() => requestAnimationFrame(() => Object.assign(cl.style, {
+    left: m.left + 12 + "px", top: Math.max(8, m.top) + 12 + "px", width: Math.max(0, m.width - 24) + "px", height: Math.min(innerHeight, m.bottom) - Math.max(8, m.top) - 24 + "px", opacity: "0" })));
+  setTimeout(ir, 170);
+  setTimeout(() => cl.remove(), 520);
+}
+/* caminho no alto da ferramenta: Categoria › Seção › Ferramenta, e as vizinhas */
+function trilhaAtualizar() {
+  const t = $("#trilha"); if (!t || !CATS) return;
+  const a = abaAtual(), alvo = alvoAtual(), c = ["inicio", "cat", "geral", "hist"].includes(a) ? null : catDe(alvo);
+  if (!c) { t.hidden = true; return; }
+  const x = catInfo(alvo), painel = $("#p-" + (PAINEL[a] || a));
+  if (painel && t.parentElement !== painel) painel.prepend(t);
+  $("#trilhaCaminho").innerHTML = `<button type="button" data-tc="${c.k}">${esc(CAT_INFO[c.k].n)}</button><span aria-hidden="true">›</span>` +
+    `<button type="button" data-tc="${c.k}" data-ts="${esc(c.s)}">${esc(c.s)}</button><span aria-hidden="true">›</span><b aria-current="page">${esc(x.n)}</b>`;
+  $("#trilhaCaminho").querySelectorAll("[data-tc]").forEach(b => b.onclick = e => cardAbrir(b, () => abrirCat(b.dataset.tc, b.dataset.ts || null), e));
+  const viz = c.k === "ds" ? [] : c.irmas;
+  $("#trilhaAbas").hidden = viz.length < 2;
+  $("#trilhaAbas").innerHTML = viz.map(v => `<button type="button" data-tv="${esc(v)}"${v === alvo ? ' aria-current="page"' : ""}>${esc(catInfo(v).n)}</button>`).join("");
+  $("#trilhaAbas").querySelectorAll("[data-tv]").forEach(b => b.onclick = () => { if (b.dataset.tv !== alvoAtual()) irAtalho(b.dataset.tv); });
+  t.hidden = false;
+}
+catMontar(); navCatsDesenhar();
+
+/* =================================================================== Início: céu que muda com a hora + previsão do tempo */
+const TEMPO_NOMES = [[0, "Céu limpo", "sol"], [2, "Poucas nuvens", "parcial"], [3, "Nublado", "nuvem"], [48, "Neblina", "nuvem"], [57, "Garoa", "chuva"],
+  [67, "Chuva", "chuva"], [77, "Neve", "nuvem"], [82, "Pancadas de chuva", "chuva"], [99, "Tempestade", "raio"]];
+function tempoNome(c) { c = +c || 0; return (TEMPO_NOMES.find(([m]) => c <= m) || TEMPO_NOMES[8]); }
+const TEMPO_IC = {
+  sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  lua: '<path d="M19.5 14.5A7.5 7.5 0 1 1 9.5 4.5a6 6 0 0 0 10 10z"/>',
+  parcial: '<circle cx="9" cy="9" r="3.2"/><path d="M9 2.8v1.4M3.2 9H2M4.8 4.8l1 1M13.2 4.8l-1 1"/><path d="M8 19h9a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.5A2.8 2.8 0 0 0 8 19z"/>',
+  nuvem: '<path d="M7 18h10a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.6 1.6A3.2 3.2 0 0 0 7 18z"/>',
+  chuva: '<path d="M7 14h10a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.6 1.6A3.2 3.2 0 0 0 7 14z"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/>',
+  raio: '<path d="M7 14h10a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.6 1.6A3.2 3.2 0 0 0 7 14z"/><path d="m12 14-2 4h3l-2 4"/>',
+};
+const ceu = { tempo: null, quando: 0, t: null };
+function ceuFase(h) { return h < 5 ? "noite" : h < 7 ? "amanhecer" : h < 12 ? "manha" : h < 17 ? "tarde" : h < 19 ? "por" : "noite"; }
+const FASE_NOME = { noite: "noite", amanhecer: "amanhecer", manha: "manhã", tarde: "tarde", por: "fim de tarde" };
+function ceuAtualizar() {
+  const el = $("#inCeu"); if (!el) return;
+  const d = new Date(), h = d.getHours() + d.getMinutes() / 60, fase = ceuFase(d.getHours());
+  el.dataset.fase = fase;
+  const tp = ceu.tempo && !ceu.tempo.erro ? tempoNome(ceu.tempo.codigo)[2] : "";
+  el.dataset.tempo = tp;
+  /* sol de 6h às 18h e lua de 18h às 6h, num arco */
+  const dia = h >= 6 && h < 18, f = dia ? (h - 6) / 12 : ((h + 6) % 24) / 12;
+  const a = $("#ceuAstro"); a.classList.toggle("lua", !dia);
+  a.style.left = (8 + f * 74) + "%"; a.style.top = (62 - Math.sin(f * Math.PI) * 48) + "%";
+  $("#ceuHora").textContent = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + " · " + FASE_NOME[fase];
+  const H = d.getHours();
+  $("#inTitulo").textContent = (H < 5 ? "Boa noite" : H < 12 ? "Bom dia" : H < 18 ? "Boa tarde" : "Boa noite") + "! O que vamos fazer?";
+}
+function cidade() { try { return localStorage.getItem("bx_cidade") || ""; } catch (e) { return ""; } }
+async function tempoAtualizar(forcar) {
+  const c = cidade();
+  $("#ceuLigar").hidden = !!c;
+  if (!c) { ceu.tempo = null; $("#ceuTempo").hidden = true; ceuAtualizar(); return; }
+  if (!forcar && ceu.tempo && Date.now() - ceu.quando < 30 * 60 * 1000) { tempoDesenhar(); return; }
+  const r = await api().tempo_previsao(c);
+  ceu.tempo = r; ceu.quando = Date.now();
+  tempoDesenhar(); ceuAtualizar();
+}
+function tempoDesenhar() {
+  const t = ceu.tempo, el = $("#ceuTempo");
+  if (!t) { el.hidden = true; return; }
+  if (t.erro) { el.innerHTML = `<small>${esc(t.erro)}</small>`; el.hidden = false; return; }
+  const [, nome, ic] = tempoNome(t.codigo), noite = !t.dia && ic === "sol";
+  const SEM = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+  el.innerHTML = `<div class="ceu-agora"><svg viewBox="0 0 24 24" aria-hidden="true">${TEMPO_IC[noite ? "lua" : ic]}</svg><b>${Math.round(t.temp)}°</b></div>
+    <div class="ceu-desc">${esc(nome)} · ${esc(t.cidade)}</div>
+    <div class="ceu-dias">${(t.dias || []).slice(1, 4).map(x => { const dd = new Date(x.data + "T12:00");
+      return `<span title="${esc(tempoNome(x.codigo)[1])}"><small>${SEM[dd.getDay()]}</small><svg viewBox="0 0 24 24" aria-hidden="true">${TEMPO_IC[tempoNome(x.codigo)[2]]}</svg><small>${Math.round(x.max)}° <i>${Math.round(x.min)}°</i></small></span>`; }).join("")}</div>`;
+  el.setAttribute("aria-label", `Tempo em ${t.cidade}: ${nome}, ${Math.round(t.temp)} graus`);
+  el.hidden = false;
+}
+$("#ceuLigar").onclick = () => { estado.abaAntesCfg = abaAtual(); irAba("geral", false); setTimeout(() => { $("#cfgCidade").focus(); }, 60); };
+$("#cfgCidade").value = cidade();
+$("#cfgTempoForm").onsubmit = e => {
+  e.preventDefault();
+  try { localStorage.setItem("bx_cidade", $("#cfgCidade").value.trim()); } catch (er) {}
+  ceu.tempo = null; tempoAtualizar(true);
+  const b = $("#cfgTempoForm button"); b.textContent = "Salvo ✓"; setTimeout(() => b.textContent = "Salvar", 2000);
+};
+setInterval(() => { if (abaAtual() === "inicio") { ceuAtualizar(); if (cidade()) tempoAtualizar(); } }, 60 * 1000);
+/* categorias no Início */
+function inCatsDesenhar() {
+  $("#inCats").innerHTML = Object.entries(CAT_INFO).map(([k, c], j) =>
+    `<button class="cat-card in-cat" data-cat="${k}" style="--j:${j}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[c.i]}</svg><b>${esc(c.n)} <small>${catTodos(k).length}</small></b><span>${esc(c.d)}</span></button>`).join("");
+  $("#inCats").querySelectorAll("[data-cat]").forEach(b => b.onclick = e => cardAbrir(b, () => abrirCat(b.dataset.cat), e));
+}
+inCatsDesenhar(); ceuAtualizar();
+
 /* =================================================================== tour */
 const TOUR = [
   ["#busca", "Procure qualquer coisa", "Digite o que quer fazer (“tirar fundo”, “juntar pdf”, “mp3”) e aperte Enter. Atalho: Ctrl+K."],
-  ["#navFg-arq", "Ferramentas juntas por tipo", "Arquivos, Vídeo e imagem e Texto ficam na barra lateral. A setinha mostra todas as ferramentas do grupo."],
-  ["#inAtalhos", "Atalhos e favoritas", "Abra uma ferramenta e clique na estrela ☆ lá no alto: ela aparece aqui no Início e no topo da barra lateral."],
+  ["#navCats", "Tudo separado por categoria", "Clique numa categoria para ver todas as ferramentas dela em cartões. Dentro de uma ferramenta, as abas no alto levam às parecidas."],
+  ["#inCats", "Favoritas e mais usadas", "Abra uma ferramenta e clique na estrela ☆ lá no alto: ela aparece no Início e no topo da barra lateral."],
   ["main", "Arraste arquivos para qualquer tela", "Solte fotos, vídeos, PDFs ou textos em qualquer lugar: o app pergunta o que você quer fazer com eles."],
-  ["#btnConfig", "Do seu jeito", "Na engrenagem você escolhe a cor do app, o tema e liga os avisos de quando algo termina."],
+  ["#btnConfig", "Do seu jeito", "Em Configurações você escolhe a cor do app, o tema, a cidade da previsão do tempo e liga os avisos de quando algo termina."],
 ];
 const tourEst = { i: 0 };
 function tourMostrar() {
@@ -6731,7 +7106,7 @@ function tourMostrar() {
   $("#tourProx").focus();
 }
 function tourComecar() { if (abaAtual() !== "inicio") irAba("inicio", false); tourEst.i = 0; $("#tour").hidden = false; setTimeout(tourMostrar, 60); }
-function tourFim() { $("#tour").hidden = true; try { localStorage.setItem("bx_tour", "v35"); } catch (e) {} }
+function tourFim() { $("#tour").hidden = true; try { localStorage.setItem("bx_tour", "v37"); } catch (e) {} }
 $("#tourProx").onclick = () => { tourEst.i++; if (tourEst.i >= TOUR.length) tourFim(); else tourMostrar(); };
 $("#tourPular").onclick = tourFim;
 $("#tour").addEventListener("keydown", e => {
@@ -6816,7 +7191,7 @@ async function trabEsquema() {
 }
 
 favDesenhar();
-setTimeout(() => { let v = ""; try { v = localStorage.getItem("bx_tour"); } catch (e) {} if (v !== "v35" && abaAtual() === "inicio") tourComecar(); }, 1600);
+setTimeout(() => { let v = ""; try { v = localStorage.getItem("bx_tour"); } catch (e) {} if (v !== "v37" && abaAtual() === "inicio") tourComecar(); }, 1600);
 </script>
 </body>
 </html>
