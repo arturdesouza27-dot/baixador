@@ -559,7 +559,7 @@
     .ferr-dir .barra-acao .acoes .cresce { display: none; }
     .ferr-dir .barra-acao .btn-principal { width: 100%; }
     .ferr-dir .radios { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr)); }
-    #pdfPainel:has(#pdfBlocoArq[hidden]) .ferr-esq:not(:has(.bloco:not([hidden]))) { display: none; }
+    #pdfPainel:has(#pdfBlocoArq[hidden]) .ferr-esq:not(:has(.bloco:not([hidden]), #pdfRelatorio:not([hidden]))) { display: none; }
   }
   /* cartões do menu de ferramentas */
   .cartoes { grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: .8rem; }
@@ -769,7 +769,7 @@
 
   /* assinar PDF */
   #pdfAssinar { order: 4; }
-  .as-grade { display: grid; grid-template-columns: minmax(16rem, 26rem) minmax(18rem, 1fr); gap: 1.4rem; align-items: start; }
+  .as-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1.4rem; align-items: start; }
   @media (max-width: 1100px) { .as-grade { grid-template-columns: 1fr; } }
   .as-nav { justify-content: center; gap: .6rem; margin-bottom: .6rem; }
   .as-nav .btn { padding: .2rem .8rem; }
@@ -1177,8 +1177,9 @@
   .ceu-ligar:hover { background: rgba(255, 255, 255, .32); }
   .in-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .7rem; margin-bottom: 1.4rem; }
   .in-cat b small { font-weight: 400; color: var(--fraco); margin-left: .2rem; }
-  .cfg-tempo .linha { display: flex; gap: .5rem; }
-  .cfg-tempo input { min-width: 12rem; }
+  .cfg-tempo { flex-wrap: wrap; grid-column: 1 / -1; } .cfg-tempo > div { flex: 1 1 12rem; }
+  .cfg-tempo .linha { display: flex; gap: .5rem; flex: 1 1 14rem; }
+  .cfg-tempo input { min-width: 0; flex: 1; }
   @media (prefers-reduced-motion: reduce) {
     .ceu-estrelas, .ceu-nuvem, .ceu-chuva { animation: none; }
     .ceu-nuvem.n1 { left: 10%; } .ceu-nuvem.n2 { left: 55%; } .ceu-nuvem.n3 { left: 78%; }
@@ -1199,6 +1200,55 @@
   .tela-atu.so-barra .atu-versoes { display: block; margin: 0; font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: #777; }
   @media (prefers-reduced-motion: reduce) { .atu-pontos i { animation: none; } }
   .painel[tabindex="-1"]:focus, .painel[tabindex="-1"]:focus-visible { outline: none; }
+  /* 0.39: telas mais limpas */
+  .cel-grade { grid-template-columns: minmax(0, 1fr) !important; }
+  .cel-qr { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.6rem; align-items: center; }
+  .cel-qr .cel-qr-img { width: 13rem; }
+  .cel-lado h3 { margin-top: 0; }
+  .cel-dir { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1.2rem; align-items: start; }
+  .cel-dir > .bloco { margin: 0; }
+  @media (max-width: 700px) { .cel-qr { grid-template-columns: minmax(0, 1fr); } }
+  .passos-n { list-style: none; padding: 0; margin: .5rem 0 .9rem; display: flex; flex-direction: column; gap: .5rem; }
+  .passos-n li { display: flex; gap: .65rem; align-items: center; }
+  .passos-n li > b { flex: none; width: 1.55rem; height: 1.55rem; border-radius: 50%; border: 1px solid var(--linha2); display: grid; place-items: center; font-size: .82rem; }
+  details.ajuda { margin: .3rem 0 0; color: var(--suave); font-size: .92rem; }
+  details.ajuda > summary { cursor: pointer; width: fit-content; color: var(--suave); }
+  details.ajuda > summary:hover { color: var(--texto); }
+  details.ajuda[open] > summary { margin-bottom: .5rem; }
+  details.ajuda p { margin: .4rem 0; }
+  .links-mini { display: flex; flex-wrap: wrap; gap: .4rem 1.3rem; margin-top: .9rem; }
+  .links-mini button { background: none; border: 0; padding: 0; font: inherit; font-size: .9rem; color: var(--suave); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .links-mini button:hover { color: var(--texto); }
+  .sub-mais { background: none; border: 0; padding: 0; font: inherit; font-style: normal; font-size: .85em; color: var(--suave); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .sub-mais:hover { color: var(--texto); }
+  details.mais-op { margin-top: .9rem; } details.mais-op[open] > summary { margin-bottom: .8rem; }
+  #p-design:has(> .trilha:not([hidden])) .dz-divisao, #p-design:has(> .trilha:not([hidden])) #abasDesign { display: none; }
+  .relatorio { margin-top: 1rem; display: flex; order: 7; flex-direction: column; gap: .45rem; }
+  .relatorio h4 { margin: .6rem 0 .1rem; font-size: .9rem; }
+  .rel-it { display: flex; gap: .6rem; align-items: flex-start; line-height: 1.45; }
+  .rel-it > b { flex: none; width: 1.35rem; height: 1.35rem; border-radius: 50%; display: grid; place-items: center; font-size: .78rem; font-style: normal; margin-top: .05rem; }
+  .rel-ok > b { background: #1f9d55; color: #fff; } .rel-erro > b { background: #e5484d; color: #fff; }
+  .rel-aviso > b { background: #f5a524; color: #111; } .rel-info > b { border: 1px solid var(--linha2); color: var(--suave); }
+  .ct-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .6rem; margin-bottom: .6rem; }
+  .ct-am { text-align: left; border: 1px solid var(--linha2); border-radius: var(--raio); padding: .8rem .9rem; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: .2rem; }
+  .ct-am b { font-size: 1.6rem; line-height: 1; } .ct-am small { font-size: .75rem; opacity: .85; }
+  .par-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .8rem; }
+  .par { border: 1px solid var(--linha); border-radius: var(--raio); padding: 1rem 1.1rem; background: var(--fundo2); }
+  .par-tit { font-size: 1.8rem; line-height: 1.1; margin-bottom: .4rem; overflow-wrap: anywhere; }
+  .par p { margin: 0 0 .7rem; color: var(--suave); font-size: .95rem; line-height: 1.5; font-style: normal; }
+  .par-pe { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; } .par-pe small { color: var(--fraco); }
+  .par-pe .links-mini { margin: 0; }
+  .lumi-planta { width: min(100%, 26rem); margin-top: .6rem; fill: none; }
+  .lumi-planta rect { stroke: var(--texto); stroke-width: 1.5; } .lumi-planta circle { fill: #ffd34d; stroke: var(--texto); stroke-width: 1; }
+  .cad-tab-caixa { overflow-x: auto; }
+  .cad-tab { width: 100%; border-collapse: collapse; font-size: .88rem; table-layout: fixed; }
+  .cad-tab th:nth-child(3) { width: 24%; } .cad-tab th:nth-child(5) { width: 10%; } .cad-tab th:last-child { width: 1.8rem; }
+  .cad-tab th { text-align: left; font-weight: 500; font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--fraco); padding: .3rem .25rem; }
+  .cad-tab td { padding: .15rem .2rem; } .cad-tab input { width: 100%; min-width: 0; padding: .35rem .4rem; font-size: .85rem; }
+  .cad-tab th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pp-caixa { position: relative; display: inline-block; max-width: 100%; margin-top: .3rem; }
+  .pp-caixa img { display: block; max-width: 100%; max-height: 60vh; border-radius: 8px; cursor: crosshair; }
+  .pp-alvo { position: absolute; width: 1.3rem; height: 1.3rem; margin: -.65rem 0 0 -.65rem; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #000, 0 2px 8px rgba(0,0,0,.5); pointer-events: none; }
 </style>
 </head>
 <body>
@@ -1310,7 +1360,7 @@
         <div class="cartao cfg-linha"><div><b>Avisar quando terminar</b><small>Com o app minimizado, mostra um aviso no canto da tela e faz o ícone piscar na barra de tarefas.</small></div>
           <div class="linha"><label class="interruptor"><input type="checkbox" id="cfgAvisar" role="switch" checked><span class="trilho" aria-hidden="true"></span><span class="sr">Avisar</span></label>
           <button class="btn" id="btnTestarAviso">Testar</button></div></div>
-        <div class="cartao cfg-linha cfg-tempo"><div><b>Previsão do tempo no Início</b><small>Escreva sua cidade para ver o tempo no céu do Início. O nome da cidade vai para um serviço grátis de previsão (Open-Meteo). Deixe vazio para desligar.</small></div>
+        <div class="cartao cfg-linha cfg-tempo"><div><b>Previsão do tempo no Início</b><small>Só o nome da cidade é enviado (Open-Meteo, grátis). Vazio desliga.</small></div>
           <form class="linha" id="cfgTempoForm"><label for="cfgCidade" class="sr">Cidade</label><input type="text" id="cfgCidade" placeholder="Ex.: Curitiba" autocomplete="off" spellcheck="false" maxlength="80">
           <button class="btn" type="submit">Salvar</button></form></div>
         <div class="cartao cfg-linha"><div><b>Tour pelo app</b><small>Mostra de novo onde fica cada coisa.</small></div>
@@ -1520,7 +1570,7 @@
             <button class="btn" id="pdfAdd" aria-keyshortcuts="Control+O"><span id="pdfAddTxt">Adicionar PDFs</span></button>
             <button class="btn" id="pdfLimpar">Limpar</button>
           </div>
-          <div id="pdfVazio" class="vazio">Nenhum arquivo ainda. Sem limite de tamanho ou de páginas.</div>
+          <div id="pdfVazio" class="vazio">Nenhum arquivo ainda.</div>
           <ul class="lista" id="pdfLista" aria-label="Arquivos escolhidos"></ul>
           <p class="dica" id="pdfDicaOrdem" hidden>Use as setas ↑ ↓ para mudar a ordem.</p>
           <div id="pdfLinkBloco" hidden>
@@ -1663,6 +1713,7 @@
           <ol class="grade-pags" id="reorgGrade" aria-label="Páginas do novo PDF"></ol>
         </div>
 
+        <div class="relatorio" id="pdfRelatorio" hidden aria-live="polite"></div>
         </div>
         <div class="ferr-dir">
         <div class="bloco" id="pdfCartaoOp">
@@ -2299,49 +2350,48 @@
     <!-- ================================================= CONVERTER -->
     <section class="painel" id="p-celular" role="tabpanel" aria-labelledby="aba-celular" hidden>
       <h2>Mandar para o celular</h2>
-      <p class="sub">Leia o QR Code com o celular uma vez e deixe a página aberta. O que você mandar daqui chega lá sozinho, pelo Wi-Fi de casa, sem cabo e sem internet.</p>
+      <p class="sub">Mande arquivos do PC para o celular e do celular para o PC, pelo Wi-Fi de casa.</p>
       <div class="cel-grade">
         <div class="bloco cel-qr">
-          <h3>Conectar o celular</h3>
           <div class="cel-qr-img"><img id="celQr" alt="QR Code para abrir a página no celular"><p id="celQrMsg" class="dica">Ligando…</p></div>
-          <p class="cel-estado" id="celEstado" role="status"><span class="ponto"></span><span id="celEstadoTxt">Esperando o celular</span></p>
-          <ol class="cel-passos">
-            <li>O celular precisa estar <b>no mesmo Wi-Fi</b> que este PC.</li>
-            <li>Abra a <b>câmera</b> do celular e aponte para o QR Code.</li>
-            <li>Toque no link e <b>deixe a página aberta</b>. Dica: adicione à tela inicial.</li>
-          </ol>
-          <div class="cel-curto" id="celCurto" hidden>
-            <span class="dica" style="margin:0">Sem câmera? No navegador do celular, digite</span>
-            <b id="celEnd"></b>
-            <span class="dica" style="margin:0">e depois o código</span>
-            <b id="celPin" class="cel-pin"></b>
-          </div>
-          <label class="cel-ip" id="celIpRot" hidden>Endereço do PC na rede <select id="celIp"></select></label>
-          <p class="dica" id="celIpDica" hidden style="margin-top:.3rem">O PC está em mais de uma rede. Se o celular não conectar, escolha outro endereço.</p>
-          <p class="dica">Se o Windows perguntar sobre o <b>Firewall</b>, marque <b>Redes privadas</b> e clique em <b>Permitir</b>. Sem isso, o celular não acha o PC.</p>
-          <div class="linha">
-            <button class="btn" id="celNovo" title="O celular que já leu o código deixa de entrar">Gerar código novo</button>
-            <button class="btn" id="celDesligar">Desligar</button>
+          <div class="cel-lado">
+            <h3>Conectar o celular</h3>
+            <p class="cel-estado" id="celEstado" role="status"><span class="ponto"></span><span id="celEstadoTxt">Esperando o celular</span></p>
+            <ol class="passos-n">
+              <li><b>1</b>Celular no mesmo Wi-Fi</li>
+              <li><b>2</b>Aponte a câmera para o código</li>
+              <li><b>3</b>Deixe a página aberta</li>
+            </ol>
+            <details class="ajuda">
+              <summary>Não conectou?</summary>
+              <div class="cel-curto" id="celCurto" hidden>
+                <span>No navegador do celular, digite</span> <b id="celEnd"></b>
+                <span>e depois o código</span> <b id="celPin" class="cel-pin"></b>
+              </div>
+              <label class="cel-ip" id="celIpRot" hidden>Endereço do PC na rede <select id="celIp"></select></label>
+              <p id="celIpDica" hidden>O PC está em mais de uma rede. Se o celular não conectar, escolha outro endereço.</p>
+              <p>Se o Windows perguntar sobre o <b>Firewall</b>, marque <b>Redes privadas</b> e clique em <b>Permitir</b>.</p>
+              <p>Dica: na página do celular, adicione à tela inicial para abrir mais rápido.</p>
+            </details>
+            <div class="links-mini">
+              <button type="button" id="celNovo" title="O celular que já leu o código deixa de entrar">Gerar código novo</button>
+              <button type="button" id="celDesligar">Desligar</button>
+            </div>
           </div>
         </div>
-        <div>
+        <div class="cel-dir">
           <div class="bloco">
             <h3>Mandar</h3>
-            <div class="linha">
-              <button class="btn-principal" id="celEscolher" aria-keyshortcuts="Control+O" style="flex:none">Escolher arquivos…</button>
-              <span class="dica" style="margin:0">ou arraste os arquivos para esta janela</span>
-            </div>
-            <label class="interruptor" style="margin-top:1rem"><input type="checkbox" id="celAuto" role="switch"><span class="trilho" aria-hidden="true"></span>Mandar sozinho tudo o que eu baixar ou criar no Baixador</label>
-            <p class="dica" style="margin:.3rem 0 0">Vídeos e músicas baixados, PDFs, conversões, legendas, fotos sem fundo… vão direto para o celular.</p>
+            <button class="btn-principal" id="celEscolher" aria-keyshortcuts="Control+O" style="flex:none">Escolher arquivos…</button>
+            <label class="interruptor" style="margin-top:1rem" title="Vídeos e músicas baixados, PDFs, conversões, legendas, fotos sem fundo… vão direto para o celular."><input type="checkbox" id="celAuto" role="switch"><span class="trilho" aria-hidden="true"></span>Mandar sozinho tudo o que eu baixar ou criar</label>
             <ul class="lista cel-lista" id="celEnviados" aria-label="Arquivos mandados"></ul>
-            <p class="vazio" id="celEnviadosVazio">Nada mandado ainda.</p>
+            <p class="vazio" id="celEnviadosVazio">Nada mandado ainda. Também dá para arrastar arquivos para a janela.</p>
           </div>
           <div class="bloco">
             <h3>Chegou do celular</h3>
-            <p class="dica" style="margin-top:0">Na página do celular, toque em <b>Escolher fotos ou arquivos</b>. Eles caem aqui, na pasta <span id="celPasta">Downloads\Do celular</span>.</p>
             <div id="celRecebendo" hidden><span class="dica" id="celRecebendoTxt"></span><div class="barra" role="progressbar" aria-label="Recebendo do celular" aria-valuemin="0" aria-valuemax="100"><div></div></div></div>
             <ul class="lista cel-lista" id="celRecebidos" aria-label="Arquivos recebidos do celular"></ul>
-            <p class="vazio" id="celRecebidosVazio">Nada recebido ainda.</p>
+            <p class="vazio" id="celRecebidosVazio">Nada recebido ainda. Vai para a pasta <span id="celPasta">Downloads\Do celular</span>.</p>
           </div>
         </div>
       </div>
@@ -2688,7 +2738,7 @@ function montarSubNav() {
   const SETA = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   GRUPOS_FERR.ferr.forEach(([g, ids], i) => {
     const [lugar, desc] = NAV_FG[g] || ["arq", ""];
-    $("#navFg-" + lugar).insertAdjacentHTML("beforeend", `<div class="item-dobra"><button class="item item-fg" data-fg="${esc(g)}" id="fg-${i}"><b>${esc(g)}</b><small data-fgr="${esc(g)}">${esc(desc)}</small></button>
+    ($("#navFg-" + lugar) || $("#navFg-arq")).insertAdjacentHTML("beforeend", `<div class="item-dobra"><button class="item item-fg" data-fg="${esc(g)}" id="fg-${i}"><b>${esc(g)}</b><small data-fgr="${esc(g)}">${esc(desc)}</small></button>
       <button class="seta" data-dobra="fg${i}" aria-expanded="false" aria-controls="sub-fg${i}" aria-label="Mostrar: ${esc(g)}" title="${esc(desc)}">${SETA}</button></div>
       <div class="sub-nav" id="sub-fg${i}" hidden>${ids.filter(id => FERR[id]).map(id => `<button class="sub-item" data-sub="ferr" data-id="${id}">${esc(FERR[id].nome)}</button>`).join("")}</div>`);
   });
@@ -3029,7 +3079,7 @@ window.addEventListener("drop", e => {
   detectar(); expandirSpotify(); if (BAIXAR.includes(abaAtual())) prepararPrevia();
   status(`${links.length} link(s) adicionado(s).`);
 });
-const TIPOS_FERR = { pdf: ["pdf"], imagem: ["imagem"], video: ["video"], visual: ["imagem", "video"], midia: ["video", "audio"], foto_midia: ["imagem", "video", "audio"],
+const TIPOS_FERR = { arte: ["imagem", "pdf"], pdf: ["pdf"], imagem: ["imagem"], video: ["video"], visual: ["imagem", "video"], midia: ["video", "audio"], foto_midia: ["imagem", "video", "audio"],
                     comprimivel: ["video", "audio", "imagem", "pdf", "documento", "planilha", "apresentacao", "ebook"] };
 async function soltarArquivos(arqs, direto = false) {
   esconderSoltar();
@@ -3304,12 +3354,12 @@ const FERRAMENTAS_EXTRA = [
   { id: "f_comprimir", nome: "Comprimir arquivos", titulo: "Comprimir arquivos", arquivo: "comprimivel", botao: "Comprimir", menor: true,
     d: "Deixa vídeos, músicas, imagens, PDFs e arquivos do Word, Excel e PowerPoint mais leves SEM mudar o formato: um .mp4 continua .mp4, um .docx continua .docx.",
     campos: [{ id: "nivel", tipo: "radio", rotulo: "Quanto diminuir", padrao: "medio", largo: true, opcoes: [["leve", "Pouco", "quase sem diferença"], ["medio", "Recomendado", "bem menor, ótimo para mandar"], ["forte", "Muito", "o menor possível; vídeos e fotos grandes diminuem de tamanho"]] },
-             { id: "alvo", tipo: "numero", rotulo: "Vídeos: tamanho máximo em MB (0 = automático)", padrao: 0, min: 0, dica: "Ex.: 15 para mandar fácil. O app ajusta a qualidade para caber." }] },
+             { id: "alvo", mais: true, tipo: "numero", rotulo: "Vídeos: tamanho máximo em MB (0 = automático)", padrao: 0, min: 0, dica: "Ex.: 15 para mandar fácil. O app ajusta a qualidade para caber." }] },
   { id: "f_imagens_menores", nome: "Diminuir imagens", titulo: "Diminuir imagens", arquivo: "imagem", botao: "Diminuir imagens", menor: true,
     d: "Reduza o tamanho de várias fotos de uma vez: ótimo para sites, e-mail e formulários com limite de tamanho.",
     campos: [{ id: "lado", tipo: "select", rotulo: "Tamanho máximo", padrao: "1920", opcoes: [["3840", "3840 px (4K)"], ["2560", "2560 px"], ["1920", "1920 px (Full HD)"], ["1280", "1280 px"], ["800", "800 px"]] },
              { id: "formato", tipo: "select", rotulo: "Formato", padrao: "igual", opcoes: [["igual", "O mesmo do original"], ["jpg", "JPG"], ["webp", "WEBP (menor ainda)"], ["png", "PNG"]] },
-             { id: "qualidade", tipo: "faixa", rotulo: "Qualidade", padrao: 85, min: 50, max: 95, sufixo: "%" }] },
+             { id: "qualidade", mais: true, tipo: "faixa", rotulo: "Qualidade", padrao: 85, min: 50, max: 95, sufixo: "%" }] },
   { id: "f_aumentar", nome: "Aumentar imagem", titulo: "Aumentar e melhorar imagem", arquivo: "imagem", botao: "Aumentar",
     d: "Aumenta a imagem 2 ou 4 vezes recriando os detalhes com IA (Real-ESRGAN): fotos pequenas, prints e logos ficam nítidos. Usa a placa de vídeo; se o PC não tiver uma compatível, faz no modo simples.",
     campos: [{ id: "escala", tipo: "radio", rotulo: "Aumentar", padrao: "2", opcoes: [["2", "2 vezes", "ex.: 800 → 1600 px"], ["4", "4 vezes", "ex.: 800 → 3200 px"]] },
@@ -3320,20 +3370,20 @@ const FERRAMENTAS_EXTRA = [
              { id: "modo", tipo: "radio", rotulo: "Como encaixar", padrao: "seguir", largo: true, opcoes: [["seguir", "Seguir algo", "a câmera acompanha o que você escolher"], ["centro", "Corte parado", "você escolhe o lugar na prévia"], ["fundo", "Sem cortar nada", "vídeo inteiro com fundo desfocado"]] },
              { id: "seguir_o", tipo: "radio", rotulo: "O que seguir", padrao: "auto", largo: true, se: ["modo", "seguir"], opcoes: [["auto", "Automático", "rostos e o que se mexe"], ["rosto", "Rostos", "ignora o resto"], ["movimento", "O que se mexe", "carro, bola, animal…"], ["escolher", "Eu escolho", "desenhe uma caixa na prévia"]] },
              { id: "zoom", tipo: "faixa", rotulo: "Zoom", padrao: 100, min: 100, max: 400, sufixo: "%", se: ["modo", "seguir|centro"], dica: "Ou direto na prévia: puxe os cantos do retângulo, gire a rodinha (ou faça pinça no touchpad) em cima da imagem." },
-             { id: "tamanho", tipo: "select", rotulo: "Tamanho final", padrao: "rede", opcoes: [["rede", "Padrão das redes (Full HD)"], ["original", "Sem aumentar"]], se: ["modo", "seguir|centro"] }] },
+             { id: "tamanho", mais: true, tipo: "select", rotulo: "Tamanho final", padrao: "rede", opcoes: [["rede", "Padrão das redes (Full HD)"], ["original", "Sem aumentar"]], se: ["modo", "seguir|centro"] }] },
   { id: "f_gif", nome: "Vídeo para GIF", titulo: "Transformar vídeo em GIF", arquivo: "video", botao: "Criar GIF", link: true,
     d: "Cria um GIF animado (sem som) com cores boas. Para um pedaço do vídeo, use antes “Cortar arquivo” ou o Trecho.",
     campos: [{ id: "largura", tipo: "select", rotulo: "Largura", padrao: "480", opcoes: [["320", "320 px (leve)"], ["480", "480 px"], ["720", "720 px (pesado)"]] },
-             { id: "fps", tipo: "select", rotulo: "Quadros por segundo", padrao: "15", opcoes: [["10", "10 (leve)"], ["15", "15"], ["24", "24 (suave, pesado)"]] }] },
+             { id: "fps", mais: true, tipo: "select", rotulo: "Quadros por segundo", padrao: "15", opcoes: [["10", "10 (leve)"], ["15", "15"], ["24", "24 (suave, pesado)"]] }] },
   { id: "f_legendar", nome: "Legendar vídeo", titulo: "Legenda automática", arquivo: "midia", botao: "Legendar", link: true,
     d: "A IA escuta o vídeo e escreve a legenda sozinha, no seu PC. Sai o arquivo de legenda (.srt) e, se quiser, o vídeo com a legenda gravada, no estilo Reels/TikTok (palavra falada em destaque) ou clássico. Na primeira vez a IA é baixada (uma vez só).",
     campos: [{ id: "estilo", tipo: "radio", rotulo: "Estilo da legenda no vídeo", padrao: "reels", largo: true, opcoes: [["reels", "Reels / TikTok", "palavras grandes, a falada em destaque"], ["classico", "Clássico", "frases embaixo, como em filme"]] },
              { id: "saida", tipo: "select", rotulo: "O que salvar", padrao: "os_dois", opcoes: [["os_dois", "Vídeo legendado + arquivo .srt"], ["video", "Só o vídeo legendado"], ["srt", "Só o arquivo de legenda (.srt)"]] },
-             { id: "idioma", tipo: "select", rotulo: "Idioma da fala", padrao: "auto", opcoes: [["auto", "Descobrir sozinho"], ["pt", "Português"], ["en", "Inglês"], ["es", "Espanhol"], ["fr", "Francês"], ["it", "Italiano"], ["de", "Alemão"], ["ja", "Japonês"]] },
-             { id: "qualidade", tipo: "select", rotulo: "Precisão da IA", padrao: "bom", opcoes: [["rapido", "Rápida (download de 145 MB)"], ["bom", "Boa: recomendada (485 MB)"], ["melhor", "Máxima, mais lenta (1,5 GB)"]] },
-             { id: "posicao", tipo: "select", rotulo: "Posição", padrao: "baixo", opcoes: [["baixo", "Embaixo"], ["meio", "No meio"], ["cima", "Em cima"]] },
+             { id: "idioma", mais: true, tipo: "select", rotulo: "Idioma da fala", padrao: "auto", opcoes: [["auto", "Descobrir sozinho"], ["pt", "Português"], ["en", "Inglês"], ["es", "Espanhol"], ["fr", "Francês"], ["it", "Italiano"], ["de", "Alemão"], ["ja", "Japonês"]] },
+             { id: "qualidade", mais: true, tipo: "select", rotulo: "Precisão da IA", padrao: "bom", opcoes: [["rapido", "Rápida (download de 145 MB)"], ["bom", "Boa: recomendada (485 MB)"], ["melhor", "Máxima, mais lenta (1,5 GB)"]] },
+             { id: "posicao", mais: true, tipo: "select", rotulo: "Posição", padrao: "baixo", opcoes: [["baixo", "Embaixo"], ["meio", "No meio"], ["cima", "Em cima"]] },
              { id: "cor", tipo: "cor", rotulo: "Cor do destaque", padrao: "#ffd60a", se: ["estilo", "reels"] },
-             { id: "traduzir", tipo: "switch", rotulo: "Traduzir a legenda para inglês", padrao: false }] },
+             { id: "traduzir", mais: true, tipo: "switch", rotulo: "Traduzir a legenda para inglês", padrao: false }] },
   { id: "f_fundo", nome: "Tirar o fundo", titulo: "Tirar o fundo da imagem", arquivo: "imagem", botao: "Tirar o fundo",
     d: "A IA acha a pessoa, o animal ou o objeto e tira o fundo, no seu PC. Sai PNG transparente, ou com uma cor ou o próprio fundo desfocado. Funciona com várias imagens de uma vez. Na primeira vez a IA é baixada (uma vez só).",
     campos: [{ id: "fundo", tipo: "radio", rotulo: "Fundo", padrao: "transparente", largo: true, opcoes: [["transparente", "Transparente", "PNG"], ["cor", "Uma cor", "branco, azul…"], ["desfocado", "Desfocado", "como modo retrato"]] },
@@ -3373,11 +3423,107 @@ const FERRAMENTAS_EXTRA = [
              { id: "senha_wifi", tipo: "texto", rotulo: "Senha do Wi-Fi (vazio = rede aberta)", se: ["tipo", "wifi"] },
              { id: "tamanho", tipo: "select", rotulo: "Tamanho da imagem", padrao: "16", opcoes: [["8", "Pequeno"], ["16", "Médio"], ["32", "Grande (para imprimir)"]] },
              { id: "svg", tipo: "switch", rotulo: "Também em SVG (para gráfica)", padrao: false }] },
+  { id: "f_kit", nome: "Kit da marca", titulo: "Kit da marca", arquivo: "arte", botao: "Criar o kit",
+    d: "Solte o logo uma vez: saem as versões colorida, preta e branca (PNG, SVG e PDF), ícones, favicon do site e foto de perfil, tudo numa pasta e num .zip.",
+    campos: [{ id: "nome", tipo: "texto", rotulo: "Nome da marca", ex: "Estúdio Lima" },
+             { id: "cor", tipo: "cor", rotulo: "Fundo da foto de perfil", padrao: "#ffffff" },
+             { id: "fundo", tipo: "switch", rotulo: "Tirar o fundo liso (branco) do logo", padrao: true }] },
+  { id: "f_manual", nome: "Manual de marca", titulo: "Manual de marca (PDF)", arquivo: "arte", botao: "Criar o manual",
+    d: "Um PDF de 6 páginas com o logo, o espaço em volta, as versões, as cores (HEX, RGB e CMYK), as fontes e os usos errados.",
+    campos: [{ id: "nome", tipo: "texto", rotulo: "Nome da marca", ex: "Estúdio Lima" },
+             { id: "fonte_titulo", tipo: "texto", rotulo: "Fonte dos títulos", ex: "Montserrat" },
+             { id: "fonte_texto", tipo: "texto", rotulo: "Fonte dos textos", ex: "Inter" },
+             { id: "cores", tipo: "texto", mais: true, rotulo: "Cores (vazio: pega do logo)", ex: "#F06E28, #1E285A" }] },
+  { id: "f_vetorizar", nome: "Vetorizar", titulo: "Vetorizar imagem (SVG)", arquivo: "imagem", botao: "Vetorizar",
+    d: "Transforma logo, desenho ou ícone em vetor (SVG), com curvas que dá para editar no Illustrator, Inkscape, Figma ou Canva.",
+    campos: [{ id: "cores", tipo: "select", rotulo: "Cores", padrao: "4", opcoes: [["1", "Preto e branco"], ["2", "2 cores"], ["3", "3 cores"], ["4", "4 cores"], ["6", "6 cores"], ["8", "8 cores"]] },
+             { id: "detalhe", tipo: "faixa", rotulo: "Detalhe", padrao: 3, min: 1, max: 5 },
+             { id: "fundo", tipo: "switch", rotulo: "Tirar o fundo branco", padrao: true },
+             { id: "pdf", tipo: "switch", mais: true, rotulo: "Também em PDF", padrao: false }] },
+  { id: "f_redes", nome: "Tamanhos para redes", titulo: "Uma arte em todos os tamanhos das redes", arquivo: "imagem", botao: "Criar os tamanhos",
+    d: "Uma imagem vira os tamanhos certos de cada rede de uma vez: feed, stories, capa, miniatura… numa pasta só.",
+    campos: [{ id: "instagram", tipo: "switch", rotulo: "Instagram (feed, quadrado, stories)", padrao: true },
+             { id: "whatsapp", tipo: "switch", rotulo: "WhatsApp (status)", padrao: true },
+             { id: "facebook", tipo: "switch", rotulo: "Facebook (post, capa)", padrao: false },
+             { id: "youtube", tipo: "switch", rotulo: "YouTube (miniatura, banner)", padrao: false },
+             { id: "linkedin", tipo: "switch", rotulo: "LinkedIn (post, capa)", padrao: false },
+             { id: "x", tipo: "switch", rotulo: "X / Twitter (post, capa)", padrao: false },
+             { id: "pinterest", tipo: "switch", rotulo: "Pinterest (pin)", padrao: false },
+             { id: "encaixe", tipo: "radio", rotulo: "Quando o formato é diferente", padrao: "cortar", largo: true, opcoes: [["cortar", "Cortar", "preenche tudo"], ["desfocado", "Fundo desfocado", "não corta nada"], ["cor", "Fundo de cor", "não corta nada"]] },
+             { id: "cor", tipo: "cor", rotulo: "Cor do fundo", padrao: "#ffffff", se: ["encaixe", "cor"] },
+             { id: "foco", tipo: "select", rotulo: "O que manter no corte", padrao: "centro", se: ["encaixe", "cortar"], opcoes: [["centro", "O meio"], ["cima", "A parte de cima"], ["baixo", "A parte de baixo"]] }] },
+  { id: "f_grafica", nome: "Conferir para a gráfica", titulo: "Conferir arquivo para a gráfica", arquivo: "arte", botao: "Conferir",
+    d: "Confere sangria, resolução, RGB ou CMYK, fontes e textos perto do corte, e diz o que está certo e o que falta.",
+    campos: [{ id: "tamanho", tipo: "texto", rotulo: "Tamanho final em mm (imagens)", ex: "90 x 50" },
+             { id: "sangria", tipo: "numero", rotulo: "Sangria (mm)", padrao: 3, min: 0 },
+             { id: "corrigir", tipo: "switch", rotulo: "Corrigir o que der (imagens: CMYK + sangria)", padrao: false },
+             { id: "dpi", tipo: "select", mais: true, rotulo: "Resolução mínima", padrao: "300", opcoes: [["300", "300 dpi (impressos)"], ["150", "150 dpi (banner, faixa)"]] }] },
+  { id: "f_cmyk", nome: "RGB para CMYK", titulo: "Converter RGB para CMYK", arquivo: "imagem", botao: "Converter",
+    d: "Deixa a imagem pronta para a gráfica (CMYK) e avisa quando há cores vivas que costumam sair mais apagadas no papel.",
+    campos: [{ id: "formato", tipo: "select", rotulo: "Salvar como", padrao: "tif", opcoes: [["tif", "TIFF (recomendado)"], ["pdf", "PDF"], ["jpg", "JPG"]] },
+             { id: "previa", tipo: "switch", rotulo: "Salvar também uma prévia de como deve sair impresso", padrao: false }] },
+  { id: "f_contraste", nome: "Contraste", titulo: "Contraste e legibilidade", semArquivos: true, botao: "Conferir",
+    d: "Diz se um texto fica fácil de ler sobre um fundo (regras WCAG) e sugere cores parecidas que funcionam.",
+    campos: [{ id: "texto", tipo: "cor", rotulo: "Cor do texto", padrao: "#7a7a7a" },
+             { id: "fundo", tipo: "cor", rotulo: "Cor do fundo", padrao: "#ffffff" }] },
+  { id: "f_fundos", nome: "Fundos e granulado", titulo: "Fundos: granulado, degradê e padrões", semArquivos: true, botao: "Criar fundos",
+    d: "Cria fundos com as suas cores: degradê granulado (estilo pôster), degradê liso, pontos, listras ou xadrez, em até 4K.",
+    campos: [{ id: "estilo", tipo: "radio", rotulo: "Estilo", padrao: "malha", largo: true, opcoes: [["malha", "Manchas", "degradê com manchas"], ["linear", "Degradê", "de um lado ao outro"], ["pontos", "Pontos", "padrão"], ["linhas", "Listras", "padrão"], ["xadrez", "Xadrez", "padrão"]] },
+             { id: "cor1", tipo: "cor", rotulo: "Cor 1", padrao: "#ff6a3d" },
+             { id: "cor2", tipo: "cor", rotulo: "Cor 2", padrao: "#5b2bd6" },
+             { id: "cor3", tipo: "cor", rotulo: "Cor 3", padrao: "#141428" },
+             { id: "grao", tipo: "faixa", rotulo: "Granulado", padrao: 35, min: 0, max: 100, sufixo: "%" },
+             { id: "tamanho", tipo: "select", rotulo: "Tamanho", padrao: "post", opcoes: [["post", "Post 1080×1350"], ["quadrado", "Quadrado 1080×1080"], ["stories", "Stories 1080×1920"], ["tela", "Tela 1920×1080"], ["4k", "4K 3840×2160"], ["a4", "A4 para imprimir"]] },
+             { id: "variacoes", tipo: "select", mais: true, rotulo: "Quantas versões", padrao: "4", opcoes: [["1", "1"], ["2", "2"], ["4", "4"], ["8", "8"]] }] },
+  { id: "f_combinar", nome: "Combinar fontes", titulo: "Combinar fontes", semArquivos: true, botao: "Ver de novo",
+    d: "Pares de fontes que combinam (título + texto), com o seu texto, para comparar. Precisa de internet para mostrar as fontes.",
+    campos: [{ id: "titulo", tipo: "texto", rotulo: "Seu título", ex: "Estúdio Lima" },
+             { id: "estilo", tipo: "select", rotulo: "Estilo", padrao: "todos", opcoes: [["todos", "Todos"], ["moderno", "Moderno"], ["classico", "Clássico e elegante"], ["divertido", "Divertido"], ["forte", "Forte e direto"]] }] },
+  { id: "f_painel", nome: "Painel conceitual", titulo: "Painel conceitual (moodboard)", arquivo: "imagem", botao: "Montar o painel", min: 2,
+    d: "Junta as fotos de referência num painel com título, palavras-chave e a paleta de cores tirada das próprias fotos. Sai em PNG e PDF.",
+    campos: [{ id: "titulo", tipo: "texto", rotulo: "Título", ex: "Casa Lima · sala" },
+             { id: "palavras", tipo: "texto", rotulo: "Palavras-chave", ex: "natural · aconchego · madeira" },
+             { id: "formato", tipo: "select", rotulo: "Formato", padrao: "a3", opcoes: [["a3", "A3 deitado"], ["tela", "Tela 16:9"], ["quadrado", "Quadrado"]] },
+             { id: "fundo", tipo: "cor", mais: true, rotulo: "Cor do fundo", padrao: "#f6f4ef" }] },
+  { id: "f_pintar", nome: "Pintar parede na foto", titulo: "Pintar a parede na foto", arquivo: "imagem", botao: "Pintar",
+    d: "Clique na parede da foto e escolha a cor: o app troca a cor mantendo a luz, a sombra e a textura.",
+    campos: [{ id: "cor", tipo: "cor", rotulo: "Cor nova", padrao: "#7d9a86" },
+             { id: "tolerancia", tipo: "faixa", rotulo: "Quanto espalhar", padrao: 12, min: 4, max: 30 },
+             { id: "lado", tipo: "switch", rotulo: "Salvar também o antes e depois", padrao: true }] },
+  { id: "f_lumi", nome: "Cálculo luminotécnico", titulo: "Cálculo luminotécnico (método dos lúmens)", semArquivos: true, botao: "Gerar memorial (PDF)",
+    d: "Quantas luminárias o ambiente precisa e como distribuir, pelo método dos lúmens. Gera o memorial de cálculo em PDF.",
+    campos: [{ id: "ambiente", tipo: "select", rotulo: "Tipo de ambiente", padrao: "estar", opcoes: [["estar", "Sala de estar (150 lux)"], ["jantar", "Sala de jantar (200 lux)"], ["quarto", "Quarto (150 lux)"], ["cozinha", "Cozinha (300 lux)"], ["banheiro", "Banheiro (200 lux)"], ["servico", "Área de serviço (200 lux)"], ["escritorio", "Escritório / home office (500 lux)"], ["leitura", "Leitura / estudo (500 lux)"], ["circulacao", "Corredor (100 lux)"], ["garagem", "Garagem (100 lux)"], ["loja", "Loja (500 lux)"], ["recepcao", "Recepção (300 lux)"], ["aula", "Sala de aula (300 lux)"]] },
+             { id: "comprimento", tipo: "numero", rotulo: "Comprimento (m)", padrao: 5, min: 0 },
+             { id: "largura", tipo: "numero", rotulo: "Largura (m)", padrao: 4, min: 0 },
+             { id: "pe_direito", tipo: "numero", rotulo: "Pé-direito (m)", padrao: 2.7, min: 0 },
+             { id: "lumens", tipo: "numero", rotulo: "Lúmens da lâmpada", padrao: 800, min: 0 },
+             { id: "watts", tipo: "numero", rotulo: "Watts da lâmpada", padrao: 9, min: 0 },
+             { id: "por_luminaria", tipo: "numero", mais: true, rotulo: "Lâmpadas por luminária", padrao: 1, min: 1 },
+             { id: "refletancia", tipo: "select", mais: true, rotulo: "Cores do ambiente", padrao: "claro", opcoes: [["claro", "Claras (teto 70, paredes 50)"], ["medio", "Médias (teto 50, paredes 30)"], ["escuro", "Escuras (teto 30, paredes 10)"]] },
+             { id: "manutencao", tipo: "select", mais: true, rotulo: "Limpeza", padrao: "limpo", opcoes: [["limpo", "Limpo (0,80)"], ["normal", "Normal (0,70)"], ["sujo", "Sujo (0,60)"]] },
+             { id: "plano", tipo: "numero", mais: true, rotulo: "Altura do plano de trabalho (m)", padrao: 0.75, min: 0 },
+             { id: "lux", tipo: "numero", mais: true, rotulo: "Outra iluminância (lux, 0 = do tipo)", padrao: 0, min: 0 },
+             { id: "projeto", tipo: "texto", mais: true, rotulo: "Nome do projeto (no memorial)", ex: "Apto Lima · sala" }] },
+  { id: "f_medidas", nome: "Medidas de referência", titulo: "Medidas de referência", semArquivos: true, botao: "Ver",
+    d: "Alturas e distâncias que funcionam no dia a dia: cozinha, banheiro, quarto, sala, circulação e escada (com a conta da fórmula de Blondel).",
+    campos: [{ id: "parte", tipo: "select", rotulo: "Ambiente", padrao: "cozinha", opcoes: [["cozinha", "Cozinha"], ["banheiro", "Banheiro"], ["quarto", "Quarto"], ["sala", "Sala"], ["circulacao", "Circulação e portas"], ["escada", "Escada (calcular)"]] },
+             { id: "altura", tipo: "numero", rotulo: "Escada: altura a vencer (cm)", padrao: 280, min: 0, se: ["parte", "escada"] }] },
+  { id: "f_caderno", nome: "Caderno de especificações", titulo: "Caderno de especificações", semArquivos: true, botao: "Gerar PDF e Word",
+    d: "Uma tabela por ambiente com item, material, marca, quantidade e observação. Sai em PDF e Word para mandar para o cliente e a obra.",
+    campos: [{ id: "projeto", tipo: "texto", rotulo: "Projeto", ex: "Apto Lima" },
+             { id: "cliente", tipo: "texto", rotulo: "Cliente", ex: "Família Lima" }] },
+  { id: "f_apresentar", nome: "Apresentar ao cliente", titulo: "Apresentação para o cliente (PDF)", arquivo: "imagem", botao: "Criar a apresentação",
+    d: "Seus renders e fotos viram uma apresentação em PDF: capa com o nome do projeto, uma imagem por página com legenda e encerramento.",
+    campos: [{ id: "projeto", tipo: "texto", rotulo: "Projeto", ex: "Apto Lima" },
+             { id: "cliente", tipo: "texto", rotulo: "Cliente", ex: "Família Lima" },
+             { id: "contato", tipo: "texto", rotulo: "Seu contato (última página)", ex: "@estudio · (00) 00000-0000" },
+             { id: "tema", tipo: "select", rotulo: "Visual", padrao: "claro", opcoes: [["claro", "Claro"], ["escuro", "Escuro"]] }] },
 ];
 const KITS = { pdf: FERRAMENTAS_PDF, ferr: FERRAMENTAS_EXTRA };
 const ROT_ARQ = { pdf: ["Arquivos PDF", "Adicionar PDFs"], imagem: ["Imagens", "Adicionar imagens"], video: ["Vídeos", "Adicionar vídeos"],
                   midia: ["Vídeos ou músicas", "Adicionar arquivos"], foto_midia: ["Fotos, vídeos ou músicas", "Adicionar arquivos"],
-                  comprimivel: ["Arquivos", "Adicionar arquivos"], visual: ["Imagens, GIFs ou vídeos", "Adicionar arquivos"] };
+                  comprimivel: ["Arquivos", "Adicionar arquivos"], visual: ["Imagens, GIFs ou vídeos", "Adicionar arquivos"],
+                  arte: ["Logo ou arte (imagem ou PDF)", "Adicionar arquivo"] };
 const FERR = Object.fromEntries([...FERRAMENTAS_PDF, ...FERRAMENTAS_EXTRA].map(f => [f.id, f]));
 let LISTA = FERRAMENTAS_PDF;
 const kitsSalvos = { pdf: { id: "reorganizar", arquivos: [] }, ferr: { id: "f_comprimir", arquivos: [] } };
@@ -3479,14 +3625,33 @@ const GRUPOS_FERR = {
          ["Imagem", ["f_fundo", "f_aumentar", "f_imagens_menores"]],
          ["Revisar texto", ["f_t_corrigir", "f_t_parafrasear", "f_t_resumir", "f_t_contar", "f_t_caixa", "f_t_limpar", "f_t_comparar"]],
          ["Trabalhos e documentos", ["f_t_trabalho", "f_t_abnt", "f_t_salvar", "f_transcrever"]],
-         ["Comprimir e QR Code", ["f_comprimir", "f_qrcode"]]],
+         ["Comprimir e QR Code", ["f_comprimir", "f_qrcode"]],
+         ["Marca", ["f_kit", "f_manual", "f_vetorizar"]],
+         ["Cores", ["f_contraste", "f_cmyk", "f_fundos"]],
+         ["Fontes", ["f_combinar"]],
+         ["Impressão", ["f_grafica"]],
+         ["Redes e recursos", ["f_redes"]],
+         ["Projeto e cliente", ["f_painel", "f_apresentar", "f_caderno"]],
+         ["Cálculos", ["f_lumi", "f_medidas"]],
+         ["Fotos do ambiente", ["f_pintar"]]],
 };
 /* na barra lateral, cada grupo de "ferramentas" fica junto do que é parecido */
 const NAV_FG = { "Vídeo": ["vi", "legendar, GIF, vídeo para redes"], "Imagem": ["vi", "tirar o fundo, aumentar, diminuir"],
   "Revisar texto": ["tx", "corrigir, parafrasear, resumir…"], "Trabalhos e documentos": ["tx", "ABNT, Word e PDF, transcrever"],
-  "Comprimir e QR Code": ["arq", "deixar leve, criar QR Code"] };
+  "Comprimir e QR Code": ["arq", "deixar leve, criar QR Code"],
+  "Marca": ["ds", "kit, manual, vetorizar"], "Cores": ["ds", "paleta, contraste, CMYK, fundos"], "Fontes": ["ds", "achar, baixar, combinar"],
+  "Impressão": ["ds", "conferir para a gráfica"], "Redes e recursos": ["ds", "tamanhos, mockups, ícones, fotos"],
+  "Projeto e cliente": ["am", "painel, apresentação, caderno"], "Cálculos": ["am", "luz, medidas"], "Fotos do ambiente": ["am", "pintar parede"] };
 function grupoDe(id) { const g = GRUPOS_FERR.ferr.find(([, ids]) => ids.includes(id)); return g ? g[0] : ""; }
-const CURTA = { f_legendar: "A IA escreve a legenda sozinha; pode gravar no vídeo, estilo Reels.",
+const CURTA = { f_painel: "Fotos de referência + paleta num painel.", f_pintar: "Clique na parede e troque a cor.",
+  f_lumi: "Quantas luminárias e o memorial em PDF.", f_medidas: "Alturas e distâncias que funcionam.",
+  f_caderno: "Materiais por ambiente, em PDF e Word.", f_apresentar: "Renders viram uma apresentação em PDF.",
+  f_kit: "Versões do logo, ícones, favicon e foto de perfil num .zip.",
+  f_manual: "PDF com logo, versões, cores, fontes e usos errados.", f_vetorizar: "Logo ou desenho vira SVG editável.",
+  f_redes: "Uma arte em todos os tamanhos de cada rede.", f_grafica: "Sangria, resolução, CMYK e fontes: o que falta.",
+  f_cmyk: "Imagem pronta para a gráfica, com aviso de cor.", f_contraste: "O texto fica legível nesse fundo?",
+  f_fundos: "Degradê granulado, pontos, listras, em até 4K.", f_combinar: "Pares de fontes para título e texto.",
+  f_legendar: "A IA escreve a legenda sozinha; pode gravar no vídeo, estilo Reels.",
   f_fundo: "Tira o fundo de fotos com IA: PNG transparente, cor ou desfocado.", f_comprimir: "Deixa vídeos, músicas, fotos, PDFs e Office mais leves, no mesmo formato.",
   f_imagens_menores: "Reduz o tamanho (em pixels e em MB) de várias fotos.",
   f_aumentar: "Aumenta 2x ou 4x e deixa a imagem mais nítida (IA).", f_formato_video: "Vira 9:16, 16:9, 1:1 ou 4:5 seguindo o principal.",
@@ -3534,14 +3699,18 @@ function abrirFerramenta(id) {
   $("#pdfReorg").hidden = !f.reorg;
   $("#pdfAssinar").hidden = !f.assinar; if (f.assinar) asIniciar();
   $("#ftBloco").hidden = !f.texto; $("#pdfPainel .ferr-dir").hidden = !!f.texto; $("#pdfPainel .ferr-grade").classList.toggle("so-texto", !!f.texto); if (f.texto) ftAbrir(f.texto);
-  $("#pdfOpcoes").innerHTML = campos.map(campoHTML).join("");
-  $("#pdfOpcoes").querySelectorAll("input, select").forEach(el => el.addEventListener("input", () => { atualizarCondicoes(); memorizarOp(); pvOpcoesMudaram(el); }));
+  const extras = campos.filter(c => c.mais);
+  $("#pdfOpcoes").innerHTML = campos.filter(c => !c.mais).map(campoHTML).join("") +
+    (extras.length ? `<details class="ajuda mais-op"><summary>Mais opções</summary>${extras.map(campoHTML).join("")}</details>` : "");
+  $("#pdfOpcoes").querySelectorAll("input, select").forEach(el => el.addEventListener("input", () => { atualizarCondicoes(); memorizarOp(); pvOpcoesMudaram(el); (LOCAL[f.id] || AO_VIVO[f.id] || (() => {}))(); }));
   $("#pdfOpcoes").querySelectorAll("input[type=range]").forEach(el => el.addEventListener("input", () => {
     $("#" + el.id + "_v").textContent = el.value + (el.dataset.sufixo || "");
   }));
   atualizarCondicoes();
-  $("#pdfResultados").innerHTML = "";
-  if (!pdf.ocupado) pdfStatus("Escolha os arquivos e aperte o botão.", 0);
+  $("#pdfResultados").innerHTML = ""; relatorioMostrar(null);
+  if (!pdf.ocupado) pdfStatus(f.semArquivos ? "Escolha as opções e aperte o botão." : "Escolha os arquivos e aperte o botão.", 0);
+  $("#pdfPainel .ferr-dir .barra-acao").hidden = !!LOCAL[f.id];
+  if (LOCAL[f.id] || AO_VIVO[f.id]) setTimeout(LOCAL[f.id] || AO_VIVO[f.id], 0);
   desenharLista();
   marcarSubNav();
 }
@@ -3586,6 +3755,7 @@ function atualizarCondicoes() {
   });
 }
 function desenharLista() {
+  if (pdf.atual && AO_VIVO[pdf.atual.id]) setTimeout(AO_VIVO[pdf.atual.id], 0);
   const ul = $("#pdfLista"), f = pdf.atual || {};
   $("#pdfVazio").hidden = pdf.arquivos.length > 0;
   $("#pdfDicaOrdem").hidden = !(f.ordem && pdf.arquivos.length > 1);
@@ -3637,6 +3807,7 @@ function pdfStatus(texto, pct) {
 }
 async function executarPdf() {
   const f = pdf.atual; if (!f || pdf.ocupado) return;
+  if (LOCAL[f.id]) { LOCAL[f.id](); return; }
   const min = f.semArquivos ? 0 : (f.min || 1);
   if (pdf.arquivos.length < min) {
     pdfStatus(min > 1 ? `Adicione pelo menos ${min} arquivos.` : "Adicione pelo menos um arquivo."); $("#pdfAdd").focus(); return;
@@ -3660,6 +3831,7 @@ async function executarPdf() {
     Object.assign(opcoes, { assinatura: as_.img, x: as_.x, y: as_.y, w: as_.w, proporcao: as_.prop, pagina: as_.pag });
     api().assinatura_salvar($("#asLembrar").checked ? as_.img : "");
   }
+  if (EXTRA_OP[f.id]) { const x = EXTRA_OP[f.id](); if (!x) return; Object.assign(opcoes, x); }
   if (f.reorg) {
     if (!pdf.pags.length) { pdfStatus("Nenhuma página na lista."); return; }
     const idx = Object.fromEntries(pdf.arquivos.map((a, i) => [a.caminho, i]));
@@ -3695,7 +3867,9 @@ function pdfFim(e) {
     txt += pc > 0 ? ` De ${tamanho(antes)} para ${tamanho(depois)} (${pc}% menor).` : (pdf.kit === "ferr" ? " O arquivo já estava bem compactado." : " Este PDF já estava bem compactado.");
   }
   if (e.aviso) txt += " " + e.aviso + ".";
+  if (e.relatorio) txt = (n ? `✓ ${n === 1 ? "1 arquivo criado" : n + " arquivos criados"}. ` : "✓ Conferido. ") + (e.aviso ? e.aviso + "." : "");
   pdfStatus(txt, 100);
+  relatorioMostrar(e.relatorio);
   listaResultados($("#pdfResultados"), e.arquivos);
 }
 $("#pdfAdd").onclick = adicionarArquivos;
@@ -3708,6 +3882,183 @@ $("#pdfMesma").addEventListener("change", e => {
 });
 $("#pdfEscolherPasta").onclick = async () => { const p = await api().escolher_pasta($("#pdfPasta").value); if (p) $("#pdfPasta").value = p; };
 
+
+/* =================================================================== relatório (ex.: conferir para a gráfica) */
+function relatorioMostrar(lista, html) {
+  const el = $("#pdfRelatorio");
+  if (!lista && !html) { el.hidden = true; el.innerHTML = ""; return; }
+  const ic = { ok: "✓", erro: "✕", aviso: "!", info: "i" };
+  el.innerHTML = (lista || []).map(r => r.estado === "titulo" ? `<h4>${esc(r.texto)}</h4>` :
+    `<div class="rel-it rel-${r.estado}"><b aria-hidden="true">${ic[r.estado] || "•"}</b><span>${esc(r.texto)}</span></div>`).join("") + (html || "");
+  el.hidden = false;
+}
+/* ferramentas que rodam aqui mesmo, sem Python */
+function opAtual(id) { const f = pdf.atual, c = (f.campos || []).find(x => x.id === id); return c ? valorCampo(c) : ""; }
+function lumRel(hex) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function razao(a, b) { const x = lumRel(a), y = lumRel(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+function hexHsl(hex) {
+  let [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0;
+  if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+    h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; }
+  return [h, s, l];
+}
+function hslHex(h, s, l) {
+  const f = n => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); return Math.round((l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255).toString(16).padStart(2, "0"); };
+  return "#" + f(0) + f(8) + f(4);
+}
+function ajustarAte(cor, outra, alvo) {   // muda só a claridade até chegar no contraste
+  const [h, s, l] = hexHsl(cor);
+  for (let d = 0.01; d <= 1; d += 0.01) for (const n of [l - d, l + d]) {
+    if (n < 0 || n > 1) continue; const c = hslHex(h, s, n); if (razao(c, outra) >= alvo) return c;
+  }
+  return null;
+}
+function contrasteMostrar() {
+  const t = opAtual("texto") || "#000000", fd = opAtual("fundo") || "#ffffff", r = razao(t, fd);
+  const nota = r >= 7 ? ["ok", "Ótimo: AAA em qualquer texto"] : r >= 4.5 ? ["ok", "Bom: AA em texto normal"] : r >= 3 ? ["aviso", "Só para texto grande (títulos de 24 px ou mais)"] : ["erro", "Difícil de ler"];
+  const sug = [];
+  for (const alvo of [4.5, 7]) {
+    const a = ajustarAte(t, fd, alvo), b = ajustarAte(fd, t, alvo);
+    if (r < alvo && a) sug.push([a, fd, `Texto ${a} (${alvo === 7 ? "AAA" : "AA"})`]);
+    if (r < alvo && b) sug.push([t, b, `Fundo ${b} (${alvo === 7 ? "AAA" : "AA"})`]);
+  }
+  const amostra = (x, y, rot) => `<button type="button" class="ct-am" data-t="${x}" data-f="${y}" style="color:${x};background:${y}" title="Usar estas cores"><b>Aa</b> Texto de exemplo<small>${esc(rot)}</small></button>`;
+  relatorioMostrar([{ estado: nota[0], texto: `Contraste ${r.toFixed(2).replace(".", ",")} : 1 · ${nota[1]}` },
+    ...(r < 4.5 ? [{ estado: "info", texto: "O mínimo para textos é 4,5 : 1. Sugestões parecidas que funcionam:" }] : [])],
+    `<div class="ct-grade">${amostra(t, fd, "as suas cores")}${sug.slice(0, 4).map(([x, y, n]) => amostra(x, y, n)).join("")}</div>`);
+  $("#pdfRelatorio").querySelectorAll(".ct-am[data-t]").forEach(b => b.onclick = () => {
+    $("#op_texto").value = b.dataset.t; $("#op_fundo").value = b.dataset.f; memorizarOp(); contrasteMostrar(); });
+  pdfStatus("", 0);
+}
+const PARES = [
+  ["Playfair Display", "Source Sans 3", "classico"], ["Montserrat", "Merriweather", "moderno"], ["Poppins", "Lora", "moderno"],
+  ["Oswald", "Open Sans", "forte"], ["Bebas Neue", "Montserrat", "forte"], ["Cormorant Garamond", "Proza Libre", "classico"],
+  ["DM Serif Display", "DM Sans", "classico"], ["Space Grotesk", "Inter", "moderno"], ["Archivo Black", "Archivo", "forte"],
+  ["Fraunces", "Manrope", "moderno"], ["Libre Baskerville", "Raleway", "classico"], ["Pacifico", "Quicksand", "divertido"],
+  ["Fredoka", "Nunito", "divertido"], ["Righteous", "Poppins", "divertido"], ["Abril Fatface", "Lato", "classico"],
+  ["Syne", "Work Sans", "moderno"], ["Anton", "Roboto", "forte"], ["Baloo 2", "Mulish", "divertido"],
+  ["Cinzel", "Fauna One", "classico"], ["Sora", "Karla", "moderno"],
+];
+function combinarMostrar() {
+  const tit = opAtual("titulo") || "Estúdio Lima", est = opAtual("estilo") || "todos";
+  const lista = PARES.filter(p => est === "todos" || p[2] === est);
+  for (const [a, b] of lista) for (const fam of [a, b]) carregarCssGoogle({ f: fam, v: ["400"] });
+  relatorioMostrar(null, `<p class="dica" style="margin:0 0 .6rem">As fontes vêm do Google Fonts (precisa de internet). “Baixar as duas” salva os arquivos para instalar.</p><div class="par-grade">${lista.map(([a, b]) => `<div class="par">
+      <div class="par-tit" style="font-family:'${a}',serif">${esc(tit)}</div>
+      <p style="font-family:'${b}',sans-serif">Um texto de exemplo para ver como as duas fontes ficam juntas. Bom para sites, posts e apresentações.</p>
+      <div class="par-pe"><small>${esc(a)} + ${esc(b)}</small><span class="links-mini"><button type="button" data-baixar="${esc(a)}|${esc(b)}">Baixar as duas</button></span></div></div>`).join("")}</div>`);
+  $("#pdfRelatorio").querySelectorAll("[data-baixar]").forEach(bt => bt.onclick = async () => {
+    bt.textContent = "Baixando…"; bt.disabled = true;
+    const rs = []; for (const fam of bt.dataset.baixar.split("|")) rs.push(await api().design_baixar_fonte(fam));
+    const erro = rs.find(r => r && r.erro); bt.textContent = erro ? "Não deu: " + erro.erro : "✓ Baixadas"; });
+}
+const LOCAL = { f_contraste: contrasteMostrar, f_combinar: combinarMostrar };
+
+/* ---------- Ambientes: luz (ao vivo), medidas, caderno, pintar parede ---------- */
+function num(v, p = 0) { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : p; }
+const LUX = { estar: 150, jantar: 200, quarto: 150, cozinha: 300, banheiro: 200, servico: 200, escritorio: 500, leitura: 500, circulacao: 100, garagem: 100, loja: 500, recepcao: 300, aula: 300 };
+const CU = { claro: [.36, .44, .50, .56, .60, .66, .70, .73, .77, .79], medio: [.31, .39, .45, .51, .55, .61, .65, .68, .72, .75], escuro: [.27, .34, .40, .46, .50, .56, .60, .63, .68, .71] };
+const KS = [0.6, 0.8, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0];
+function lumiMostrar() {
+  const C = num(opAtual("comprimento")), L = num(opAtual("largura")), pd = num(opAtual("pe_direito")), pt = num(opAtual("plano"), 0.75);
+  if (!(C > 0 && L > 0 && pd > 0)) { relatorioMostrar([{ estado: "info", texto: "Preencha comprimento, largura e pé-direito." }]); return; }
+  const E = num(opAtual("lux")) > 0 ? num(opAtual("lux")) : LUX[opAtual("ambiente")] || 200;
+  const h = Math.max(0.3, pd - pt), A = C * L, K = A / (h * (C + L)), tab = CU[opAtual("refletancia")] || CU.claro;
+  const k = Math.min(Math.max(K, KS[0]), KS[9]); let cu = tab[9];
+  for (let i = 0; i < 9; i++) if (KS[i] <= k && k <= KS[i + 1]) { cu = tab[i] + (k - KS[i]) / (KS[i + 1] - KS[i]) * (tab[i + 1] - tab[i]); break; }
+  const fm = { limpo: .8, normal: .7, sujo: .6 }[opAtual("manutencao")] || .8, nl = Math.max(1, Math.round(num(opAtual("por_luminaria"), 1)));
+  const fl = num(opAtual("lumens"), 800) * nl, w = num(opAtual("watts"), 9) * nl;
+  const phi = E * A / (cu * fm), n = Math.max(1, Math.ceil(phi / Math.max(1, fl) - 1e-9));
+  const nx = Math.max(1, Math.round(Math.sqrt(n * C / L))), ny = Math.max(1, Math.ceil(n / nx)), tot = nx * ny, ef = tot * fl * cu * fm / A;
+  const f = (v, c = 2) => v.toFixed(c).replace(".", ",");
+  const escala = Math.min(320 / C, 200 / L), pontos = [];
+  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) pontos.push(`<circle cx="${(i + .5) * C / nx * escala}" cy="${(j + .5) * L / ny * escala}" r="6"/>`);
+  relatorioMostrar([
+    { estado: "ok", texto: `${tot} luminárias (${nx} × ${ny}), espaçadas ${f(C / nx)} m × ${f(L / ny)} m` },
+    { estado: "info", texto: `Iluminância média: ${Math.round(ef)} lux (pedido: ${E} lux)` },
+    { estado: "info", texto: `Potência: ${f(tot * w, 1)} W · ${f(tot * w / A, 1)} W/m² · área ${f(A)} m²` },
+    { estado: "info", texto: `K = ${f(K)} · fator de utilização ${f(cu)} · fator de manutenção ${f(fm)} · fluxo total ${Math.round(phi)} lm` },
+  ], `<svg class="lumi-planta" viewBox="-10 -10 ${C * escala + 20} ${L * escala + 20}" role="img" aria-label="Planta com as luminárias"><rect x="0" y="0" width="${C * escala}" height="${L * escala}"/>${pontos.join("")}</svg>`);
+}
+const MEDIDAS = {
+  cozinha: [["Bancada", "85 a 92 cm de altura; 60 a 65 cm de profundidade"], ["Armário aéreo", "a 55–65 cm da bancada; 30–35 cm de profundidade"],
+            ["Corredor entre bancadas", "mínimo 90 cm; o ideal é 1,10–1,20 m"], ["Coifa", "65 a 75 cm acima do fogão"],
+            ["Triângulo pia–fogão–geladeira", "soma dos lados entre 3,6 e 6,6 m"], ["Tomadas da bancada", "a 1,10–1,20 m do piso"]],
+  banheiro: [["Bancada / cuba", "80 a 90 cm de altura"], ["Box", "mínimo 80 × 80 cm; confortável 90 × 1,20 m"], ["Espelho", "base a ~1,10 m, topo a ~1,90 m"],
+             ["Vaso", "eixo a 40 cm da parede lateral; 60 cm livres na frente"], ["Chuveiro", "registro a 1,10 m; ducha a 2,10–2,20 m"], ["Porta", "mínimo 60 cm; 80 cm para acessibilidade"]],
+  quarto: [["Cama de casal", "1,38 × 1,88 (casal), 1,58 × 1,98 (queen), 1,93 × 2,03 (king)"], ["Circulação em volta da cama", "mínimo 50–60 cm; ideal 70 cm"],
+           ["Criado-mudo", "altura igual ao colchão, ~55–65 cm"], ["Guarda-roupa", "55–60 cm de profundidade; 70–80 cm livres na frente"], ["Interruptor ao lado da cama", "a ~75 cm do piso"]],
+  sala: [["Sofá até a TV", "~2,5 vezes a diagonal da TV (TV de 55\" ≈ 3,5 m)"], ["Centro da TV", "na altura dos olhos sentado, ~1,00–1,10 m"],
+         ["Mesa de centro", "40–45 cm do sofá; altura do assento ou um pouco menos"], ["Mesa de jantar", "75 cm de altura; 60 cm de largura por pessoa"],
+         ["Atrás da cadeira de jantar", "mínimo 75 cm; ideal 90 cm para passar"], ["Pendente sobre a mesa", "70–80 cm acima do tampo"]],
+  circulacao: [["Corredor", "mínimo 90 cm; 1,20 m para cadeira de rodas"], ["Porta de entrada", "80–90 cm de vão livre"], ["Portas internas", "70–80 cm (80 cm para acessibilidade)"],
+               ["Interruptores", "a 1,00–1,10 m do piso"], ["Tomadas comuns", "a 30 cm do piso"], ["Maçaneta", "a 0,90–1,10 m do piso"]],
+};
+function medidasMostrar() {
+  const parte = opAtual("parte");
+  if (parte === "escada") {
+    const H = num(opAtual("altura"), 280);
+    if (!(H > 0)) { relatorioMostrar([{ estado: "info", texto: "Digite a altura a vencer, em centímetros." }]); return; }
+    const n = Math.max(2, Math.round(H / 17.5)), e = H / n, p = 63 - 2 * e, ok = 63 <= 2 * e + p && 2 * e + p <= 64;
+    const f = (v, c = 1) => v.toFixed(c).replace(".", ",");
+    relatorioMostrar([
+      { estado: "ok", texto: `${n} degraus de ${f(e)} cm (espelho) e piso de ${f(p)} cm` },
+      { estado: e >= 16 && e <= 18.5 ? "ok" : "aviso", texto: `Espelho ideal: 16 a 18,5 cm${e > 18.5 ? " (está alto: aumente os degraus)" : ""}` },
+      { estado: p >= 28 ? "ok" : "aviso", texto: `Piso ideal: 28 a 32 cm` },
+      { estado: ok ? "ok" : "info", texto: `Fórmula de Blondel: 2 × espelho + piso = ${f(2 * e + p)} cm (entre 63 e 64)` },
+      { estado: "info", texto: `Comprimento da escada (em linha reta): ${f((n - 1) * p / 100, 2)} m. Patamar a cada 19 degraus, no máximo.` },
+    ]);
+    return;
+  }
+  relatorioMostrar((MEDIDAS[parte] || []).map(([a, b]) => ({ estado: "info", texto: `${a}: ${b}` })),
+    `<p class="dica" style="margin:.4rem 0 0">Medidas comuns de referência (Neufert, NBR 9050 e prática de obra). Confira com o projeto e o fabricante.</p>`);
+}
+/* caderno: tabela editável, guardada neste PC */
+const CAD_COLS = [["ambiente", "Cômodo"], ["item", "Item"], ["material", "Material"], ["marca", "Marca"], ["qtd", "Qtd."], ["obs", "Obs."]];
+function cadLinhas() { try { return JSON.parse(localStorage.getItem("bx_caderno") || "null") || [{}, {}, {}]; } catch (e) { return [{}, {}, {}]; } }
+function cadGuardar(l) { try { localStorage.setItem("bx_caderno", JSON.stringify(l)); } catch (e) { /* sem espaço */ } }
+function cadernoMostrar() {
+  if ($("#cadTab")) return;      // já está na tela: não apaga o que a pessoa digita
+  const l = cadLinhas();
+  relatorioMostrar(null, `<div class="cad-tab-caixa"><table class="cad-tab" id="cadTab"><thead><tr>${CAD_COLS.map(([, n]) => `<th>${n}</th>`).join("")}<th></th></tr></thead><tbody></tbody></table></div>
+    <div class="links-mini"><button type="button" id="cadMais">+ Adicionar linha</button><button type="button" id="cadLimpar">Limpar tudo</button></div>`);
+  const tb = $("#cadTab tbody");
+  const linha = (x = {}) => { const tr = document.createElement("tr");
+    tr.innerHTML = CAD_COLS.map(([k, n]) => `<td><input type="text" data-k="${k}" aria-label="${n}" value="${esc(x[k] || "")}"></td>`).join("") + `<td><button type="button" class="mini" aria-label="Tirar a linha">×</button></td>`;
+    tr.querySelector("button").onclick = () => { tr.remove(); cadSalvarTela(); }; tb.append(tr); };
+  l.forEach(linha);
+  tb.addEventListener("input", cadSalvarTela);
+  $("#cadMais").onclick = () => { const ult = [...tb.querySelectorAll("tr")].pop(); linha({ ambiente: ult ? ult.querySelector("[data-k=ambiente]").value : "" }); tb.lastElementChild.querySelector("[data-k=item]").focus(); };
+  $("#cadLimpar").onclick = () => { if (confirm("Apagar todas as linhas?")) { tb.innerHTML = ""; linha(); linha(); linha(); cadSalvarTela(); } };
+}
+function cadDaTela() { return [...document.querySelectorAll("#cadTab tbody tr")].map(tr => Object.fromEntries([...tr.querySelectorAll("input")].map(i => [i.dataset.k, i.value.trim()]))); }
+function cadSalvarTela() { cadGuardar(cadDaTela()); }
+/* pintar parede: clique na foto marca o ponto */
+const pp = { x: null, y: null, caminho: "" };
+async function pintarMostrar() {
+  const a = pdf.arquivos[0];
+  if (!a) { pp.caminho = ""; relatorioMostrar([{ estado: "info", texto: "Adicione a foto do ambiente e clique na parede que quer pintar." }]); return; }
+  if (pp.caminho !== a.caminho || !$("#ppImg")) {
+    pp.caminho = a.caminho; pp.x = pp.y = null;
+    relatorioMostrar([{ estado: "info", texto: "Clique na parede que quer pintar." }], `<div class="pp-caixa"><img id="ppImg" alt="Foto do ambiente"><span class="pp-alvo" id="ppAlvo" hidden></span></div>`);
+    const r = await api().imagem_previa(a.caminho);
+    if (r && r.previa) $("#ppImg").src = r.previa;
+    $("#ppImg").onclick = e => { const b = e.target.getBoundingClientRect(); pp.x = (e.clientX - b.left) / b.width; pp.y = (e.clientY - b.top) / b.height;
+      const al = $("#ppAlvo"); al.hidden = false; al.style.left = pp.x * 100 + "%"; al.style.top = pp.y * 100 + "%";
+      const it = $("#pdfRelatorio .rel-it span"); if (it) it.textContent = "Ponto marcado. Aperte “Pintar” (ou clique em outro lugar)."; };
+  }
+  const al = $("#ppAlvo"); if (al) al.style.background = opAtual("cor");
+}
+const AO_VIVO = { f_lumi: lumiMostrar, f_caderno: cadernoMostrar, f_pintar: pintarMostrar };
+const EXTRA_OP = {
+  f_caderno: () => { const l = cadDaTela().filter(x => Object.values(x).some(Boolean)); if (!l.length) { pdfStatus("Preencha pelo menos uma linha da tabela."); return null; } return { linhas: l }; },
+  f_pintar: () => { if (pp.x == null) { pdfStatus("Clique na parede, na foto, para marcar onde pintar."); return null; } return { px: pp.x, py: pp.y }; },
+};
+LOCAL.f_medidas = medidasMostrar;
 /* =================================================================== CONVERTER */
 var conv = { itens: [], ocupado: false, mapa: [] };
 function convStatus(texto, pct) { if (texto != null) $("#convStatus").textContent = texto; barra($("#convBarra"), pct); }
@@ -4549,6 +4900,14 @@ const IC = {
   qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/>',
   pdf: '<path d="M6 3.5h8l4 4V20.5H6z"/><path d="M14 3.5v4h4"/>',
 };
+const ICONE_FERR = { f_kit: "marca", f_manual: "pdf", f_vetorizar: "vetor", f_redes: "redes", f_grafica: "grafica", f_cmyk: "paleta",
+  f_contraste: "contraste", f_fundos: "imagem", f_combinar: "fontes",
+  f_painel: "imagem", f_pintar: "paleta", f_lumi: "luz", f_medidas: "regua", f_caderno: "texto", f_apresentar: "pdf" };
+const DZ_CURTA = { fontes: "Baixe e instale fontes grátis.", achar: "Descobre a fonte de um print.", cores: "Paleta tirada de uma imagem.",
+  mockups: "Sua arte aplicada em mockups.", icones: "Ícones grátis em SVG ou PNG.", fotos: "Fotos grátis para usar.", texgraf: "Papel, grão, concreto e mais.",
+  texturas: "Texturas realistas em até 8K.", skp: "Cores e acabamentos prontos.", pisos: "Pisos sem emenda, no tamanho real.",
+  fotomat: "Uma foto vira material.", ceus: "Céus HDRI para render.", calc: "Tinta, piso, área e mais.", prancha: "Monte a prancha de apresentação.",
+  render: "Melhora renders com IA.", cadblocos: "Blocos CAD grátis.", cadimg: "Imagem ou planta vira DXF." };
 const ATALHOS = [
   ["links", "Baixar vídeos e músicas", "YouTube, Spotify e mais", "baixar"],
   ["trecho", "Cortar um trecho", "só a parte que você quer", "tesoura"],
@@ -4598,9 +4957,10 @@ function infoAlvo(k) {
   const a = ATALHOS.find(x => x[0] === k); if (a) return { n: a[1], d: a[2], i: a[3] };
   if (k.startsWith("f:") && FERR[k.slice(2)]) {
     const id = k.slice(2), f = FERR[id], g = grupoDe(id);
+    if (ICONE_FERR[id]) return { n: f.nome, d: CURTA[id] || "", i: ICONE_FERR[id] };
     return { n: f.nome, d: CURTA[id] || "", i: id.startsWith("f_t_") ? "texto" : g === "Imagem" ? "imagem" : g === "Vídeo" ? "video" : id === "f_qrcode" ? "qr" : f.texto ? "texto" : FERRAMENTAS_PDF.some(x => x.id === id) ? "pdf" : "comprimir" };
   }
-  if (k.startsWith("d:")) { const b = $("#dzb-" + k.slice(2)); return b ? { n: b.textContent.trim(), d: "Design", i: "icones" } : null; }
+  if (k.startsWith("d:")) { const b = $("#dzb-" + k.slice(2)); return b ? { n: b.textContent.trim(), d: DZ_CURTA[k.slice(2)] || "Design", i: "icones" } : null; }
   const nomes = { celular: ["Mandar para o celular", "pelo Wi-Fi de casa", "celular"], conv: ["Converter arquivos", "qualquer arquivo", "conv"] };
   return nomes[k] ? { n: nomes[k][0], d: nomes[k][1], i: nomes[k][2] } : null;
 }
@@ -5341,7 +5701,7 @@ const ci = { arq: null };
 function ciUsar(a) {
   ci.arq = a; $("#ciNome").textContent = a.nome || a.caminho.split(/[\\/]/).pop();
   $("#ciConverter").disabled = false; $("#ciSvg").innerHTML = ""; $("#ciResultados").innerHTML = ""; $("#ciStatus").textContent = "";
-  api().design_abrir_imagem(a.caminho).then(r => { if (r && r.previa) $("#ciImg").src = r.previa; });
+  api().imagem_previa(a.caminho).then(r => { if (r && r.previa) $("#ciImg").src = r.previa; });
 }
 $("#ciEscolher").onclick = async () => { const r = await api().escolher_arquivos("imagem", false); if (r && r.length) ciUsar(r[0]); };
 $("#ciConverter").onclick = async () => {
@@ -6892,25 +7252,39 @@ Object.assign(IC, {
   pasta: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   paleta: '<circle cx="12" cy="12" r="8.5"/><circle cx="8.6" cy="10" r="1.2"/><circle cx="12.5" cy="7.8" r="1.2"/><circle cx="15.8" cy="11.2" r="1.2"/><path d="M12 20.5c-1.5 0-1.8-2.2-.6-3 .9-.6 2.6-.4 3.2-1.6"/>',
   casa: '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+  marca: '<path d="M12 3 4 7v5c0 4.4 3.4 8.2 8 9 4.6-.8 8-4.6 8-9V7z"/><path d="m9 12 2 2 4-4"/>',
+  vetor: '<path d="M4 20c4-10 12-10 16-16"/><rect x="2.5" y="18.5" width="3" height="3"/><rect x="18.5" y="2.5" width="3" height="3"/><circle cx="12" cy="11" r="1.6"/>',
+  luz: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.3 1 2.2h5.2c0-.9.4-1.7 1-2.2A6 6 0 0 0 12 3z"/>',
+  regua: '<rect x="2.5" y="8" width="19" height="8" rx="1"/><path d="M6 8v3M9.5 8v4M13 8v3M16.5 8v4"/>',
+  grafica: '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="1.5"/><path d="M7 14h10v7H7z"/>',
+  contraste: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/>',
 });
 const CAT_INFO = {
   vi: { n: "Vídeo e imagem", d: "Baixar, cortar, legendar, tirar o fundo…", i: "video" },
   arq: { n: "Arquivos", d: "Converter, PDF, comprimir, celular…", i: "pasta" },
   tx: { n: "Texto", d: "Corrigir, resumir, ABNT, transcrever…", i: "texto" },
-  ds: { n: "Design", d: "Fontes, cores, mockups, SketchUp, CAD…", i: "paleta" },
+  ds: { n: "Design", d: "Marca, cores, fontes, gráfica, redes…", i: "paleta" },
+  am: { n: "Ambientes", d: "SketchUp, texturas, CAD, cálculos…", i: "casa" },
 };
 const DIV_NOMES = { grafico: "Design gráfico", ambientes: "Ambientes e SketchUp", cad: "CAD (DWG/DXF)" };
 let CATS = null;
 function catMontar() {
-  const fg = lugar => GRUPOS_FERR.ferr.filter(([g]) => (NAV_FG[g] || ["arq"])[0] === lugar)
+  const fg = lugar => GRUPOS_FERR.ferr.filter(([g]) => (NAV_FG[g] || ["arq"])[0] === lugar && !["ds", "am"].includes(lugar))
     .map(([g, ids]) => [g, ids.filter(id => FERR[id]).map(id => id === "f_formato_video" ? "formato" : "f:" + id)]);
   const dzs = div => [...document.querySelectorAll(`[id^=dzb-][data-div="${div}"]`)].map(b => "d:" + b.dataset.dz);
+  const fg1 = g => ((GRUPOS_FERR.ferr.find(([n]) => n === g) || [, []])[1]).filter(id => FERR[id]).map(id => "f:" + id);
   CATS = {
     vi: [["Baixar", ["links", "trecho"]], ...fg("vi").map(([g, l]) => [g, g === "Vídeo" ? ["formato", ...l.filter(x => x !== "formato")] : l])],
     arq: [["Converter e mandar", ["conv", "celular"]], ...fg("arq"),
           ...GRUPOS_FERR.pdf.map(([g, ids]) => ["PDF: " + g.toLowerCase(), ids.filter(id => FERR[id]).map(id => "f:" + id)])],
     tx: fg("tx"),
-    ds: Object.keys(DIV_NOMES).map(div => [DIV_NOMES[div], dzs(div)]),
+    ds: [["Marca", [...fg1("Marca")]], ["Cores", ["d:cores", ...fg1("Cores")]], ["Fontes", ["d:fontes", "d:achar", ...fg1("Fontes")]],
+         ["Impressão", fg1("Impressão")], ["Redes e recursos", [...fg1("Redes e recursos"), "d:mockups", "d:icones", "d:fotos", "d:texgraf"]]]
+      .map(([g, l]) => [g, l.filter(x => !x.startsWith("d:") || $("#dzb-" + x.slice(2)))]).filter(([, l]) => l.length),
+    am: [["Projeto e cliente", fg1("Projeto e cliente")], ["Cálculos", [...fg1("Cálculos"), "d:calc"]],
+         ["Fotos e render", [...fg1("Fotos do ambiente"), "d:render", "d:fotomat"]],
+         ["SketchUp e 3D", dzs("ambientes").filter(x => !["d:calc", "d:render", "d:fotomat"].includes(x))], ["CAD (DWG/DXF)", dzs("cad")]]
+      .filter(([, l]) => l.length),
   };
 }
 function catTodos(k) { return CATS[k].flatMap(([, l]) => l); }
@@ -6923,7 +7297,7 @@ function catInfo(alvo) {
   }
   if (alvo.startsWith("d:")) {
     const b = $("#dzb-" + alvo.slice(2)), dz1 = alvo.slice(2);
-    return { n: b ? b.textContent.trim() : dz1, d: DIV_NOMES[b && b.dataset.div] || "Design", i: /^cad/.test(dz1) ? "cad" : dz1 === "fontes" || dz1 === "achar" ? "fontes" : /tex|pisos|fotomat|ceus|render/.test(dz1) ? "imagem" : "icones" };
+    return { n: b ? b.textContent.trim() : dz1, d: DZ_CURTA[dz1] || DIV_NOMES[b && b.dataset.div] || "Design", i: /^cad/.test(dz1) ? "cad" : dz1 === "fontes" || dz1 === "achar" ? "fontes" : dz1 === "cores" || dz1 === "skp" ? "paleta" : /tex|pisos|fotomat|ceus|render|mockups|fotos|prancha/.test(dz1) ? "imagem" : "icones" };
   }
   return infoAlvo(alvo) || { n: alvo, d: "", i: "conv" };
 }
@@ -6994,7 +7368,24 @@ function cardAbrir(el, ir, e) {
   setTimeout(() => cl.remove(), 520);
 }
 /* caminho no alto da ferramenta: Categoria › Seção › Ferramenta, e as vizinhas */
+/* textos embaixo do título: mostra só a primeira frase; o resto abre em "mais" */
+function subCurta(el) {
+  const txt = el.textContent.trim();
+  if (el.dataset.curto && (txt === el.dataset.curto || el.dataset.aberto === txt)) return;
+  delete el.dataset.curto; delete el.dataset.aberto;
+  if (txt.length < 120) return;
+  const m = txt.match(/^(.{25,}?[.!?])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ"“(])/);
+  if (!m || txt.length - m[1].length < 25) return;
+  const completo = el.innerHTML;
+  el.textContent = m[1] + " ";
+  const b = document.createElement("button"); b.type = "button"; b.className = "sub-mais"; b.textContent = "mais";
+  b.onclick = () => { el.innerHTML = completo; el.dataset.aberto = el.textContent.trim(); };
+  el.append(b);
+  el.dataset.curto = el.textContent.trim();
+}
+function subsCurtas() { document.querySelectorAll(".painel:not([hidden]) p.sub").forEach(subCurta); }
 function trilhaAtualizar() {
+  setTimeout(subsCurtas, 30);
   const t = $("#trilha"); if (!t || !CATS) return;
   const a = abaAtual(), alvo = alvoAtual(), c = ["inicio", "cat", "geral", "hist"].includes(a) ? null : catDe(alvo);
   if (!c) { t.hidden = true; return; }
@@ -7003,7 +7394,7 @@ function trilhaAtualizar() {
   $("#trilhaCaminho").innerHTML = `<button type="button" data-tc="${c.k}">${esc(CAT_INFO[c.k].n)}</button><span aria-hidden="true">›</span>` +
     `<button type="button" data-tc="${c.k}" data-ts="${esc(c.s)}">${esc(c.s)}</button><span aria-hidden="true">›</span><b aria-current="page">${esc(x.n)}</b>`;
   $("#trilhaCaminho").querySelectorAll("[data-tc]").forEach(b => b.onclick = e => cardAbrir(b, () => abrirCat(b.dataset.tc, b.dataset.ts || null), e));
-  const viz = c.k === "ds" ? [] : c.irmas;
+  const viz = c.irmas;
   $("#trilhaAbas").hidden = viz.length < 2;
   $("#trilhaAbas").innerHTML = viz.map(v => `<button type="button" data-tv="${esc(v)}"${v === alvo ? ' aria-current="page"' : ""}>${esc(catInfo(v).n)}</button>`).join("");
   $("#trilhaAbas").querySelectorAll("[data-tv]").forEach(b => b.onclick = () => { if (b.dataset.tv !== alvoAtual()) irAtalho(b.dataset.tv); });

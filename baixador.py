@@ -1370,6 +1370,7 @@ class Api:
         filtros = {
             "pdf": ("Arquivos PDF (*.pdf)",),
             "imagem": ("Imagens (*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.tif;*.tiff;*.webp;*.heic)",),
+            "arte": ("Logo ou arte (*.png;*.jpg;*.jpeg;*.webp;*.tif;*.tiff;*.bmp;*.heic;*.pdf;*.svg)",),
             "video": ("Vídeos (*.mp4;*.mkv;*.mov;*.avi;*.webm;*.wmv;*.m4v;*.3gp;*.flv;*.ts)",),
             "visual": ("Imagens GIFs e vídeos (*.gif;*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.heic;*.mp4;*.mkv;*.mov;"
                        "*.avi;*.webm;*.wmv;*.m4v;*.3gp)",),
@@ -1435,14 +1436,15 @@ class Api:
                 else:
                     criados = modulo.executar(ferramenta, arquivos, opcoes, destino, progresso,
                                               lambda: self._ferr_cancelar)
-                aviso, orig = "", None
+                aviso, orig, relatorio = "", None, None
                 if isinstance(criados, dict):
                     aviso, orig = criados.get("aviso") or "", criados.get("tamanho_original")
+                    relatorio = criados.get("relatorio")
                     criados = criados.get("criados") or []
                 if orig is None:
                     orig = sum(os.path.getsize(a) for a in arquivos if os.path.exists(a))
                 self._emitir("pdf_fim", ok=True, arquivos=self._resultado(criados), tamanho_original=orig,
-                             aviso=aviso)
+                             aviso=aviso, relatorio=relatorio)
             except ferramentas_pdf.ErroPDF as e:
                 self._emitir("pdf_fim", ok=False, erro=str(e))
             except Exception as e:  # noqa: BLE001
@@ -1599,6 +1601,25 @@ class Api:
         finally:
             ferramentas_pdf._cache_docs.clear()
             _sh.rmtree(pasta, ignore_errors=True)
+
+    def imagem_previa(self, caminho, lado=1400):
+        """Foto em tamanho de tela (JPEG em base64) para clicar em cima, sem mexer no arquivo."""
+        try:
+            import base64
+            import io
+
+            from PIL import ImageOps
+
+            import conversor
+            im = ImageOps.exif_transpose(conversor._abrir_imagem(caminho))
+            im.thumbnail((int(lado), int(lado)))
+            if im.mode not in ("RGB", "L"):
+                im = conversor._sem_transparencia(im.convert("RGBA"))
+            buf = io.BytesIO()
+            im.convert("RGB").save(buf, "JPEG", quality=85)
+            return {"previa": "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": str(e)}
 
     def miniatura(self, caminho):
         """Imagem pequena (foto ou quadro do vídeo) para a lista de arquivos."""

@@ -341,6 +341,36 @@ O Design tem três áreas, escolhidas no topo: **Design gráfico**, **Ambientes 
   Commons**, se o Openverse estiver ocupado). Ficam em Downloads\Fotos grátis. Quando a licença pede
   crédito ao autor, o app salva junto um .txt com o crédito pronto para copiar.
 
+### Marca, cores, fontes, gráfica e redes
+
+- **Kit da marca:** solte o logo (PNG, JPG, PDF ou SVG) e saem as versões colorida, preta e branca em PNG,
+  SVG e PDF, ícones (1024, 512, apple-touch), favicon.ico e foto de perfil, numa pasta e num .zip.
+- **Manual de marca:** PDF de 6 páginas: capa, área de proteção, versões, cores (HEX, RGB e CMYK),
+  tipografia e usos errados.
+- **Vetorizar:** a imagem vira SVG (e PDF, se quiser), com 1 a 8 cores.
+- **Conferir para a gráfica:** lê o PDF ou a imagem e diz o que está certo e o que pode dar problema
+  (tamanho, sangria, resolução, RGB, fontes não incorporadas, texto perto do corte). Pode gerar um PDF em
+  CMYK com sangria.
+- **RGB → CMYK:** usa o perfil de cor do Windows quando existe; avisa as cores que vão perder o brilho.
+- **Contraste entre cores:** mostra se o texto fica legível (AA/AAA) e sugere cores próximas que passam.
+- **Combinar fontes:** pares de fontes do Google Fonts que funcionam juntos, com prévia e botão para baixar.
+- **Fundos e granulado:** malha de cor, degradê, pontos, linhas e xadrez, com granulado, em vários tamanhos.
+- **Tamanhos para redes:** uma arte vira feed, stories, capa e miniatura de cada rede de uma vez.
+
+### Projeto e cliente, cálculos
+
+- **Painel conceitual:** fotos de referência num painel com título, palavras-chave e paleta (PNG e PDF).
+- **Pintar parede na foto:** clique na parede e escolha a cor; mantém luz, sombra e textura. Salva o
+  antes e depois, se quiser.
+- **Cálculo luminotécnico:** método dos lúmens. Mostra na hora quantas luminárias e a planta com a
+  distribuição; o botão gera o memorial de cálculo em PDF.
+- **Medidas de referência:** alturas e distâncias de cozinha, banheiro, quarto, sala e circulação, e a
+  conta da escada pela fórmula de Blondel.
+- **Caderno de especificações:** uma tabela (cômodo, item, material, marca, quantidade, observação) que
+  fica guardada no PC e vira PDF e Word.
+- **Apresentar ao cliente:** renders e fotos viram uma apresentação em PDF com capa e encerramento.
+- Para tinta, piso e área, use as **Calculadoras**, que já existiam.
+
 ### Ambientes (SketchUp, 3D)
 
 - **Texturas realistas:** madeira, pedra, mármore, tijolo, concreto, piso, tecido, metal e muito

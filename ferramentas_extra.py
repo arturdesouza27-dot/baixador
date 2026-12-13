@@ -894,7 +894,20 @@ FERRAMENTAS = {
     "f_aumentar": aumentar, "f_formato_video": reenquadrar, "f_qrcode": qrcode,
     "f_gif": gif, "f_figurinha": figurinha, "f_legendar": lambda *a: _legendar(*a), "f_fundo": lambda *a: _fundo(*a),
     "f_transcrever": lambda *a: _transcrever(*a),
+    **{k: (lambda k: lambda *a: _marca(k, *a))(k) for k in
+       ("f_vetorizar", "f_kit", "f_redes", "f_cmyk", "f_grafica", "f_fundos", "f_manual")},
+    **{k: (lambda k: lambda *a: _amb2(k, *a))(k) for k in ("f_painel", "f_pintar", "f_lumi", "f_caderno", "f_apresentar")},
 }
+
+
+def _amb2(ferr, *a):
+    import ambientes2
+    return ambientes2.FERRAMENTAS[ferr](*a)
+
+
+def _marca(ferr, *a):
+    import marca
+    return marca.FERRAMENTAS[ferr](*a)
 
 
 def _transcrever(arquivos, op, destino, progresso, cancelado):

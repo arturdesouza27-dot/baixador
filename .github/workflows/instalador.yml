@@ -58,7 +58,7 @@ jobs:
           --collect-submodules yt_dlp --collect-all webview
           --hidden-import ferramentas_pdf --hidden-import conversor --hidden-import office
           --hidden-import menu_contexto --hidden-import visualizador --hidden-import ferramentas_extra
-          --hidden-import design --hidden-import grafico --hidden-import ambientes --hidden-import reenquadrar --hidden-import cv2 --hidden-import numpy
+          --hidden-import design --hidden-import grafico --hidden-import ambientes --hidden-import ambientes2 --hidden-import marca --hidden-import PIL.ImageCms --hidden-import reenquadrar --hidden-import cv2 --hidden-import numpy
           --hidden-import segno --hidden-import tkinter --hidden-import tkinter.ttk --hidden-import pillow_heif
           --hidden-import legendas --hidden-import fundo --hidden-import celular --hidden-import recursos --hidden-import cad --hidden-import texto --hidden-import docx
           --collect-all faster_whisper --collect-all ctranslate2 --collect-all onnxruntime --hidden-import tokenizers
