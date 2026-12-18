@@ -1513,6 +1513,7 @@ class Api:
         dlg = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG
         filtros = {
             "pdf": ("Arquivos PDF (*.pdf)",),
+            "zip": ("Arquivos ZIP (*.zip)",),
             "imagem": ("Imagens (*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.tif;*.tiff;*.webp;*.heic)",),
             "arte": ("Logo ou arte (*.png;*.jpg;*.jpeg;*.webp;*.tif;*.tiff;*.bmp;*.heic;*.pdf;*.svg)",),
             "video": ("Vídeos (*.mp4;*.mkv;*.mov;*.avi;*.webm;*.wmv;*.m4v;*.3gp;*.flv;*.ts)",),
@@ -2487,6 +2488,53 @@ class Api:
                 return {"itens": c.inicializacao(), "windows": c.WIN}
             if acao == "definir_inicio":
                 return {"ok": c.definir_inicio(args[0], bool(args[1]))}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": str(e)[:300]}
+        return {"erro": "Ação desconhecida."}
+
+    def arquivos(self, acao, *args):
+        """Organizar arquivos: arrumar, repetidos, renomear, musicas, zip, extrair, desfazer."""
+        import arquivos as a
+        a.definir_registro(os.path.join(_dir_config(), "desfazer_arquivos.json"))
+        try:
+            if acao == "arrumar":
+                return a.arrumar(args[0], args[1], bool(args[2]) if len(args) > 2 else False)
+            if acao == "repetidos":
+                self._arq_cancelar = False
+                return a.repetidos(args[0], bool(args[1]) if len(args) > 1 else True,
+                                   cancelado=lambda: self._arq_cancelar,
+                                   progresso=lambda n, t: self._emitir("arq_prog", arquivos=n, segundos=round(t)))
+            if acao == "cancelar":
+                self._arq_cancelar = True
+                return True
+            if acao == "apagar":
+                return a.para_lixeira(list(args[0] or []), args[1] if len(args) > 1 else None)
+            if acao == "da_pasta":
+                return {"itens": [{"caminho": c, "nome": os.path.basename(c), "tamanho": os.path.getsize(c)}
+                                  for c in a.da_pasta(args[0])][:2000]}
+            if acao == "renomear":
+                return a.renomear(list(args[0] or []), dict(args[1] or {}), bool(args[2]) if len(args) > 2 else False)
+            if acao == "musicas":
+                return a.musicas(args[0], bool(args[1]) if len(args) > 1 else False,
+                                 generos=bool(args[2]) if len(args) > 2 else True)
+            if acao == "compactar":
+                lista = list(args[0] or [])
+                nome = a.limpo(args[1] or "") if len(args) > 1 and args[1] else \
+                    (os.path.splitext(os.path.basename(lista[0].rstrip("\\/")))[0] if len(lista) == 1 else "Arquivos")
+                destino = os.path.join(os.path.dirname(os.path.abspath(lista[0])), nome + ".zip") if lista else ""
+                z = a.compactar(lista, destino, progresso=lambda p: self._emitir("arq_prog", pct=round(p * 100)))
+                return {"criado": z, "tamanho": os.path.getsize(z)}
+            if acao == "conteudo":
+                return a.conteudo_zip(args[0])
+            if acao == "extrair":
+                p = a.extrair(args[0], progresso=lambda p: self._emitir("arq_prog", pct=round(p * 100)))
+                return {"pasta": p}
+            if acao == "ultimo":
+                return {"ultimo": a.ultimo()}
+            if acao == "desfazer":
+                return a.desfazer()
+        except a.ErroArquivos as e:
+            return {"erro": str(e)}
         except Exception as e:  # noqa: BLE001
             return {"erro": str(e)[:300]}
         return {"erro": "Ação desconhecida."}

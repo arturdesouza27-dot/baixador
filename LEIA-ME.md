@@ -492,6 +492,26 @@ Categoria nova na barra lateral, para cuidar do PC sem programas extras. Tudo ro
   Os que valem para todos os usuários do PC precisam de administrador: o app avisa e indica o
   Gerenciador de Tarefas.
 
+## Organizar arquivos
+
+Em **Arquivos → Organizar arquivos**. Tudo roda no seu PC e nada é apagado sem você escolher.
+
+- **Arrumar uma pasta:** escolha uma pasta (Downloads, Área de trabalho…) e separe os arquivos
+  soltos **por tipo** (Imagens, Vídeos, Músicas, PDFs, Documentos, Planilhas, Apresentações,
+  Compactados, Instaladores, Design, Outros) ou **por data** (Ano › Mês). Mostra antes quantos
+  vão para cada pasta. **Desfazer** devolve tudo para onde estava.
+- **Achar repetidos:** compara o conteúdo (não o nome) e mostra os grupos de arquivos iguais,
+  com quanto espaço dá para liberar. O mais antigo de cada grupo fica desmarcado; os marcados vão
+  para a **Lixeira** (dá para recuperar). Sempre fica pelo menos um de cada.
+- **Renomear vários:** escolha arquivos ou uma pasta inteira e **numere** (Foto 01, Foto 02…),
+  **troque um texto**, ponha a **data** do arquivo, mude as **maiúsculas** ou acrescente algo no
+  **começo e no fim**. Mostra o nome novo de cada um antes, e dá para desfazer.
+- **Arrumar músicas:** lê os dados de dentro das músicas e põe cada uma em “Artista - Álbum”,
+  com o nome “01 Nome da faixa”; a capa que está dentro vira **cover.jpg** e o **gênero** que faltava
+  é procurado na internet e gravado. Músicas sem o artista gravado ficam onde estão.
+- **Compactar ou abrir ZIP:** junte arquivos e pastas num .zip, ou abra um .zip numa pasta ao lado
+  dele (RAR e 7z ainda não).
+
 ## Botão direito do Explorador (sem abrir o app)
 
 O menu já vem **ligado**. Clique com o botão direito num arquivo e pare em **Baixador**:

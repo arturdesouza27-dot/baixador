@@ -1,9 +1,11 @@
 ## Novidades
 
-- **Mais sites de texturas:** em Design → Texturas, **Buscar em sites** procura de uma vez no Texture Ninja, no ambientCG e no Poly Haven, com prévia e download direto no app
-- Pode escrever em português (papel, concreto, ferrugem…) ou tocar nos atalhos
-- Todos esses sites são de domínio público: pode usar até em trabalho pago, sem dar crédito
-- Links para o Lost and Taken e o rawpixel, que só deixam baixar pelo site deles
-- Unblast: o site não deixa mostrar as prévias fora dele, e agora o app explica isso no lugar da imagem
+- **Organizar arquivos**, em Arquivos: cinco ferramentas novas
+- **Arrumar uma pasta:** separa os arquivos por tipo (Imagens, Vídeos, PDFs…) ou por data, e mostra antes o que vai mudar
+- **Achar repetidos:** acha arquivos iguais, mesmo com nomes diferentes, e manda os que você marcar para a Lixeira
+- **Renomear vários:** numerar, trocar texto, pôr a data ou mudar maiúsculas, vendo o nome novo antes
+- **Arrumar músicas:** pasta “Artista - Álbum”, nome da faixa, capa e gênero
+- **Compactar ou abrir ZIP**
+- Arrumar e renomear têm **Desfazer**
 
 Seus arquivos, histórico e configurações continuam do jeito que estão.

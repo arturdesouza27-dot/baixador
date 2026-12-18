@@ -815,6 +815,15 @@
   .pc-lista { display: flex; flex-direction: column; gap: .15rem; }
   .pc-linha { display: flex; align-items: center; gap: .8rem; padding: .5rem .2rem; border-top: 1px solid var(--linha); text-align: left; background: none; color: inherit; font: inherit; width: 100%; }
   .pc-lista > .pc-linha:first-child { border-top: 0; }
+  .arq-pasta { display: flex; align-items: center; gap: .8rem; padding: .7rem .9rem; border: 1px solid var(--linha); border-radius: 6px; }
+  .arq-pasta .pc-n b { word-break: break-all; }
+  .arq-grupo { border: 1px solid var(--linha); border-radius: 6px; padding: .3rem .7rem; margin-bottom: .6rem; }
+  .arq-gt { margin: .3rem 0; color: var(--suave); font-size: .85rem; }
+  .arq-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .7rem; margin: .8rem 0; }
+  .arq-ren { display: grid; grid-template-columns: 1fr auto 1fr; gap: .6rem; font-size: .9rem; }
+  .arq-ren span { overflow-wrap: anywhere; } .arq-ren .igual { color: var(--fraco); } .arq-ren b { color: var(--suave); }
+  .arq-zip { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.2rem; }
+  .arq-zip h4 { margin: 0 0 .5rem; }
   .pc-btn { border-left: 0; border-right: 0; border-bottom: 0; cursor: pointer; }
   .pc-btn:hover { background: var(--fraco); }
   .pc-n { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -3699,6 +3708,16 @@ const FERRAMENTAS_EXTRA = [
     d: "Lista os programas instalados, com tamanho e data. Procure pelo nome e desinstale: o próprio desinstalador do programa confirma.", campos: [] },
   { id: "f_pc_inicio", nome: "Iniciar com o Windows", titulo: "Iniciar com o Windows", semArquivos: true, botao: "Ver",
     d: "Os programas que abrem sozinhos quando o PC liga. Desligue os que não precisa para o PC ligar mais rápido (dá para ligar de novo quando quiser).", campos: [] },
+  { id: "f_arrumar", nome: "Arrumar uma pasta", titulo: "Arrumar uma pasta", semArquivos: true, botao: "Arrumar",
+    d: "Separa os arquivos soltos de uma pasta (Downloads, Área de trabalho…) em pastas por tipo ou por data. Mostra antes o que vai mudar e dá para desfazer.", campos: [] },
+  { id: "f_repetidos", nome: "Achar repetidos", titulo: "Achar arquivos repetidos", semArquivos: true, botao: "Procurar",
+    d: "Acha arquivos iguais (mesmo conteúdo, mesmo com nomes diferentes) numa pasta e nas de dentro. Você escolhe quais tirar; eles vão para a Lixeira.", campos: [] },
+  { id: "f_renomear", nome: "Renomear vários", titulo: "Renomear vários arquivos", semArquivos: true, botao: "Renomear",
+    d: "Dá nome a vários arquivos de uma vez: numerar, trocar um texto, pôr a data ou mudar maiúsculas. Mostra o nome novo antes e dá para desfazer.", campos: [] },
+  { id: "f_arrumar_musicas", nome: "Arrumar músicas", titulo: "Arrumar músicas", semArquivos: true, botao: "Arrumar",
+    d: "Lê os dados de dentro das músicas e põe cada uma na pasta “Artista - Álbum”, com o número e o nome da faixa, a capa (cover.jpg) e o gênero que faltava.", campos: [] },
+  { id: "f_zip", nome: "Compactar ou abrir ZIP", titulo: "Compactar ou abrir ZIP", semArquivos: true, botao: "ZIP",
+    d: "Junta arquivos e pastas num .zip para mandar, ou abre um .zip numa pasta.", campos: [] },
   { id: "f_medidas", nome: "Medidas de referência", titulo: "Medidas de referência", semArquivos: true, botao: "Ver",
     d: "Alturas e distâncias que funcionam no dia a dia: cozinha, banheiro, quarto, sala, circulação e escada (com a conta da fórmula de Blondel).",
     campos: [{ id: "parte", tipo: "select", rotulo: "Ambiente", padrao: "cozinha", opcoes: [["cozinha", "Cozinha"], ["banheiro", "Banheiro"], ["quarto", "Quarto"], ["sala", "Sala"], ["circulacao", "Circulação e portas"], ["escada", "Escada (calcular)"]] },
@@ -3829,6 +3848,7 @@ const GRUPOS_FERR = {
          ["Projeto e cliente", ["f_painel", "f_apresentar", "f_caderno"]],
          ["Cálculos", ["f_lumi", "f_medidas"]],
          ["Fotos do ambiente", ["f_pintar"]],
+         ["Organizar arquivos", ["f_arrumar", "f_repetidos", "f_renomear", "f_arrumar_musicas", "f_zip"]],
          ["Computador", ["f_pc_checkup", "f_pc_limpar", "f_pc_espaco", "f_pc_programas", "f_pc_inicio"]]],
 };
 /* na barra lateral, cada grupo de "ferramentas" fica junto do que é parecido */
@@ -3838,9 +3858,12 @@ const NAV_FG = { "Vídeo": ["vi", "legendar, GIF, vídeo para redes"], "Imagem":
   "Marca": ["ds", "kit, manual, vetorizar"], "Cores": ["ds", "paleta, contraste, CMYK, fundos"], "Fontes": ["ds", "achar, baixar, combinar"],
   "Impressão": ["ds", "conferir para a gráfica"], "Redes e recursos": ["ds", "tamanhos, mockups, ícones, fotos"],
   "Projeto e cliente": ["am", "painel, apresentação, caderno"], "Cálculos": ["am", "luz, medidas"], "Fotos do ambiente": ["am", "pintar parede"],
+  "Organizar arquivos": ["arq", "arrumar pasta, repetidos, renomear, ZIP"],
   "Computador": ["pc", "check-up, limpar, espaço, programas"] };
 function grupoDe(id) { const g = GRUPOS_FERR.ferr.find(([, ids]) => ids.includes(id)); return g ? g[0] : ""; }
-const CURTA = { f_pc_checkup: "O que está bem e o que melhorar.", f_pc_limpar: "Temporários e Lixeira.",
+const CURTA = { f_arrumar: "Separa por tipo ou por data.", f_repetidos: "Arquivos iguais que ocupam espaço.",
+  f_renomear: "Numerar, trocar texto, data.", f_arrumar_musicas: "Pasta do álbum, capa e gênero.", f_zip: "Compactar ou abrir um .zip.",
+  f_pc_checkup: "O que está bem e o que melhorar.", f_pc_limpar: "Temporários e Lixeira.",
   f_pc_espaco: "Pastas e arquivos que mais pesam.", f_pc_programas: "Ver e tirar programas.", f_pc_inicio: "O que abre sozinho quando o PC liga.",
   f_capas: "Capa de álbum, filme, livro ou jogo, bem grande.", f_painel: "Fotos de referência + paleta num painel.", f_pintar: "Clique na parede e troque a cor.",
   f_lumi: "Quantas luminárias e o memorial em PDF.", f_medidas: "Alturas e distâncias que funcionam.",
@@ -4406,6 +4429,230 @@ async function pcInicio() {
   });
 }
 Object.assign(LOCAL, { f_pc_checkup: pcCheckup, f_pc_limpar: pcLimpar, f_pc_espaco: pcEspaco, f_pc_programas: pcProgramas, f_pc_inicio: pcInicio });
+/* =================================================================== ORGANIZAR ARQUIVOS (0.47) */
+const arqEst = { pasta: {}, modo: "tipo", subpastas: true, rep: null, ren: [], regra: { modo: "numerar", nome: "", inicio: 1, de: "", por: "", caixa: "frase", antes: "", depois: "" },
+  zip: [], zipNome: "", generos: true };
+function arqA() { return api().arquivos(...arguments); }
+function arqPastaLinha(id, rotulo) {
+  const p = arqEst.pasta[id];
+  return `<div class="arq-pasta"><span class="pc-n"><small>${esc(rotulo || "Pasta")}</small><b>${p ? esc(p) : "Nenhuma pasta escolhida"}</b></span>
+    <button type="button" class="btn" id="arqEscolher">${p ? "Trocar" : "Escolher pasta"}</button></div>`;
+}
+function arqLigarPasta(id, depois) {
+  $("#arqEscolher").onclick = async () => {
+    const p = await api().escolher_pasta(arqEst.pasta[id] || "");
+    if (p) { arqEst.pasta[id] = p; if (id === "rep") arqEst.rep = null; depois(); }
+  };
+}
+async function arqDesfazerLigar(depois) {
+  const b = $("#arqDesfazer"); if (!b) return;
+  b.onclick = async () => {
+    if (!confirm("Desfazer e devolver os arquivos para onde estavam?")) return;
+    b.disabled = true;
+    const r = await arqA("desfazer");
+    if (r.erro) { aviso(r.erro); b.disabled = false; return; }
+    aviso(`${r.voltaram} arquivo(s) voltaram para onde estavam.`);
+    depois();
+  };
+}
+function arqFeito(r, pasta, depois, extra) {
+  if (r.erro) { relatorioMostrar([{ estado: "erro", texto: r.erro }], `<div class="links-mini"><button type="button" id="arqDeNovo">Voltar</button></div>`); $("#arqDeNovo").onclick = depois; return; }
+  relatorioMostrar([{ estado: "ok", texto: `Pronto: ${r.movidos} arquivo(s) mudaram de lugar ou de nome.` }, ...(extra || []),
+    ...r.erros.map(t => ({ estado: "aviso", texto: t }))],
+    `<div class="links-mini">${pasta ? '<button type="button" id="arqAbrir">Abrir a pasta</button>' : ""}${r.movidos ? '<button type="button" id="arqDesfazer">Desfazer</button>' : ""}<button type="button" id="arqDeNovo">Fazer outra</button></div>`);
+  if (pasta) $("#arqAbrir").onclick = () => api().abrir_pasta(pasta);
+  $("#arqDeNovo").onclick = depois;
+  arqDesfazerLigar(depois);
+}
+
+/* ---- arrumar uma pasta */
+async function arqArrumar() {
+  const p = arqEst.pasta.arr;
+  let prev = "";
+  if (p) {
+    const r = await arqA("arrumar", p, arqEst.modo, false);
+    if (!pdf.atual || pdf.atual.id !== "f_arrumar") return;
+    prev = r.erro ? `<p class="vazio">${esc(r.erro)}</p>` : !r.total ? '<p class="vazio">Não há arquivos soltos nesta pasta. Só os arquivos que estão direto nela são separados (as pastas de dentro ficam como estão).</p>' :
+      `<p style="margin:.8rem 0 .4rem">${r.total} arquivo(s) vão para ${r.grupos.length} pasta(s):</p><div class="pc-lista">${r.grupos.map(g => `<div class="pc-linha"><span class="pc-n"><b>📁 ${esc(g.nome)}</b><small>${esc(g.exemplos.join(", "))}${g.quantos > g.exemplos.length ? "…" : ""}</small></span><span class="pc-t">${g.quantos}</span></div>`).join("")}</div>
+       <div class="acoes" style="margin-top:.8rem"><button type="button" class="btn btn-principal" id="arqFazer">Arrumar agora</button></div>`;
+  }
+  relatorioMostrar(null, `${arqPastaLinha("arr", "Pasta para arrumar")}
+    <div class="segmentos" role="radiogroup" aria-label="Separar por" style="margin-top:.7rem">${[["tipo", "Por tipo"], ["data", "Por data (ano e mês)"]].map(([v, t]) =>
+      `<button type="button" role="radio" aria-checked="${arqEst.modo === v}" data-modo="${v}">${t}</button>`).join("")}</div>
+    ${prev}<p class="dica">Nada é apagado: os arquivos só mudam de pasta. Se já existir um com o mesmo nome, o novo ganha “(2)”.</p>`);
+  arqLigarPasta("arr", arqArrumar);
+  document.querySelectorAll("[data-modo]").forEach(b => b.onclick = () => { arqEst.modo = b.dataset.modo; arqArrumar(); });
+  if ($("#arqFazer")) $("#arqFazer").onclick = async () => {
+    $("#arqFazer").disabled = true; $("#arqFazer").textContent = "Arrumando…";
+    arqFeito(await arqA("arrumar", p, arqEst.modo, true), p, arqArrumar);
+  };
+}
+
+/* ---- repetidos */
+async function arqRepetidos() {
+  const p = arqEst.pasta.rep;
+  if (arqEst.rep) { arqRepDesenhar(); return; }
+  relatorioMostrar(null, `${arqPastaLinha("rep", "Onde procurar")}
+    <label class="interruptor" style="margin:.7rem 0"><input type="checkbox" role="switch" id="arqSub"${arqEst.subpastas ? " checked" : ""}><span class="trilho" aria-hidden="true"></span>Procurar também nas pastas de dentro</label>
+    <div class="acoes"><button type="button" class="btn btn-principal" id="arqProcurar"${p ? "" : " disabled"}>Procurar repetidos</button></div>
+    <p class="dica">Compara o conteúdo, não o nome: “foto.jpg” e “foto (1).jpg” iguais aparecem juntos.</p>`);
+  arqLigarPasta("rep", arqRepetidos);
+  $("#arqSub").onchange = e => arqEst.subpastas = e.target.checked;
+  $("#arqProcurar").onclick = async () => {
+    relatorioMostrar(null, `<p id="arqProg" role="status">Lendo os arquivos…</p><div class="links-mini"><button type="button" id="arqParar">Parar</button></div>`);
+    $("#arqParar").onclick = () => arqA("cancelar");
+    const r = await arqA("repetidos", p, arqEst.subpastas);
+    if (!pdf.atual || pdf.atual.id !== "f_repetidos") return;
+    if (r.erro) { relatorioMostrar([{ estado: "erro", texto: r.erro }]); return; }
+    arqEst.rep = r; arqRepDesenhar();
+  };
+}
+function arqRepDesenhar() {
+  const r = arqEst.rep;
+  if (!r.grupos.length) {
+    relatorioMostrar([{ estado: r.cancelado ? "info" : "ok", texto: r.cancelado ? "Parou antes de terminar e não achou repetidos até ali." : `Nenhum arquivo repetido entre ${r.arquivos.toLocaleString("pt-BR")}.` }],
+      `<div class="links-mini"><button type="button" id="arqOutra">Procurar em outra pasta</button></div>`);
+    $("#arqOutra").onclick = () => { arqEst.rep = null; arqRepetidos(); }; return;
+  }
+  relatorioMostrar(null, `<p style="margin:0 0 .3rem"><b>${r.grupos.length}</b> grupo(s) de arquivos iguais · dá para liberar <b>${tamanho(r.sobra)}</b>${r.cancelado ? " (parou no meio)" : ""}</p>
+    <p class="dica" style="margin:0 0 .6rem">Em cada grupo, o mais antigo fica desmarcado (costuma ser o original). Marque o que quer tirar.</p>
+    <div class="arq-rep">${r.grupos.map((g, k) => `<div class="arq-grupo"><p class="arq-gt">${g.arquivos.length} iguais · ${tamanho(g.tamanho)} cada</p>${g.arquivos.map((a, j) =>
+      `<label class="pc-linha"><input type="checkbox" data-g="${k}" data-j="${j}"${j ? " checked" : ""}><span class="pc-n"><b>${esc(a.nome)}</b><small>${esc(a.pasta)} · ${esc(a.data)}</small></span>
+        <button type="button" class="mini" data-ver="${k}:${j}" title="Mostrar no Explorador" aria-label="Mostrar ${esc(a.nome)}">↗</button></label>`).join("")}</div>`).join("")}</div>
+    <div class="acoes" style="margin-top:.8rem"><button type="button" class="btn btn-principal" id="arqTirar"></button><button type="button" class="btn" id="arqOutra">Outra pasta</button></div>`);
+  const conta = () => {
+    const m = [...document.querySelectorAll(".arq-rep input:checked")];
+    $("#arqTirar").textContent = m.length ? `Tirar ${m.length} arquivo(s) · ${tamanho(m.reduce((s, i) => s + r.grupos[+i.dataset.g].tamanho, 0))}` : "Marque o que tirar";
+    $("#arqTirar").disabled = !m.length;
+  };
+  document.querySelectorAll(".arq-rep input").forEach(i => i.onchange = () => {
+    const g = r.grupos[+i.dataset.g], todos = [...document.querySelectorAll(`.arq-rep input[data-g="${i.dataset.g}"]`)];
+    if (todos.every(x => x.checked)) { i.checked = false; aviso(`Fica pelo menos um de cada (“${g.arquivos[0].nome}”).`); }
+    conta();
+  });
+  document.querySelectorAll("[data-ver]").forEach(b => b.onclick = e => { e.preventDefault(); const [k, j] = b.dataset.ver.split(":"); api().mostrar_arquivo(r.grupos[k].arquivos[j].caminho); });
+  $("#arqOutra").onclick = () => { arqEst.rep = null; arqRepetidos(); };
+  $("#arqTirar").onclick = async () => {
+    const m = [...document.querySelectorAll(".arq-rep input:checked")].map(i => r.grupos[+i.dataset.g].arquivos[+i.dataset.j].caminho);
+    if (!confirm(`Mandar ${m.length} arquivo(s) repetido(s) para a Lixeira?`)) return;
+    $("#arqTirar").disabled = true; $("#arqTirar").textContent = "Tirando…";
+    const z = await arqA("apagar", m, r.pasta);
+    if (z.erro) { relatorioMostrar([{ estado: "erro", texto: z.erro }]); return; }
+    arqEst.rep = null;
+    relatorioMostrar([{ estado: "ok", texto: `${z.apagados} arquivo(s) tirados, ${tamanho(z.liberado)} liberados.` },
+      { estado: "info", texto: z.lixeira ? "Eles estão na Lixeira, se precisar de algum de volta." : `Eles foram para a pasta “${z.pasta || "Repetidos (para apagar)"}”. Apague-a quando quiser.` },
+      ...z.erros.map(t => ({ estado: "aviso", texto: t }))], `<div class="links-mini"><button type="button" id="arqOutra">Procurar de novo</button></div>`);
+    $("#arqOutra").onclick = arqRepetidos;
+  };
+  conta();
+}
+
+/* ---- renomear vários */
+let arqRenTimer = 0;
+async function arqRenomear() {
+  const g = arqEst.regra, l = arqEst.ren, campo = (id, rot, v, tipo = "text") => `<label class="campo"><span>${rot}</span><input type="${tipo}" data-r="${id}" value="${esc(String(v ?? ""))}"></label>`;
+  const campos = { numerar: campo("nome", "Nome (fica antes do número)", g.nome) + campo("inicio", "Começar do número", g.inicio, "number"),
+    trocar: campo("de", "Trocar este texto", g.de) + campo("por", "Por este (vazio apaga)", g.por),
+    data: campo("nome", "Texto depois da data (opcional)", g.nome),
+    caixa: `<label class="campo"><span>Como fica</span><select data-r="caixa">${[["frase", "Só a primeira maiúscula"], ["titulo", "Cada Palavra Maiúscula"], ["maiusculas", "TUDO MAIÚSCULO"], ["minusculas", "tudo minúsculo"]].map(([v, t]) => `<option value="${v}"${g.caixa === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>`,
+    inicio_fim: campo("antes", "Pôr no começo", g.antes) + campo("depois", "Pôr no fim", g.depois) };
+  relatorioMostrar(null, `<div class="links-mini" style="margin:0 0 .6rem"><button type="button" id="arqEscArq">Escolher arquivos…</button><button type="button" id="arqEscPasta">Todos de uma pasta…</button>${l.length ? '<button type="button" id="arqLimpar">Limpar a lista</button>' : ""}</div>
+    ${l.length ? `<div class="segmentos" role="radiogroup" aria-label="Como renomear">${[["numerar", "Numerar"], ["trocar", "Trocar texto"], ["data", "Data"], ["caixa", "Maiúsculas"], ["inicio_fim", "Começo e fim"]].map(([v, t]) =>
+      `<button type="button" role="radio" aria-checked="${g.modo === v}" data-rm="${v}">${t}</button>`).join("")}</div>
+    <div class="arq-campos">${campos[g.modo]}</div><div id="arqPrev" class="arq-prev"></div>
+    <div class="acoes" style="margin-top:.8rem"><button type="button" class="btn btn-principal" id="arqFazer">Renomear ${l.length} arquivo(s)</button></div>`
+    : '<p class="vazio">Escolha os arquivos que vão ganhar nome novo. Dá para arrastar para cá também.</p>'}`);
+  $("#arqEscArq").onclick = async () => { const n = await api().escolher_arquivos("qualquer", true); if (n && n.length) { arqRenJuntar(n.map(a => a.caminho)); } };
+  $("#arqEscPasta").onclick = async () => { const p = await api().escolher_pasta(""); if (!p) return; const r = await arqA("da_pasta", p); if (r.erro) aviso(r.erro); else arqRenJuntar(r.itens.map(a => a.caminho)); };
+  if (!l.length) return;
+  $("#arqLimpar").onclick = () => { arqEst.ren = []; arqRenomear(); };
+  document.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { g.modo = b.dataset.rm; arqRenomear(); });
+  document.querySelectorAll("[data-r]").forEach(i => i.oninput = () => { g[i.dataset.r] = i.value; clearTimeout(arqRenTimer); arqRenTimer = setTimeout(arqRenPrev, 200); });
+  $("#arqFazer").onclick = async () => {
+    $("#arqFazer").disabled = true; $("#arqFazer").textContent = "Renomeando…";
+    const r = await arqA("renomear", l, g, true);
+    if (!r.erro) arqEst.ren = (r.feitos || []).reduce((ls, [a, b]) => ls.map(x => x === a ? b : x), l);
+    const pasta = l[0].replace(/[\\/][^\\/]*$/, "");
+    arqFeito(r, pasta, arqRenomear);
+  };
+  arqRenPrev();
+}
+function arqRenJuntar(novos) { const ja = new Set(arqEst.ren); arqEst.ren = arqEst.ren.concat(novos.filter(c => !ja.has(c))); arqRenomear(); }
+async function arqRenPrev() {
+  const el = $("#arqPrev"); if (!el) return;
+  const r = await arqA("renomear", arqEst.ren, arqEst.regra, false);
+  if (r.erro) { el.innerHTML = `<p class="vazio">${esc(r.erro)}</p>`; return; }
+  el.innerHTML = `<div class="pc-lista">${r.itens.slice(0, 60).map(i => `<div class="pc-linha arq-ren"><span>${esc(i.de)}</span><b aria-hidden="true">→</b><span class="${i.de === i.para ? "igual" : ""}">${esc(i.para)}</span></div>`).join("")}</div>
+    ${r.total > 60 ? `<p class="dica">… e mais ${r.total - 60}.</p>` : ""}${r.iguais === r.total ? '<p class="dica">Nenhum nome muda com essa regra.</p>' : ""}`;
+}
+
+/* ---- arrumar músicas */
+async function arqMusicas() {
+  const p = arqEst.pasta.mus;
+  let prev = "";
+  if (p) {
+    relatorioMostrar(null, `<p id="arqProg" role="status">Lendo as músicas…</p>`);
+    const r = await arqA("musicas", p, false);
+    if (!pdf.atual || pdf.atual.id !== "f_arrumar_musicas") return;
+    prev = r.erro ? `<p class="vazio">${esc(r.erro)}</p>` : !r.total ? '<p class="vazio">Não achei músicas com o nome do artista dentro.</p>' :
+      `<p style="margin:.8rem 0 .4rem">${r.total} música(s) em ${r.grupos.length} álbum(ns):</p><div class="pc-lista">${r.grupos.slice(0, 80).map(g => `<div class="pc-linha"><span class="pc-n"><b>📁 ${esc(g.nome)}</b><small>${g.genero ? esc(g.genero) : g.sem_genero ? "sem gênero (vou procurar)" : ""}</small></span><span class="pc-t">${g.quantos}</span></div>`).join("")}</div>
+       ${r.quantos_sem ? `<p class="dica">${r.quantos_sem} arquivo(s) não têm o artista gravado e ficam onde estão${r.sem_dados.length ? ` (ex.: ${esc(r.sem_dados.slice(0, 3).join(", "))})` : ""}.</p>` : ""}
+       <label class="interruptor" style="margin:.6rem 0"><input type="checkbox" role="switch" id="arqGen"${arqEst.generos ? " checked" : ""}><span class="trilho" aria-hidden="true"></span>Procurar o gênero que falta na internet</label>
+       <div class="acoes"><button type="button" class="btn btn-principal" id="arqFazer">Arrumar agora</button></div>`;
+  }
+  relatorioMostrar(null, `${arqPastaLinha("mus", "Pasta das músicas")}${prev}
+    <p class="dica">Cada faixa vira “01 Nome da música” dentro de “Artista - Álbum”. A capa que já está dentro da música vira cover.jpg na pasta.</p>`);
+  arqLigarPasta("mus", arqMusicas);
+  if ($("#arqGen")) $("#arqGen").onchange = e => arqEst.generos = e.target.checked;
+  if ($("#arqFazer")) $("#arqFazer").onclick = async () => {
+    $("#arqFazer").disabled = true; $("#arqFazer").textContent = "Arrumando… (o gênero pode levar um pouco)";
+    const r = await arqA("musicas", p, true, arqEst.generos);
+    arqFeito(r, p, arqMusicas, r.erro ? [] : [...(r.capas ? [{ estado: "ok", texto: `${r.capas} capa(s) salvas como cover.jpg.` }] : []),
+      ...(r.generos ? [{ estado: "ok", texto: `Gênero preenchido em ${r.generos} música(s).` }] : [])]);
+  };
+}
+
+/* ---- ZIP */
+async function arqZip(info) {
+  const l = arqEst.zip;
+  relatorioMostrar(null, `<div class="arq-zip"><section><h4>Compactar</h4>
+      <div class="links-mini" style="margin:0 0 .5rem"><button type="button" id="arqZArq">Escolher arquivos…</button><button type="button" id="arqZPasta">Escolher uma pasta…</button>${l.length ? '<button type="button" id="arqZLimpar">Limpar</button>' : ""}</div>
+      ${l.length ? `<div class="pc-lista">${l.slice(0, 12).map(c => `<div class="pc-linha"><span class="pc-n"><b>${esc(c.split(/[\\/]/).pop())}</b></span></div>`).join("")}</div>${l.length > 12 ? `<p class="dica">… e mais ${l.length - 12}.</p>` : ""}
+        <label class="campo" style="margin-top:.6rem"><span>Nome do .zip</span><input type="text" id="arqZNome" value="${esc(arqEst.zipNome)}" placeholder="${esc(l.length === 1 ? l[0].split(/[\\/]/).pop().replace(/\.[^.]*$/, "") : "Arquivos")}"></label>
+        <div class="acoes"><button type="button" class="btn btn-principal" id="arqZFazer">Compactar ${l.length} item(ns)</button></div>` : '<p class="vazio">Nada escolhido ainda.</p>'}</section>
+    <section><h4>Abrir um .zip</h4><div class="links-mini" style="margin:0 0 .5rem"><button type="button" id="arqZAbrir">Escolher o .zip…</button></div>
+      ${info ? `<p><b>${esc(info.nome)}</b><br><small>${info.arquivos} arquivo(s) · ${tamanho(info.tamanho)} depois de aberto</small></p><p class="dica">${esc(info.nomes.slice(0, 6).join(" · "))}${info.arquivos > 6 ? "…" : ""}</p>
+        <div class="acoes"><button type="button" class="btn btn-principal" id="arqZExtrair">Abrir numa pasta</button></div>` : '<p class="vazio">Os arquivos saem numa pasta com o mesmo nome, ao lado do .zip.</p>'}</section></div>
+    <p id="arqProg" role="status" class="dica"></p>`);
+  const juntar = n => { const ja = new Set(l); arqEst.zip = l.concat(n.filter(c => !ja.has(c))); arqZip(info); };
+  $("#arqZArq").onclick = async () => { const n = await api().escolher_arquivos("qualquer", true); if (n && n.length) juntar(n.map(a => a.caminho)); };
+  $("#arqZPasta").onclick = async () => { const p = await api().escolher_pasta(""); if (p) juntar([p]); };
+  if ($("#arqZLimpar")) $("#arqZLimpar").onclick = () => { arqEst.zip = []; arqZip(info); };
+  if ($("#arqZNome")) $("#arqZNome").oninput = e => arqEst.zipNome = e.target.value;
+  if ($("#arqZFazer")) $("#arqZFazer").onclick = async () => {
+    $("#arqZFazer").disabled = true; $("#arqZFazer").textContent = "Compactando…";
+    const r = await arqA("compactar", l, arqEst.zipNome.trim());
+    if (r.erro) { aviso(r.erro); arqZip(info); return; }
+    arqEst.zip = []; arqEst.zipNome = "";
+    relatorioMostrar([{ estado: "ok", texto: `Pronto: ${r.criado.split(/[\\/]/).pop()} (${tamanho(r.tamanho)}).` }],
+      `<div class="links-mini"><button type="button" id="arqVer">Mostrar o arquivo</button><button type="button" id="arqDeNovo">Fazer outro</button></div>`);
+    $("#arqVer").onclick = () => api().mostrar_arquivo(r.criado); $("#arqDeNovo").onclick = () => arqZip();
+  };
+  $("#arqZAbrir").onclick = async () => {
+    const n = await api().escolher_arquivos("zip", false); if (!n || !n.length) return;
+    const r = await arqA("conteudo", n[0].caminho);
+    if (r.erro) { aviso(r.erro); return; }
+    arqZip({ ...r, nome: n[0].nome, caminho: n[0].caminho });
+  };
+  if ($("#arqZExtrair")) $("#arqZExtrair").onclick = async () => {
+    $("#arqZExtrair").disabled = true; $("#arqZExtrair").textContent = "Abrindo…";
+    const r = await arqA("extrair", info.caminho);
+    if (r.erro) { aviso(r.erro); arqZip(info); return; }
+    relatorioMostrar([{ estado: "ok", texto: `Pronto: os arquivos estão em ${r.pasta}.` }], `<div class="links-mini"><button type="button" id="arqAbrir">Abrir a pasta</button><button type="button" id="arqDeNovo">Fazer outro</button></div>`);
+    $("#arqAbrir").onclick = () => api().abrir_pasta(r.pasta); $("#arqDeNovo").onclick = () => arqZip();
+  };
+}
+Object.assign(LOCAL, { f_arrumar: arqArrumar, f_repetidos: arqRepetidos, f_renomear: arqRenomear, f_arrumar_musicas: arqMusicas, f_zip: arqZip });
 /* =================================================================== CONVERTER */
 var conv = { itens: [], ocupado: false, mapa: [] };
 function convStatus(texto, pct) { if (texto != null) $("#convStatus").textContent = texto; barra($("#convBarra"), pct); }
@@ -4558,6 +4805,7 @@ window.app = {
     else if (e.tipo === "design_status") { $("#acharStatus").textContent = e.texto; barra($("#acharBarra"), e.pct); }
     else if (e.tipo === "pdf_status") pdfStatus(e.texto, e.pct);
     else if (e.tipo === "celular") celEvento(e);
+    else if (e.tipo === "arq_prog") { const el = $("#arqProg"); if (el) el.textContent = e.pct != null ? `Trabalhando… ${e.pct}%` : `Lendo… ${e.arquivos.toLocaleString("pt-BR")} arquivos (${e.segundos} s)`; }
     else if (e.tipo === "pc_espaco") { const el = $("#pcProg"); if (el) el.textContent = `Medindo… ${e.arquivos.toLocaleString("pt-BR")} arquivos (${e.segundos} s)`; }
     else if (e.tipo === "pdf_fim") { pdfFim(e); avisarSeLonge(e.ok ? "Pronto" : "Não deu certo", e.ok ? `${(pdf.atual || {}).titulo || "Tarefa"}: ${e.arquivos.length} arquivo(s) criado(s)` : e.erro); }
     else if (e.tipo.startsWith("conv_")) { convEvento(e); if (e.tipo === "conv_fim") avisarSeLonge("Conversão terminada", "Os arquivos convertidos estão prontos."); }
@@ -5270,6 +5518,7 @@ const IC = {
 };
 const ICONE_FERR = { f_kit: "marca", f_manual: "pdf", f_vetorizar: "vetor", f_redes: "redes", f_grafica: "grafica", f_cmyk: "paleta",
   f_contraste: "contraste", f_fundos: "imagem", f_combinar: "fontes",
+  f_arrumar: "pasta", f_repetidos: "juntar", f_renomear: "texto", f_arrumar_musicas: "disco", f_zip: "comprimir",
   f_pc_checkup: "pc", f_pc_limpar: "lixo", f_pc_espaco: "disco", f_pc_programas: "pasta", f_pc_inicio: "raio",
   f_capas: "imagem", f_painel: "imagem", f_pintar: "paleta", f_lumi: "luz", f_medidas: "regua", f_caderno: "texto", f_apresentar: "pdf" };
 const DZ_CURTA = { fontes: "Baixe e instale fontes grátis.", achar: "Descobre a fonte de um print.", cores: "Paleta tirada de uma imagem.",
