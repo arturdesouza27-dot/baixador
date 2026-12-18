@@ -492,6 +492,25 @@ Categoria nova na barra lateral, para cuidar do PC sem programas extras. Tudo ro
   Os que valem para todos os usuários do PC precisam de administrador: o app avisa e indica o
   Gerenciador de Tarefas.
 
+## Músicas completas, letras e escolher o vídeo certo
+
+- **Todos os dados dentro da música:** título, artista, álbum, artista do álbum, nº da faixa e do
+  disco, total de faixas, data, gênero, gravadora, ISRC, copyright, capa grande (até 1200 px) e a
+  **letra**. O que o YouTube não traz é completado pela busca pública da Apple Music e do Deezer.
+  Também tira “(Official Video)” e parecidos do nome.
+- **Letras:** vêm do LRCLIB (com o tempo de cada verso, quando tem) ou do lyrics.ovh. A letra fica
+  gravada dentro da música e, com tempo, também num arquivo **.lrc** com o mesmo nome, que players
+  como AIMP, MusicBee, foobar2000 e vários de celular mostram acompanhando a música. Dá para
+  desligar em Configurações (“Baixar a letra das músicas”). O Letras.mus.br e o Genius não deixam
+  programas lerem as páginas deles, por isso não estão na lista.
+- **Pôr letra nas músicas** (Arquivos → Organizar arquivos): busca e grava a letra das músicas que
+  você já tem.
+- **Arrumar músicas** agora também completa álbum, faixa, ano, gênero e capa das que estão sem.
+- **Escolher o vídeo certo:** quando você escreve o nome (em vez de colar o link) e aperta Baixar,
+  aparecem os resultados com miniatura, canal e duração. Clique no certo, **Pule** ou deixe o app
+  escolher. O que o app escolheria aparece primeiro e marcado. As listas do Spotify e as importadas
+  continuam automáticas.
+
 ## Playlist ou canal inteiro, e baixar mais tarde
 
 - **Escolher da playlist ou do canal:** cole o link de uma playlist ou de um canal (YouTube,

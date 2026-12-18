@@ -381,8 +381,41 @@ def _capa(caminho):
     return None
 
 
+def _completar_pasta(pasta):
+    """0.50: antes de arrumar, completa álbum, faixa, ano, gênero e capa das músicas que estão sem."""
+    import musica
+    n = 0
+    for raiz, _dirs, nomes in os.walk(pasta):
+        for nome in nomes:
+            c = os.path.join(raiz, nome)
+            if os.path.splitext(nome)[1].lower() not in MUSICA_EXT:
+                continue
+            t = _tags(c)
+            if not t.get("artista") or not t.get("titulo") or (t.get("album") and t.get("genero") and t.get("faixa") and t.get("ano")):
+                continue
+            f = {"artista": t["artista"], "titulo": t["titulo"], "album": t.get("album") or ""}
+            try:
+                musica.completar(f)
+            except Exception:  # noqa: BLE001
+                continue
+            novo = {k: v for k, v in f.items() if v and k not in ("artista", "titulo", "capa")
+                    and not t.get({"faixa_n": "faixa", "data": "ano"}.get(k, k))}
+            capa = None
+            if f.get("capa") and _capa(c) is None:
+                try:
+                    import urllib.request
+                    with urllib.request.urlopen(urllib.request.Request(f["capa"], headers={"User-Agent": "Mozilla/5.0"}), timeout=15) as r:  # noqa: S310
+                        capa = r.read(10 * 1024 * 1024)
+                except Exception:  # noqa: BLE001
+                    capa = None
+            if (novo or capa) and musica.gravar_tags(c, novo, capa):
+                n += 1
+    return n
+
+
 def musicas(pasta, fazer=False, generos=True, renomear_faixas=True):
     plano, sem = [], []
+    completadas = _completar_pasta(pasta) if fazer and generos else 0
     for raiz, _dirs, nomes in os.walk(pasta):
         for nome in sorted(nomes):
             c = os.path.join(raiz, nome)
@@ -437,7 +470,7 @@ def musicas(pasta, fazer=False, generos=True, renomear_faixas=True):
                         gens += 1
                 except Exception:  # noqa: BLE001
                     pass
-    r.update({"capas": capas, "generos": gens, "sem_dados": len(sem)})
+    r.update({"capas": capas, "generos": gens, "completadas": completadas, "sem_dados": len(sem)})
     return r
 
 

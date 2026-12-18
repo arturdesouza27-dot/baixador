@@ -764,6 +764,7 @@ class Api:
                 "spotify_id": self._cfg.get("spotify_id", ""),
                 "celular_auto": bool(self._cfg.get("celular_auto")),
                 "perguntar_pasta": bool(self._cfg.get("perguntar_pasta", False)),
+                "letras": bool(self._cfg.get("letras", True)),
                 "pastas": self.pastas(),
             },
             "atualizado": "--atualizado" in sys.argv,
@@ -876,7 +877,7 @@ class Api:
 
     def definir_opcao(self, chave, valor):
         """Opções simples guardadas no config.json (só as da lista)."""
-        if chave not in ():
+        if chave not in ("letras",):
             return False
         self._cfg[chave] = bool(valor)
         salvar_config(self._cfg)
@@ -2549,6 +2550,45 @@ class Api:
         return {"nome": i.get("title") or "Playlist", "itens": itens[: int(limite or 500)],
                 "mais": len(itens) >= int(limite or 500)}
 
+    # ------------------------------------------------------------ 0.50: escolher o vídeo certo pelo nome
+    def pesquisar(self, termo, tipo="Vídeo"):
+        """Resultados do YouTube (e do YouTube Music, para áudio) para a pessoa escolher o certo."""
+        termo = (termo or "").strip()
+        if not termo:
+            return {"erro": "Escreva o nome."}
+        faixa = linha_para_faixa(termo)
+        opts = {"quiet": True, "no_warnings": True, "skip_download": True, "extract_flat": True, "playlistend": 8,
+                "logger": _LoggerMudo(), "js_runtimes": {"deno": {"path": self._deno} if self._deno else {}, "node": {}}}
+        itens, vistos, erro = [], set(), ""
+        fontes = []
+        if tipo == "Áudio":
+            fontes.append(("YouTube Music", "https://music.youtube.com/search?q=" + urllib.parse.quote(termo) + "#songs"))
+        fontes.append(("YouTube", f"ytsearch8:{termo}"))
+        with yt_dlp.YoutubeDL(opts) as y:
+            for fonte, alvo in fontes:
+                try:
+                    r = y.extract_info(alvo, download=False) or {}
+                except Exception as e:  # noqa: BLE001
+                    erro = limpar_erro(e)[:200]
+                    continue
+                for e in (r.get("entries") or [])[:8]:
+                    if not e or not e.get("id") or e["id"] in vistos:
+                        continue
+                    vistos.add(e["id"])
+                    base = "https://music.youtube.com/watch?v=" if fonte == "YouTube Music" else "https://www.youtube.com/watch?v="
+                    mini = ((e.get("thumbnails") or [{}])[-1] or {}).get("url") or f"https://i.ytimg.com/vi/{e['id']}/mqdefault.jpg"
+                    itens.append({"url": base + e["id"], "titulo": e.get("title") or "", "duracao": e.get("duration"),
+                                  "canal": (e.get("channel") or e.get("uploader") or "").replace(" - Topic", ""),
+                                  "miniatura": mini, "fonte": fonte, "_e": e})
+        if not itens:
+            return {"erro": erro or "Nada encontrado com esse nome."}
+        melhor, _ = _escolher([i["_e"] for i in itens], faixa, 2)
+        for i in itens:
+            i["sugerido"] = bool(melhor) and i["_e"] is melhor
+            i.pop("_e", None)
+        itens.sort(key=lambda i: not i["sugerido"])
+        return {"itens": itens[:12]}
+
     # ------------------------------------------------------------ 0.49: agendar downloads
     def agendar(self, acao="lista", dados=None):
         """acao: lista | novo ({quando: epoch, p: <o mesmo do iniciar>, resumo}) | tirar (id)."""
@@ -2654,6 +2694,10 @@ class Api:
             if acao == "extrair":
                 p = a.extrair(args[0], progresso=lambda p: self._emitir("arq_prog", pct=round(p * 100)))
                 return {"pasta": p}
+            if acao == "letras":
+                import letras
+                return letras.por_letra([c for c in list(args[0] or []) if os.path.isfile(c)][:500],
+                                        bool(args[1]) if len(args) > 1 else False)
             if acao == "ultimo":
                 return {"ultimo": a.ultimo()}
             if acao == "desfazer":
@@ -3655,6 +3699,27 @@ $c = $tm.GetCurrentAccessPointConfiguration()
         self._final(it, "pronto", arquivo=destino, pasta=pasta)
         return True
 
+    def _completar_musica(self, f, duracao=None):
+        """0.50: todos os dados (álbum, faixa, disco, data, gênero, capa grande, ISRC, gravadora) e a letra."""
+        import musica
+        try:
+            musica.completar(f)
+        except Exception:  # noqa: BLE001
+            pass
+        if self._cfg.get("letras", True) and not f.get("letra"):
+            try:
+                import letras
+                r = letras.buscar(f.get("artista"), f.get("titulo"), f.get("album"), duracao)
+                if r:
+                    f["letra"], f["_letra"] = r["texto"], r
+            except Exception:  # noqa: BLE001
+                pass
+
+    def _salvar_lrc(self, arquivo, f):
+        if f.get("_letra") and arquivo and os.path.isfile(arquivo):
+            import letras
+            letras.salvar_lrc(arquivo, f["_letra"], f.get("artista"), f.get("titulo"))
+
     def _tags_audio(self, it, info, arquivo):
         """Música baixada por link (YouTube Music…): capa e informações dentro do arquivo; com álbum, vai para a pasta dele."""
         import io
@@ -3669,8 +3734,12 @@ $c = $tm.GetCurrentAccessPointConfiguration()
         except Exception:  # noqa: BLE001
             f["genero"] = ""
         f["genero"] = f["genero"] or (g if g and g.lower() not in ("music", "música") else "")
+        self._completar_musica(f, info.get("duration"))
         capa = None
-        mini = self._mini(info)
+        if f.get("capa"):
+            with yt_dlp.YoutubeDL({"quiet": True, "logger": _LoggerMudo()}) as ydl:
+                capa = musica.baixar_capa(ydl, f["capa"]) or None
+        mini = None if capa else self._mini(info)
         if mini:
             with yt_dlp.YoutubeDL({"quiet": True, "logger": _LoggerMudo()}) as ydl:
                 bruto = musica.baixar_capa(ydl, mini) or None
@@ -3700,6 +3769,7 @@ $c = $tm.GetCurrentAccessPointConfiguration()
                 musica.salvar_capa_na_pasta(pasta, capa)
             except OSError:
                 pass
+        self._salvar_lrc(arquivo, f)
         return arquivo
 
     def _baixar_video(self, it):
@@ -3832,7 +3902,11 @@ $c = $tm.GetCurrentAccessPointConfiguration()
                     f["genero"] = musica.genero(f.get("album_artista") or f.get("artista"), f.get("album"), f.get("titulo"))
                 except Exception:  # noqa: BLE001
                     pass
+            self._completar_musica(f, f.get("duracao") or info.get("duration"))
+            if not capa and f.get("capa"):
+                capa = musica.baixar_capa(busca, f["capa"])
             musica.gravar_tags(arquivo, f, capa)
+            self._salvar_lrc(arquivo, f)
             if it.get("por_album") and f.get("album"):
                 musica.salvar_capa_na_pasta(destino, capa)
         self._final(it, "pronto", arquivo=arquivo, pasta=os.path.dirname(arquivo) if arquivo else destino)

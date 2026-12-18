@@ -148,6 +148,72 @@ def genero(artista, album="", titulo=""):
     return achado
 
 
+_cache_completar = {}
+
+
+def _mesmo(a, b):
+    a, b = _norm(a), _norm(b)
+    return bool(a) and bool(b) and (a == b or a in b or b in a)
+
+
+def completar(f):
+    """0.50: preenche o que falta na música (álbum, artista do álbum, faixa, total, disco, data, gênero,
+    capa grande, ISRC, gravadora) pela busca pública da Apple Music e do Deezer. Não troca o que já tem."""
+    import urllib.parse
+    artista = (f.get("artista") or "").split(",")[0].strip()
+    titulo = re.sub(r"\s*[\(\[](?:official|oficial|clipe|video|vídeo|lyric|letra|audio|áudio)[^\)\]]*[\)\]]", "",
+                    f.get("titulo") or "", flags=re.I).strip()
+    if not artista or not titulo:
+        return f
+    chave = (_norm(artista), _norm(titulo), _norm(f.get("album")))
+    achado = _cache_completar.get(chave)
+    if achado is None:
+        achado = {}
+        try:
+            d = _json_url("https://itunes.apple.com/search?term=" + urllib.parse.quote(f"{artista} {titulo}")
+                          + "&media=music&entity=song&limit=15&country=br&lang=pt_br")
+            boas = [x for x in d.get("results") or [] if _mesmo(x.get("artistName"), artista) and _mesmo(x.get("trackName"), titulo)]
+            ruim = re.compile(r"ao vivo|live|ac[uú]stico|greatest|hits|best of|cole[cç][aã]o|the essential|karaok|remix", re.I)
+            boas.sort(key=lambda x: (not _mesmo(x.get("collectionName"), f.get("album")) if f.get("album") else 0,
+                                     bool(ruim.search(x.get("collectionName") or "")), x.get("releaseDate") or "9"))
+            if boas:
+                x = boas[0]
+                capa = (x.get("artworkUrl100") or "").replace("100x100bb", "1200x1200bb")
+                achado = {"album": x.get("collectionName") or "", "album_artista": x.get("collectionArtistName") or x.get("artistName") or "",
+                          "faixa_n": x.get("trackNumber"), "total": x.get("trackCount"), "disco": x.get("discNumber"),
+                          "discos": x.get("discCount"), "data": (x.get("releaseDate") or "")[:10],
+                          "genero": x.get("primaryGenreName") if _norm(x.get("primaryGenreName")) not in _GENERICOS else "",
+                          "capa": capa, "copyright": x.get("copyright") or ""}
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            d = _json_url("https://api.deezer.com/search?q=" + urllib.parse.quote(f'artist:"{artista}" track:"{titulo}"') + "&limit=5")
+            x = next((x for x in d.get("data") or [] if _mesmo((x.get("artist") or {}).get("name"), artista) and _mesmo(x.get("title"), titulo)), None)
+            if x:
+                t = _json_url(f"https://api.deezer.com/track/{int(x['id'])}")
+                al = t.get("album") or {}
+                extra = {"isrc": t.get("isrc") or "", "album": al.get("title") or "", "faixa_n": t.get("track_position"),
+                         "disco": t.get("disk_number"), "data": t.get("release_date") or "", "capa": al.get("cover_xl") or ""}
+                try:
+                    a2 = _json_url(f"https://api.deezer.com/album/{int(al['id'])}") if al.get("id") else {}
+                    extra.update({"gravadora": a2.get("label") or "", "total": a2.get("nb_tracks"),
+                                  "album_artista": (a2.get("artist") or {}).get("name") or ""})
+                except Exception:  # noqa: BLE001
+                    pass
+                for k, v in extra.items():
+                    if v and not achado.get(k):
+                        achado[k] = v
+        except Exception:  # noqa: BLE001
+            pass
+        _cache_completar[chave] = achado
+    if achado and titulo != (f.get("titulo") or ""):
+        f["titulo"] = titulo          # tira "(Official Video)" e parecidos do nome
+    for k, v in achado.items():
+        if v and not f.get(k):
+            f[k] = v
+    return f
+
+
 def limpar_nome(t):
     t = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", str(t or "")).strip(" .")
     return t[:120] or "Sem nome"
@@ -189,7 +255,8 @@ def salvar_capa_na_pasta(pasta, capa):
 
 
 def gravar_tags(arquivo, f, capa=None):
-    """Grava título, artista, álbum, artista do álbum, nº da faixa, ano, gênero e capa dentro do arquivo."""
+    """Grava título, artista, álbum, artista do álbum, nº da faixa e do disco, data, gênero, compositor,
+    gravadora, ISRC, copyright, letra e capa dentro do arquivo."""
     try:
         import mutagen  # noqa: F401
     except ImportError:
@@ -199,6 +266,9 @@ def gravar_tags(arquivo, f, capa=None):
     album, aa, gen = f.get("album") or "", f.get("album_artista") or "", f.get("genero") or ""
     n, total, ano = f.get("faixa_n"), f.get("total"), f.get("data") or f.get("ano") or ""
     mime = "image/png" if capa and capa[:4] == b"\x89PNG" else "image/jpeg"
+    disco, discos = f.get("disco"), f.get("discos")
+    comp, grav, isrc = f.get("compositor") or "", f.get("gravadora") or "", f.get("isrc") or ""
+    cop, letra = f.get("copyright") or "", f.get("letra") or ""
     try:
         if ext == ".mp3":
             from mutagen.id3 import APIC, ID3, TALB, TCON, TDRC, TIT2, TPE1, TPE2, TRCK, ID3NoHeaderError
@@ -212,6 +282,14 @@ def gravar_tags(arquivo, f, capa=None):
                     t.setall(k, [cls(encoding=3, text=v)])
             if n:
                 t.setall("TRCK", [TRCK(encoding=3, text=f"{n}/{total}" if total else str(n))])
+            from mutagen.id3 import TCOM, TCOP, TPOS, TPUB, TSRC, USLT
+            for k, cls, v in (("TCOM", TCOM, comp), ("TPUB", TPUB, grav), ("TSRC", TSRC, isrc), ("TCOP", TCOP, cop),
+                              ("TPOS", TPOS, f"{disco}/{discos}" if disco and discos else str(disco or ""))):
+                if v:
+                    t.setall(k, [cls(encoding=3, text=v)])
+            if letra:
+                t.delall("USLT")
+                t.add(USLT(encoding=3, lang="por", desc="", text=letra))
             if capa:
                 t.delall("APIC")
                 t.add(APIC(encoding=3, mime=mime, type=3, desc="Capa", data=capa))
@@ -224,6 +302,15 @@ def gravar_tags(arquivo, f, capa=None):
                     t[k] = [v]
             if n:
                 t["trkn"] = [(int(n), int(total or 0))]
+            if disco:
+                t["disk"] = [(int(disco), int(discos or 0))]
+            for k, v in (("\xa9wrt", comp), ("cprt", cop), ("\xa9lyr", letra)):
+                if v:
+                    t[k] = [v]
+            from mutagen.mp4 import MP4FreeForm
+            for k, v in (("ISRC", isrc), ("LABEL", grav)):
+                if v:
+                    t["----:com.apple.iTunes:" + k] = [MP4FreeForm(v.encode("utf-8"))]
             if capa:
                 t["covr"] = [MP4Cover(capa, MP4Cover.FORMAT_PNG if mime == "image/png" else MP4Cover.FORMAT_JPEG)]
             t.save()
@@ -244,6 +331,10 @@ def gravar_tags(arquivo, f, capa=None):
                 t["tracknumber"] = [str(n)]
                 if total:
                     t["tracktotal"] = [str(total)]
+            for k, v in (("discnumber", str(disco or "")), ("disctotal", str(discos or "")), ("composer", comp),
+                         ("organization", grav), ("isrc", isrc), ("copyright", cop), ("lyrics", letra)):
+                if v:
+                    t[k] = [v]
             if capa:
                 p = Picture()
                 p.type, p.mime, p.desc, p.data = 3, mime, "Capa", capa

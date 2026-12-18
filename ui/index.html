@@ -830,6 +830,14 @@
   .pl-lista { list-style: none; margin: 0; padding: 0; max-height: 52vh; overflow: auto; border-top: 1px solid var(--linha); }
   .pl-lista li label { display: flex; align-items: center; gap: .7rem; padding: .45rem .2rem; border-bottom: 1px solid var(--linha); cursor: pointer; }
   .pl-lista li span { flex: 1; overflow-wrap: anywhere; } .pl-lista li small { color: var(--fraco); white-space: nowrap; }
+  .esc-lista { list-style: none; margin: .6rem 0; padding: 0; max-height: 56vh; overflow: auto; display: grid; gap: .35rem; }
+  .esc-item { display: flex; align-items: center; gap: .8rem; width: 100%; text-align: left; font: inherit; color: inherit; background: none;
+    border: 1px solid var(--linha); border-radius: 6px; padding: .4rem; cursor: pointer; }
+  .esc-item:hover, .esc-item:focus-visible { border-color: var(--forte); }
+  .esc-item.sug { border-color: var(--linha2); background: var(--fundo2, transparent); }
+  .esc-item img { width: 120px; aspect-ratio: 16/9; object-fit: cover; border-radius: 4px; flex: none; background: var(--linha); }
+  .esc-item span { flex: 1; display: grid; gap: .2rem; overflow-wrap: anywhere; } .esc-item small { color: var(--fraco); }
+  .esc-item em { font-size: .78rem; color: var(--suave); white-space: nowrap; }
   .agenda-bloco { margin-top: .8rem; } .agenda-bloco h3 { margin: 0 0 .3rem; font-size: 1rem; }
   .agenda-bloco ul { list-style: none; margin: 0; padding: 0; }
   .agenda-bloco li { display: flex; align-items: center; gap: .7rem; padding: .35rem 0; border-top: 1px solid var(--linha); }
@@ -1461,6 +1469,7 @@
             <button class="btn" data-escolher="ferramentas">Escolher</button><button class="btn" data-abrir="ferramentas">Abrir</button></div>
         </div>
         <label class="interruptor"><input type="checkbox" id="cfgPerguntar" role="switch"><span class="trilho" aria-hidden="true"></span>Perguntar onde salvar a cada download</label>
+        <label class="interruptor"><input type="checkbox" id="cfgLetras" role="switch" checked><span class="trilho" aria-hidden="true"></span>Baixar a letra das músicas (dentro do arquivo e em .lrc)</label>
       </div>
       <div class="cfg-lista">
         <div class="cartao cfg-linha"><div><b>Cor de destaque</b><small>A cor dos botões principais e do que está selecionado.</small></div>
@@ -2618,6 +2627,14 @@
 </div>
 
 <!-- Spotify -->
+<dialog id="dlgEscolher" class="dlg-pl" aria-labelledby="escT">
+  <div class="dlg-corpo">
+    <h2 id="escT">Qual é o certo?</h2>
+    <p>Você escreveu: <b id="escTermo"></b></p>
+    <ul class="esc-lista" id="escLista"></ul>
+    <div class="acoes"><button type="button" class="btn" id="escAuto">Deixar o app escolher</button><button type="button" class="btn" id="escPular">Pular este</button><button type="button" class="btn" id="escCancelar">Cancelar</button></div>
+  </div>
+</dialog>
 <dialog id="dlgPlaylist" class="dlg-pl" aria-labelledby="plT">
   <div class="dlg-corpo">
     <h2 id="plT">Escolher da playlist</h2>
@@ -3120,8 +3137,16 @@ function pedidoBaixar(linhas) {
            enquadrar: estado.tela && estado.tipo === "Vídeo" ? { ...opTela(), formato: estado.tela } : null };
 }
 async function baixar() {
-  const linhas = detectar();
+  let linhas = detectar();
   if (!linhas.length) { status("Cole pelo menos um link ou o nome de uma música em Links."); irAba("links", false); $("#links").focus(); return; }
+  const termos = [...new Set(linhas.filter(precisaEscolher))];
+  if (termos.length) {
+    const esc = await escolherResultados(termos);
+    if (esc === false) { status("Cancelado."); return; }
+    linhas = linhas.flatMap(l => !(l in esc) ? [l] : esc[l] ? [esc[l]] : []);
+    $("#links").value = linhas.join("\n"); detectar();
+    if (!linhas.filter(l => !l.startsWith("#")).length) { status("Nada para baixar."); return; }
+  }
   const r = await api().iniciar(pedidoBaixar(linhas));
   if (r && r.ok) { status(r.somado ? "Adicionado à fila." : "Começando…", "", r.somado ? undefined : null); $("#filaBloco").hidden = false; }
   if (r && r.erro) { status("! " + r.erro); log(r.erro, "aviso"); if (/trecho|Tempo/.test(r.erro)) { irAba("trecho", false); $("#inicio").focus(); } else if (/Pasta/.test(r.erro)) { irAba("geral", false); $("#pasta").focus(); } }
@@ -3141,6 +3166,7 @@ async function importar() {
   if (!r) return;
   if (r.erro) { log(r.erro, "erro"); status("! " + r.erro); return; }
   const a = $("#links").value.trim();
+  r.linhas.forEach(l => linhasAuto.add(l.trim()));
   $("#links").value = (a ? a + "\n" : "") + r.linhas.join("\n");
   detectar();
   status(`${r.linhas.length} música(s) importada(s) de “${r.arquivo}”.`);
@@ -3370,6 +3396,7 @@ async function soltarArquivos(arqs, direto = false) {
       const r = await api().ler_lista(l.caminho);
       if (r.erro) { status("! " + r.erro); continue; }
       const a = $("#links").value.trim(); $("#links").value = (a ? a + "\n" : "") + r.linhas.join("\n");
+      r.linhas.forEach(l => linhasAuto.add(l.trim()));
       status(`${r.linhas.length} linha(s) importada(s) de “${r.arquivo}”.`);
     }
     detectar(); if (!BAIXAR.includes(aba)) irAba("links", false);
@@ -3769,6 +3796,8 @@ const FERRAMENTAS_EXTRA = [
     d: "Dá nome a vários arquivos de uma vez: numerar, trocar um texto, pôr a data ou mudar maiúsculas. Mostra o nome novo antes e dá para desfazer.", campos: [] },
   { id: "f_arrumar_musicas", nome: "Arrumar músicas", titulo: "Arrumar músicas", semArquivos: true, botao: "Arrumar",
     d: "Lê os dados de dentro das músicas e põe cada uma na pasta “Artista - Álbum”, com o número e o nome da faixa, a capa (cover.jpg) e o gênero que faltava.", campos: [] },
+  { id: "f_letras", nome: "Pôr letra nas músicas", titulo: "Pôr letra nas músicas", semArquivos: true, botao: "Letras",
+    d: "Busca a letra de cada música e grava dentro do arquivo. Quando tem o tempo de cada verso, também salva um .lrc para o player mostrar a letra acompanhando.", campos: [] },
   { id: "f_zip", nome: "Compactar ou abrir ZIP", titulo: "Compactar ou abrir ZIP", semArquivos: true, botao: "ZIP",
     d: "Junta arquivos e pastas num .zip para mandar, ou abre um .zip numa pasta.", campos: [] },
   { id: "f_medidas", nome: "Medidas de referência", titulo: "Medidas de referência", semArquivos: true, botao: "Ver",
@@ -3903,7 +3932,7 @@ const GRUPOS_FERR = {
          ["Cálculos", ["f_lumi", "f_medidas"]],
          ["Fotos do ambiente", ["f_pintar"]],
          ["Automático", ["f_receitas", "f_vigiada"]],
-         ["Organizar arquivos", ["f_arrumar", "f_repetidos", "f_renomear", "f_arrumar_musicas", "f_zip"]],
+         ["Organizar arquivos", ["f_arrumar", "f_repetidos", "f_renomear", "f_arrumar_musicas", "f_letras", "f_zip"]],
          ["Computador", ["f_pc_checkup", "f_pc_limpar", "f_pc_espaco", "f_pc_programas", "f_pc_inicio"]]],
 };
 /* na barra lateral, cada grupo de "ferramentas" fica junto do que é parecido */
@@ -3919,7 +3948,7 @@ const NAV_FG = { "Vídeo": ["vi", "legendar, GIF, vídeo para redes"], "Imagem":
 function grupoDe(id) { const g = GRUPOS_FERR.ferr.find(([, ids]) => ids.includes(id)); return g ? g[0] : ""; }
 const CURTA = { f_receitas: "Vários passos com um clique só.", f_vigiada: "O que cair na pasta é feito sozinho.",
   f_arrumar: "Separa por tipo ou por data.", f_repetidos: "Arquivos iguais que ocupam espaço.",
-  f_renomear: "Numerar, trocar texto, data.", f_arrumar_musicas: "Pasta do álbum, capa e gênero.", f_zip: "Compactar ou abrir um .zip.",
+  f_renomear: "Numerar, trocar texto, data.", f_arrumar_musicas: "Pasta do álbum, capa e gênero.", f_zip: "Compactar ou abrir um .zip.", f_letras: "Letra dentro da música e .lrc.",
   f_pc_checkup: "O que está bem e o que melhorar.", f_pc_limpar: "Temporários e Lixeira.",
   f_pc_espaco: "Pastas e arquivos que mais pesam.", f_pc_programas: "Ver e tirar programas.", f_pc_inicio: "O que abre sozinho quando o PC liga.",
   f_capas: "Capa de álbum, filme, livro ou jogo, bem grande.", f_painel: "Fotos de referência + paleta num painel.", f_pintar: "Clique na parede e troque a cor.",
@@ -4974,6 +5003,7 @@ async function iniciarApp() {
   if (!ini.deno) log("Deno não encontrado: alguns formatos do YouTube podem faltar.", "aviso");
   resumos();
   $("#cfgPerguntar").checked = ini.cfg.perguntar_pasta === true;
+  $("#cfgLetras").checked = ini.cfg.letras !== false;
   if (ini.cfg.celular_auto) api().celular_ligar().then(r => { if (r && !r.erro) celInfo(r); });
   const abrir = ini.abrir || [];
   if (abrir.length && abrir.every(a => a.tipo === "pdf")) {
@@ -5012,6 +5042,73 @@ $("#btnLimpar").onclick = () => { $("#links").value = ""; $("#avisoSpotify").hid
 $("#btnPasta").onclick = () => pastaEscolher("videos");
 $("#btnAbrir").onclick = () => api().abrir_pasta($("#pasta").value);
 $("#btnBaixar").onclick = baixar;
+/* 0.50: ao escrever um nome (sem link), mostrar os resultados e deixar escolher o certo */
+var linhasAuto = new Set();      // linhas que vieram do Spotify ou de lista importada: continuam automáticas
+const esc50 = { fila: [], i: 0, escolhas: {}, fim: null };
+function precisaEscolher(l) {
+  return l && !l.startsWith("#") && !/^https?:\/\//i.test(l) && !/^spotify:/i.test(l) && !linhasAuto.has(l);
+}
+function escolherResultados(termos) {
+  return new Promise(res => {
+    Object.assign(esc50, { fila: termos, i: 0, escolhas: {}, fim: res });
+    $("#dlgEscolher").showModal(); escMostrar();
+  });
+}
+async function escMostrar() {
+  const termo = esc50.fila[esc50.i], n = esc50.i;
+  $("#escT").textContent = esc50.fila.length > 1 ? `Qual é o certo? (${n + 1} de ${esc50.fila.length})` : "Qual é o certo?";
+  $("#escTermo").textContent = termo;
+  $("#escLista").innerHTML = '<li class="vazio" role="status">Procurando…</li>';
+  let r; try { r = await api().pesquisar(termo, estado.tipo); } catch (e) { r = { erro: String(e) }; }
+  if (esc50.i !== n || !$("#dlgEscolher").open) return;
+  if (r.erro) { $("#escLista").innerHTML = `<li class="vazio">${esc(r.erro)} O app vai procurar sozinho na hora de baixar.</li>`; return; }
+  $("#escLista").innerHTML = r.itens.map((x, k) => `<li><button type="button" class="esc-item${x.sugerido ? " sug" : ""}" data-k="${k}">
+    <img src="${esc(x.miniatura)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'"><span><b>${esc(x.titulo)}</b><small>${esc([x.canal, plDur(x.duracao), x.fonte].filter(Boolean).join(" · "))}</small></span>
+    ${x.sugerido ? '<em>o app escolheria este</em>' : ""}</button></li>`).join("");
+  $("#escLista").querySelectorAll("[data-k]").forEach(b => b.onclick = () => { esc50.escolhas[termo] = r.itens[+b.dataset.k].url; escProximo(); });
+  const prim = $("#escLista [data-k]"); if (prim) prim.focus();
+}
+function escProximo() {
+  esc50.i++;
+  if (esc50.i < esc50.fila.length) { escMostrar(); return; }
+  $("#dlgEscolher").close(); const f = esc50.fim; esc50.fim = null; f && f(esc50.escolhas);
+}
+$("#escPular").onclick = () => { esc50.escolhas[esc50.fila[esc50.i]] = null; escProximo(); };
+$("#escAuto").onclick = () => escProximo();
+$("#escCancelar").onclick = () => { $("#dlgEscolher").close(); const f = esc50.fim; esc50.fim = null; f && f(false); };
+$("#dlgEscolher").addEventListener("cancel", e => { e.preventDefault(); $("#escCancelar").click(); });
+
+/* ---- pôr letra nas músicas (ferramenta de arquivos) */
+const lt50 = { arqs: [], sobrescrever: false };
+async function ltMostrar() {
+  const l = lt50.arqs;
+  relatorioMostrar(null, `<div class="links-mini" style="margin:0 0 .6rem"><button type="button" id="ltArq">Escolher músicas…</button><button type="button" id="ltPasta">Todas de uma pasta…</button>${l.length ? '<button type="button" id="ltLimpar">Limpar a lista</button>' : ""}</div>
+    ${l.length ? `<p>${l.length} música(s) na lista.</p>
+      <label class="interruptor" style="margin:.4rem 0 .8rem"><input type="checkbox" role="switch" id="ltSobre"${lt50.sobrescrever ? " checked" : ""}><span class="trilho" aria-hidden="true"></span>Trocar a letra das que já têm</label>
+      <div class="acoes"><button type="button" class="btn btn-principal" id="ltFazer">Buscar e pôr as letras</button></div>`
+    : '<p class="vazio">Escolha as músicas (MP3, M4A, FLAC, OGG). O nome do artista e da música são lidos de dentro do arquivo ou do nome “Artista - Música”.</p>'}
+    <p id="arqProg" role="status" class="dica"></p>
+    <p class="dica">A letra vem do LRCLIB (com o tempo de cada verso, quando tem) ou do lyrics.ovh. Ela fica gravada dentro da música e, quando tem o tempo, também num arquivo .lrc com o mesmo nome, que players como AIMP, MusicBee, foobar2000 e vários de celular mostram acompanhando a música.</p>`);
+  const musicas = c => /\.(mp3|m4a|flac|ogg|opus|wma|aac)$/i.test(c);
+  const juntar = n => { const ja = new Set(lt50.arqs); lt50.arqs = lt50.arqs.concat(n.filter(c => musicas(c) && !ja.has(c))); ltMostrar(); };
+  $("#ltArq").onclick = async () => { const n = await api().escolher_arquivos("midia", true); if (n && n.length) juntar(n.map(a => a.caminho)); };
+  $("#ltPasta").onclick = async () => { const p = await api().escolher_pasta(""); if (!p) return; const r = await arqA("da_pasta", p); if (r.erro) aviso(r.erro); else juntar(r.itens.map(a => a.caminho)); };
+  if (!l.length) return;
+  $("#ltLimpar").onclick = () => { lt50.arqs = []; ltMostrar(); };
+  $("#ltSobre").onchange = e => lt50.sobrescrever = e.target.checked;
+  $("#ltFazer").onclick = async () => {
+    $("#ltFazer").disabled = true; $("#ltFazer").textContent = "Buscando as letras…";
+    const r = await arqA("letras", l, lt50.sobrescrever);
+    if (r.erro) { relatorioMostrar([{ estado: "erro", texto: r.erro }]); return; }
+    const sinc = r.feitos.filter(x => x.lrc).length;
+    relatorioMostrar([{ estado: r.feitos.length ? "ok" : "info", texto: `Letra posta em ${r.feitos.length} música(s)${sinc ? ` (${sinc} com o tempo dos versos, em .lrc)` : ""}.` },
+      ...(r.ja.length ? [{ estado: "info", texto: `${r.ja.length} já tinham letra e ficaram como estavam.` }] : []),
+      ...(r.sem.length ? [{ estado: "aviso", texto: `Não achei a letra de: ${r.sem.slice(0, 6).join(", ")}${r.sem.length > 6 ? "…" : ""}` }] : [])],
+      `<div class="links-mini"><button type="button" id="ltDeNovo">Fazer outras</button></div>`);
+    lt50.arqs = []; $("#ltDeNovo").onclick = ltMostrar;
+  };
+}
+LOCAL.f_letras = ltMostrar;
 /* 0.49: escolher itens de uma playlist ou canal */
 var RE_PL = /(youtube\.com\/(playlist\?|watch\?.*[?&]list=)|youtube\.com\/(@[^/?#\s]+|channel\/|c\/|user\/)|dailymotion\.com\/playlist\/|soundcloud\.com\/[^/\s]+\/sets\/|vimeo\.com\/(showcase|channels|album)\/)/i;
 var pl = { link: "", r: null, busca: "" };
@@ -5117,6 +5214,7 @@ async function expandirSpotify() {
     if (r.erro) { falhasSpotify.add(link); status("! Spotify: " + r.erro + " O link fica na lista e é lido na hora de baixar."); continue; }
     if (i < 0 || !r.linhas.length) continue;
     linhas.splice(i, 1, "# " + r.nome, ...r.linhas);
+    r.linhas.forEach(l => linhasAuto.add(l.trim()));
     $("#links").value = linhas.join("\n");
     if (estado.tipo !== "Áudio") preencherFormatos("Áudio");
     detectar();
@@ -5741,7 +5839,7 @@ const IC = {
 const ICONE_FERR = { f_kit: "marca", f_manual: "pdf", f_vetorizar: "vetor", f_redes: "redes", f_grafica: "grafica", f_cmyk: "paleta",
   f_contraste: "contraste", f_fundos: "imagem", f_combinar: "fontes",
   f_receitas: "raio", f_vigiada: "pasta",
-  f_arrumar: "pasta", f_repetidos: "juntar", f_renomear: "texto", f_arrumar_musicas: "disco", f_zip: "comprimir",
+  f_arrumar: "pasta", f_repetidos: "juntar", f_renomear: "texto", f_arrumar_musicas: "disco", f_letras: "texto", f_zip: "comprimir",
   f_pc_checkup: "pc", f_pc_limpar: "lixo", f_pc_espaco: "disco", f_pc_programas: "pasta", f_pc_inicio: "raio",
   f_capas: "imagem", f_painel: "imagem", f_pintar: "paleta", f_lumi: "luz", f_medidas: "regua", f_caderno: "texto", f_apresentar: "pdf" };
 const DZ_CURTA = { fontes: "Baixe e instale fontes grátis.", achar: "Descobre a fonte de um print.", cores: "Paleta tirada de uma imagem.",
@@ -5972,6 +6070,7 @@ $("#celRoteador").onclick = async () => {
 };
 $("#celRotDesligar").onclick = async () => { await api().celular_roteador(false); $("#celRotCaixa").hidden = true; aviso("Rede do PC desligada."); };
 $("#cfgPerguntar").onchange = e => api().perguntar_pasta(e.target.checked);
+$("#cfgLetras").onchange = e => api().definir_opcao("letras", e.target.checked);
 $("#celIp").onchange = async e => { const r = await api().celular_trocar_ip(e.target.value); if (!r.erro) { celInfo(r); log("Endereço trocado: leia o QR Code de novo no celular.", "ok"); } };
 $("#celDesligar").onclick = async () => { await api().celular_desligar(); celParar(); celInfo(await api().celular_estado()); };
 $("#celNovo").onclick = async () => { celInfo(await api().celular_novo_codigo()); log("Código novo criado: leia o QR Code de novo no celular.", "ok"); };
