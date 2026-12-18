@@ -842,6 +842,7 @@
   label.esc-item { cursor: pointer; } .esc-item input[type=checkbox] { flex: none; width: 1.15rem; height: 1.15rem; margin: 0; accent-color: currentColor; }
   .esc-item:has(input:checked) { border-color: var(--forte); }
   .busca-yt { margin-bottom: 1rem; }
+  .interruptor.sub-op { margin-left: 1.4rem; }
   .sinc-lista { list-style: none; margin: .3rem 0 0; padding: 0; display: grid; gap: .55rem; }
   .sinc-lista li { display: grid; gap: .35rem; padding: .55rem .7rem; border: 1px solid var(--linha); border-radius: 8px; }
   .sinc-lista li small { color: var(--fraco); }
@@ -1690,6 +1691,7 @@
         </div>
         <div class="opcoes largo">
           <label class="interruptor" id="juntoRot" title="Baixa o vídeo e também um arquivo só de áudio (MP3) na pasta de Músicas"><input type="checkbox" id="junto" role="switch"><span class="trilho" aria-hidden="true"></span>Vídeo e música juntos</label>
+          <label class="interruptor sub-op" id="juntoSincRot" hidden title="Quando o vídeo e a música da mesma faixa terminarem, o app junta os dois e corta do vídeo o que não faz parte da música"><input type="checkbox" id="juntoSinc" role="switch"><span class="trilho" aria-hidden="true"></span>Sincronizar o clipe com a música</label>
           <label class="interruptor"><input type="checkbox" id="playlist" role="switch"><span class="trilho" aria-hidden="true"></span>Playlist inteira (YouTube)</label>
           <label class="interruptor"><input type="checkbox" id="legendas" role="switch"><span class="trilho" aria-hidden="true"></span>Legendas (PT/EN)</label>
           <label class="ao-mesmo">Baixar ao mesmo tempo
@@ -3118,6 +3120,7 @@ function preencherFormatos(tipo, escolhido) {
   if (escolhido && FORMATOS[tipo].includes(escolhido)) sel.value = escolhido;
   $("#campoTela").hidden = tipo !== "Vídeo";
   if ($("#juntoRot")) $("#juntoRot").hidden = tipo !== "Vídeo";
+  if (window.juntoSincMostrar) juntoSincMostrar();
   $("#dicaGif").hidden = !/^GIF/.test(sel.value);
   $("#dicaGif").textContent = tipo === "GIF" ? "GIFs do Twitter/X, Giphy e Tenor saem como .gif. De um vídeo comum, escolha um trecho curto (até uns 10 segundos)." : "O GIF sai sem som e fica pesado: escolha um trecho curto (até uns 10 segundos).";
   atualizarMoldura();
@@ -3150,6 +3153,7 @@ function detectar() {
     else c[K[5]]++;
   }
   if (!linhas.some(l => l.startsWith("#"))) $("#avisoSpotify").hidden = true;
+  if (window.juntoSincMostrar) juntoSincMostrar();
   if (typeof pl !== "undefined" && pl) { pl.link = linhas.find(l => RE_PL.test(l)) || ""; $("#plBarra").hidden = !pl.link; }
   const chips = $("#chips"); chips.innerHTML = "";
   for (const [k, v] of Object.entries(c)) if (v) {
@@ -3184,7 +3188,7 @@ function pedidoBaixar(linhas) {
   const corte = $("#cortar").checked ? { inicio: $("#inicio").value, fim: $("#fim").value } : null;
   return { linhas, tipo: estado.tipo, formato: $("#formato").value, pasta: $("#pasta").value,
            playlist: $("#playlist").checked, legendas: $("#legendas").checked, corte,
-           paralelos: +$("#paralelos").value, junto: estado.tipo === "Vídeo" && $("#junto").checked,
+           paralelos: +$("#paralelos").value, junto: estado.tipo === "Vídeo" && $("#junto").checked, sincronizar: !$("#juntoSincRot").hidden && $("#juntoSinc").checked,
            enquadrar: estado.tela && estado.tipo === "Vídeo" ? { ...opTela(), formato: estado.tela } : null };
 }
 async function baixar() {
@@ -5288,7 +5292,19 @@ function byPor() {
   return novos;
 }
 $("#junto").checked = localStorage.getItem("bx_junto") === "1";
-$("#junto").onchange = e => localStorage.setItem("bx_junto", e.target.checked ? "1" : "0");
+$("#junto").onchange = e => { localStorage.setItem("bx_junto", e.target.checked ? "1" : "0"); juntoSincMostrar(); };
+$("#juntoSinc").checked = localStorage.getItem("bx_junto_sinc") !== "0";
+$("#juntoSinc").onchange = e => localStorage.setItem("bx_junto_sinc", e.target.checked ? "1" : "0");
+/* "Sincronizar o clipe com a música" aparece quando vão sair vídeo e música da mesma leva:
+   "vídeo e música juntos" ligado, ou o link do clipe junto com a música (nome ou Spotify) */
+function juntoSincMostrar() {
+  const linhas = $("#links").value.split("\n").map(l => l.trim()).filter(l => l && !l.startsWith("#"));
+  const temVideo = linhas.some(l => /^https?:\/\//i.test(l) && !/spotify\.com/i.test(l));
+  const temMusica = linhas.some(l => !/^https?:\/\//i.test(l) || /spotify\.com\/.*track/i.test(l));
+  $("#juntoSincRot").hidden = !(estado.tipo === "Vídeo" && ($("#junto").checked || (temVideo && temMusica)));
+}
+$("#links").addEventListener("input", juntoSincMostrar);
+juntoSincMostrar();
 $("#buscaYt").addEventListener("input", () => { clearTimeout(by.timer); by.timer = setTimeout(byBuscar, 450); });
 $("#buscaYt").addEventListener("keydown", e => {
   if (e.key !== "Enter") return;

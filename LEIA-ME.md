@@ -544,10 +544,15 @@ o som.
 - O vídeo é refeito para o corte cair no quadro exato, usando a placa de vídeo quando der (NVIDIA,
   AMD ou Intel, em HEVC). Sem placa compatível, usa x264. A resolução e os quadros por segundo
   ficam os mesmos.
+- **Já ao baixar:** com **Vídeo** escolhido, ligue **Vídeo e música juntos** e deixe marcado
+  **Sincronizar o clipe com a música**. Quando o vídeo e a música terminam, o app já faz a versão
+  sincronizada sozinho e mostra **Abrir** e **Abrir pasta** na área de download. A opção também
+  aparece quando você põe na mesma leva o link do clipe e a música (pelo nome ou pelo Spotify): o
+  app reconhece que são da mesma faixa pelo nome. Com a opção desmarcada, ele só oferece o botão
+  quando os dois terminam.
 - **Atalhos:** no Histórico e em "Baixados recentemente", quando há um vídeo e uma música da mesma
-  faixa, aparece o botão **Sincronizar com a música**. Ao baixar com **Vídeo e música juntos**, o
-  app oferece a versão sincronizada quando os dois terminam. Em Configurações dá para ligar
-  **já fazer o clipe sincronizado** sozinho.
+  faixa, aparece o botão **Sincronizar com a música**. Em Configurações dá para ligar **já fazer o
+  clipe sincronizado** sempre.
 
 ## Músicas completas, letras e escolher o vídeo certo
 

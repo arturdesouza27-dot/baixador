@@ -1223,9 +1223,31 @@ class Api:
         return True
 
     # ---------------------------------------------------------------- 0.55: sincronizar clipe com a música
+    @staticmethod
+    def _norm_faixa(t):
+        """Nome da faixa sem acento, sem "(Clipe Oficial)", "[id]" etc., para achar o vídeo e a música da mesma música."""
+        import unicodedata
+        t = unicodedata.normalize("NFD", str(t or "")).encode("ascii", "ignore").decode().lower()
+        t = re.sub(r"\.[a-z0-9]{2,4}$", "", t)
+        t = re.sub(r"\[[^\]]*\]|\([^)]*\)", " ", t)
+        t = re.sub(r"\b(clipe|videoclipe|oficial|official|video|music|lyric|lyrics|audio|hd|4k)\b", " ", t)
+        return re.sub(r"[^a-z0-9]+", " ", t).strip()
+
+    @classmethod
+    def _mesma_faixa(cls, a, b):
+        na, nb = cls._norm_faixa(a), cls._norm_faixa(b)
+        if min(len(na), len(nb)) < 4:
+            return False
+        if na in nb or nb in na:
+            return True
+        pa, pb = {w for w in na.split() if len(w) > 2}, {w for w in nb.split() if len(w) > 2}
+        menor = min(len(pa), len(pb))
+        return menor >= 2 and len(pa & pb) >= max(2, round(menor * 0.75))
+
     def _par_junto(self, it):
-        """Quando o vídeo e a música do mesmo link (baixados com "vídeo e música juntos") ficam prontos:
-        faz a versão sincronizada (opção nas Configurações) ou oferece o botão."""
+        """Vídeo e música da mesma faixa baixados juntos (o mesmo link com "vídeo e música juntos",
+        ou o link do clipe e a música na mesma leva): quando os dois ficam prontos, sincroniza
+        (se a pessoa marcou "Sincronizar com a música" ou ligou nas Configurações) ou oferece o botão."""
         lote = it.get("lote") or {}
         arq = it.get("arquivo") or ""
         if not lote.get("junto_id") or not arq or not os.path.isfile(arq):
@@ -1234,19 +1256,25 @@ class Api:
         lado = conversor.tipo_de(arq)
         if lado not in ("video", "audio"):
             return
-        chave = (lote["junto_id"], it.get("url") or it.get("titulo"))
+        eu = {"arquivo": arq, "url": it.get("url") or "", "titulo": it.get("titulo") or os.path.basename(arq),
+              "sinc": bool(lote.get("sincronizar"))}
+        outro_lado = "audio" if lado == "video" else "video"
         with self._lock:
-            pares = self.__dict__.setdefault("_pares_junto", {})
-            par = pares.setdefault(chave, {})
-            par[lado] = arq
-            par.setdefault("titulo", it.get("titulo") or "")
-            if "video" not in par or "audio" not in par:
+            leva = self.__dict__.setdefault("_pares_junto", {}).setdefault(lote["junto_id"], {"video": [], "audio": []})
+            cands = leva[outro_lado]
+            par = next((c for c in cands if eu["url"] and c["url"] == eu["url"]), None) or \
+                next((c for c in cands if self._mesma_faixa(c["titulo"], eu["titulo"])
+                      or self._mesma_faixa(os.path.basename(c["arquivo"]), os.path.basename(arq))), None)
+            if not par:
+                leva[lado].append(eu)
                 return
-            pares.pop(chave, None)
-        if self._cfg.get("sincronizar_auto"):
-            self.sincronizar_par(par["video"], par["audio"])
+            cands.remove(par)
+        video, audio = (arq, par["arquivo"]) if lado == "video" else (par["arquivo"], arq)
+        titulo = eu["titulo"] if lado == "video" else par["titulo"]
+        if eu["sinc"] or par["sinc"] or self._cfg.get("sincronizar_auto"):
+            self.sincronizar_par(video, audio)
         else:
-            self._emitir("sinc", fase="oferta", video=par["video"], audio=par["audio"], titulo=par["titulo"])
+            self._emitir("sinc", fase="oferta", video=video, audio=audio, titulo=titulo)
 
     def sincronizar_par(self, video, audio):
         """Sincroniza em segundo plano (uma de cada vez), avisando a tela pelo evento "sinc"."""
@@ -1527,16 +1555,16 @@ class Api:
 
         # 0.55: vídeo e música do mesmo link ficam ligados, para sincronizar depois
         so_videos = [l for l in linhas if l.startswith("#") or (re.match(r"https?://", l, re.I) and not spotify_id(l))]
-        junto_id = p.get("_junto_id") or ""
-        if not junto_id and p.get("junto") and tipo == "Vídeo" and any(not l.startswith("#") for l in so_videos):
-            junto_id = uuid.uuid4().hex[:10]
+        # toda leva de Vídeo ganha um id: o clipe e a música da mesma faixa, baixados juntos, viram um par
+        junto_id = p.get("_junto_id") or (uuid.uuid4().hex[:10] if tipo == "Vídeo" else "")
         enq = p.get("enquadrar") if tipo == "Vídeo" else None
         if not (isinstance(enq, dict) and enq.get("formato") in FORMATOS_TELA):
             enq = None
         lote = {"opts": opts, "opts_musica": opts_musica, "pasta": pasta, "pasta_musica": pasta_musica, "corte": corte,
                 "tipo": tipo, "playlist": bool(p.get("playlist")),
                 "enquadrar": enq, "gif": tipo == "GIF" or (tipo == "Vídeo" and formato == FORMATO_GIF),
-                "gif_leve": tipo == "GIF" and "leve" in formato, "celular": do_celular, "junto_id": junto_id}
+                "gif_leve": tipo == "GIF" and "leve" in formato, "celular": do_celular, "junto_id": junto_id,
+                "sincronizar": bool(p.get("sincronizar"))}
         with self._lock:
             somando = self._baixando
             if not self._baixando:
@@ -1546,7 +1574,7 @@ class Api:
             self._garantir_trabalhadores(paralelos)
         # 0.54: "vídeo e música": os mesmos itens também em áudio (na pasta de Músicas)
         # (nomes e Spotify já saem em áudio: só os links de vídeo ganham a cópia em música)
-        if junto_id and tipo == "Vídeo" and not lote["gif"]:
+        if p.get("junto") and tipo == "Vídeo" and not lote["gif"] and any(not l.startswith("#") for l in so_videos):
             guardado = (self._cfg.get("tipo"), self._cfg.get("formato"))
             self.iniciar({**p, "linhas": so_videos, "_junto_id": junto_id, "tipo": "Áudio", "formato": FORMATO_MUSICA_PADRAO, "junto": False, "enquadrar": None,
                           "legendas": False, "pasta": escolhida, "_agendado": True})
