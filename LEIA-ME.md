@@ -523,6 +523,32 @@ Categoria nova na barra lateral, para cuidar do PC sem programas extras. Tudo ro
   Os que valem para todos os usuários do PC precisam de administrador: o app avisa e indica o
   Gerenciador de Tarefas.
 
+## Sincronizar clipe com a música
+
+Em **Vídeo e imagem → Vídeo → Sincronizar clipe com a música**. Junta o clipe oficial com o áudio
+da música (o do álbum, com som melhor) e corta do vídeo tudo o que não faz parte dela: introdução
+falada, cenas no meio e créditos. O vídeo começa e termina com a música e a boca do cantor bate com
+o som.
+
+- Escolha (ou arraste juntos) **2 arquivos**: o vídeo (MP4, MKV, WEBM) e a música (MP3, M4A, OPUS,
+  FLAC). O app descobre qual é qual; se você soltar outro vídeo, ele troca o anterior.
+- Sai **“nome (Sincronizado).mp4”** ao lado do vídeo. Os originais não mudam e nada é
+  sobrescrito.
+- Como funciona: o app compara o som do clipe com o da música e acha onde a música começa (com
+  precisão de 1/8000 de segundo). Depois confere a música inteira, de 15 em 15 segundos. Se o clipe
+  tem uma cena falada no meio, ele corta essa parte e junta o resto. No fim, confere o resultado:
+  o erro precisa ficar abaixo de 1 quadro.
+- Se o clipe acaba antes da música: com a música já em silêncio, o final é cortado; senão, a última
+  imagem fica parada até a música acabar.
+- Se o som do clipe for de outra versão da música (ao vivo, remix), o app avisa em vez de chutar.
+- O vídeo é refeito para o corte cair no quadro exato, usando a placa de vídeo quando der (NVIDIA,
+  AMD ou Intel, em HEVC). Sem placa compatível, usa x264. A resolução e os quadros por segundo
+  ficam os mesmos.
+- **Atalhos:** no Histórico e em "Baixados recentemente", quando há um vídeo e uma música da mesma
+  faixa, aparece o botão **Sincronizar com a música**. Ao baixar com **Vídeo e música juntos**, o
+  app oferece a versão sincronizada quando os dois terminam. Em Configurações dá para ligar
+  **já fazer o clipe sincronizado** sozinho.
+
 ## Músicas completas, letras e escolher o vídeo certo
 
 - **Todos os dados dentro da música:** título, artista, álbum, artista do álbum, nº da faixa e do

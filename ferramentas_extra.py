@@ -894,6 +894,7 @@ FERRAMENTAS = {
     "f_aumentar": aumentar, "f_formato_video": reenquadrar, "f_qrcode": qrcode,
     "f_gif": gif, "f_figurinha": figurinha, "f_legendar": lambda *a: _legendar(*a), "f_fundo": lambda *a: _fundo(*a),
     "f_transcrever": lambda *a: _transcrever(*a),
+    "f_sincronizar": lambda *a: _sincronizar(*a),
     "f_receitas": lambda *a: _receita(*a),
     **{k: (lambda k: lambda *a: _marca(k, *a))(k) for k in
        ("f_vetorizar", "f_kit", "f_redes", "f_cmyk", "f_grafica", "f_fundos", "f_manual")},
@@ -932,6 +933,14 @@ def _legendar(arquivos, op, destino, progresso, cancelado):
     try:
         return legendas.legendar(arquivos, op, destino, progresso, cancelado)
     except legendas.ErroLegenda as e:
+        raise ErroFerramenta(str(e)) from e
+
+
+def _sincronizar(arquivos, op, destino, progresso, cancelado):
+    import sincronizar
+    try:
+        return sincronizar.sincronizar(arquivos, op, destino, progresso, cancelado)
+    except sincronizar.ErroSinc as e:
         raise ErroFerramenta(str(e)) from e
 
 

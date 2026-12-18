@@ -765,6 +765,7 @@ class Api:
                 "celular_auto": bool(self._cfg.get("celular_auto")),
                 "perguntar_pasta": bool(self._cfg.get("perguntar_pasta", False)),
                 "letras": bool(self._cfg.get("letras", True)),
+                "sincronizar_auto": bool(self._cfg.get("sincronizar_auto", False)),
                 "pastas": self.pastas(),
             },
             "atualizado": "--atualizado" in sys.argv,
@@ -877,7 +878,7 @@ class Api:
 
     def definir_opcao(self, chave, valor):
         """Opções simples guardadas no config.json (só as da lista)."""
-        if chave not in ("letras",):
+        if chave not in ("letras", "sincronizar_auto"):
             return False
         self._cfg[chave] = bool(valor)
         salvar_config(self._cfg)
@@ -1221,6 +1222,54 @@ class Api:
             salvar_historico([])
         return True
 
+    # ---------------------------------------------------------------- 0.55: sincronizar clipe com a música
+    def _par_junto(self, it):
+        """Quando o vídeo e a música do mesmo link (baixados com "vídeo e música juntos") ficam prontos:
+        faz a versão sincronizada (opção nas Configurações) ou oferece o botão."""
+        lote = it.get("lote") or {}
+        arq = it.get("arquivo") or ""
+        if not lote.get("junto_id") or not arq or not os.path.isfile(arq):
+            return
+        import conversor
+        lado = conversor.tipo_de(arq)
+        if lado not in ("video", "audio"):
+            return
+        chave = (lote["junto_id"], it.get("url") or it.get("titulo"))
+        with self._lock:
+            pares = self.__dict__.setdefault("_pares_junto", {})
+            par = pares.setdefault(chave, {})
+            par[lado] = arq
+            par.setdefault("titulo", it.get("titulo") or "")
+            if "video" not in par or "audio" not in par:
+                return
+            pares.pop(chave, None)
+        if self._cfg.get("sincronizar_auto"):
+            self.sincronizar_par(par["video"], par["audio"])
+        else:
+            self._emitir("sinc", fase="oferta", video=par["video"], audio=par["audio"], titulo=par["titulo"])
+
+    def sincronizar_par(self, video, audio):
+        """Sincroniza em segundo plano (uma de cada vez), avisando a tela pelo evento "sinc"."""
+        import sincronizar
+        sid = uuid.uuid4().hex[:8]
+        titulo = os.path.splitext(os.path.basename(video))[0]
+        self._emitir("sinc", fase="fila", id=sid, titulo=titulo)
+
+        def rodar():
+            with self.__dict__.setdefault("_sinc_lock", threading.Lock()):
+                def prog(texto, pct=None):
+                    self._emitir("sinc", fase="andando", id=sid, titulo=titulo, texto=texto, pct=pct)
+                try:
+                    r = sincronizar.sincronizar([video, audio], {}, "", prog)
+                    self._emitir("sinc", fase="pronto", id=sid, titulo=titulo, arquivo=r["criados"][0],
+                                 texto=" · ".join(x["texto"] for x in r["relatorio"]))
+                    self._log(f"Sincronizado: {os.path.basename(r['criados'][0])}", "ok")
+                except Exception as e:  # noqa: BLE001
+                    self._emitir("sinc", fase="erro", id=sid, titulo=titulo, texto=str(e)[:300])
+                    self._log(f"Sincronizar {titulo}: {str(e)[:200]}", "aviso")
+        threading.Thread(target=rodar, daemon=True).start()
+        return {"ok": True, "id": sid}
+
     def _registrar(self, it):
         e = {"id": uuid.uuid4().hex[:12], "titulo": it.get("titulo") or "", "arquivo": it.get("arquivo") or "",
              "pasta": it.get("pasta") or "", "tipo": it["tipo"], "url": it.get("url") or "",
@@ -1476,13 +1525,18 @@ class Api:
             {"key": "FFmpegMetadata", "add_metadata": True}]
         opts_musica["noplaylist"] = True
 
+        # 0.55: vídeo e música do mesmo link ficam ligados, para sincronizar depois
+        so_videos = [l for l in linhas if l.startswith("#") or (re.match(r"https?://", l, re.I) and not spotify_id(l))]
+        junto_id = p.get("_junto_id") or ""
+        if not junto_id and p.get("junto") and tipo == "Vídeo" and any(not l.startswith("#") for l in so_videos):
+            junto_id = uuid.uuid4().hex[:10]
         enq = p.get("enquadrar") if tipo == "Vídeo" else None
         if not (isinstance(enq, dict) and enq.get("formato") in FORMATOS_TELA):
             enq = None
         lote = {"opts": opts, "opts_musica": opts_musica, "pasta": pasta, "pasta_musica": pasta_musica, "corte": corte,
                 "tipo": tipo, "playlist": bool(p.get("playlist")),
                 "enquadrar": enq, "gif": tipo == "GIF" or (tipo == "Vídeo" and formato == FORMATO_GIF),
-                "gif_leve": tipo == "GIF" and "leve" in formato, "celular": do_celular}
+                "gif_leve": tipo == "GIF" and "leve" in formato, "celular": do_celular, "junto_id": junto_id}
         with self._lock:
             somando = self._baixando
             if not self._baixando:
@@ -1492,10 +1546,9 @@ class Api:
             self._garantir_trabalhadores(paralelos)
         # 0.54: "vídeo e música": os mesmos itens também em áudio (na pasta de Músicas)
         # (nomes e Spotify já saem em áudio: só os links de vídeo ganham a cópia em música)
-        so_videos = [l for l in linhas if l.startswith("#") or (re.match(r"https?://", l, re.I) and not spotify_id(l))]
-        if p.get("junto") and tipo == "Vídeo" and not lote["gif"] and any(not l.startswith("#") for l in so_videos):
+        if junto_id and tipo == "Vídeo" and not lote["gif"]:
             guardado = (self._cfg.get("tipo"), self._cfg.get("formato"))
-            self.iniciar({**p, "linhas": so_videos, "tipo": "Áudio", "formato": FORMATO_MUSICA_PADRAO, "junto": False, "enquadrar": None,
+            self.iniciar({**p, "linhas": so_videos, "_junto_id": junto_id, "tipo": "Áudio", "formato": FORMATO_MUSICA_PADRAO, "junto": False, "enquadrar": None,
                           "legendas": False, "pasta": escolhida, "_agendado": True})
             self._cfg["tipo"], self._cfg["formato"] = guardado
             salvar_config(self._cfg)
@@ -3608,6 +3661,10 @@ $c = $tm.GetCurrentAccessPointConfiguration()
         if estado == "pronto":
             self._log(f"{it['titulo']}", "ok")
             self._registrar(it)
+            try:
+                self._par_junto(it)
+            except Exception as e:  # noqa: BLE001
+                diagnostico.passo(f"sincronizar par: {e}")
         elif estado == "erro":
             self._log(f"{it['titulo'] or it.get('url') or 'item'} — {it.get('erro')}", "erro")
 
