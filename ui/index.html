@@ -1297,6 +1297,17 @@
   .capa-it.baixando { opacity: .6; cursor: progress; }
   .capa-it.feita small { opacity: 1; color: var(--ok, #5fd08a); }
   .rel-it { display: flex; gap: .6rem; align-items: flex-start; line-height: 1.45; }
+  /* 0.52: animação de carregamento (ferramentas do Computador, Arquivos e arrastar arquivos) */
+  .carregando { position: relative; display: flex; align-items: center; gap: .65rem; }
+  .carregando::before { content: ""; flex: none; width: 1.05rem; height: 1.05rem; border-radius: 50%;
+    border: 2px solid color-mix(in srgb, currentColor 22%, transparent); border-top-color: currentColor; animation: atuGira .8s linear infinite; }
+  .carregando-barra { height: 3px; border-radius: 3px; overflow: hidden; margin: .7rem 0 .4rem; max-width: 26rem;
+    background: color-mix(in srgb, currentColor 12%, transparent); }
+  .carregando-barra::after { content: ""; display: block; width: 35%; height: 100%; border-radius: inherit; background: currentColor; opacity: .55;
+    animation: sbIr 1.3s ease-in-out infinite; }
+  .rel-it.rel-carregando > b { border: 2px solid color-mix(in srgb, currentColor 22%, transparent); border-top-color: currentColor;
+    background: none; animation: atuGira .8s linear infinite; font-size: 0; }
+  @media (prefers-reduced-motion: reduce) { .carregando::before, .carregando-barra::after, .rel-it.rel-carregando > b { animation-duration: 2.4s; } }
   .rel-it > b { flex: none; width: 1.35rem; height: 1.35rem; border-radius: 50%; display: grid; place-items: center; font-size: .78rem; font-style: normal; margin-top: .05rem; }
   .rel-ok > b { background: #1f9d55; color: #fff; } .rel-erro > b { background: #e5484d; color: #fff; }
   .rel-aviso > b { background: #f5a524; color: #111; } .rel-info > b { border: 1px solid var(--linha2); color: var(--suave); }
@@ -3330,7 +3341,11 @@ window.addEventListener("blur", esconderSoltar);
 window.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#soltarAviso").hidden) esconderSoltar(); });
 window.addEventListener("drop", e => {
   esconderSoltar();
-  if (temArquivos(e)) { e.preventDefault(); return; }               // arquivos: o programa entrega o caminho
+  if (temArquivos(e)) {                                              // arquivos: o programa entrega o caminho
+    e.preventDefault();
+    if (["pdf", "ferr", "formato"].includes(abaAtual()) && window.pdf && pdf.atual && !pdf.menu && !pdf.atual.semArquivos && !pdf.atual.texto) pdfStatus("Carregando o arquivo…", null, true);
+    return;
+  }
   if (e.target.closest && e.target.closest("#reorgGrade")) return;
   const t = (e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain") || "").trim();
   let links = t.split(/\s+/).filter(l => /^https?:\/\//i.test(l));
@@ -4076,45 +4091,69 @@ function atualizarCondicoes() {
     el.hidden = !c || !el.dataset.valor.split("|").includes(String(valorCampo(c)));
   });
 }
+function itemLista(a, i) {
+  const f = pdf.atual || {};
+  const meta = [a.paginas ? `${a.paginas} página${a.paginas > 1 ? "s" : ""}` : "", a.tamanho ? tamanho(a.tamanho) : ""].filter(Boolean).join(" · ");
+  const ordem = f.ordem ? `
+    <button class="mini" data-acao="cima" data-i="${i}" ${i === 0 ? "disabled" : ""} aria-label="Subir ${esc(a.nome)}">↑</button>
+    <button class="mini" data-acao="baixo" data-i="${i}" ${i === pdf.arquivos.length - 1 ? "disabled" : ""} aria-label="Descer ${esc(a.nome)}">↓</button>` : "";
+  const mini = MINI_TIPOS.has(a.tipo) ? `<img class="mini-arq" data-mini="${esc(a.caminho)}" alt="">` : "";
+  return `<li><span class="num" aria-hidden="true">${i + 1}</span>${mini}<span class="nome" title="${esc(a.caminho)}">${esc(a.nome)}</span>
+    ${a.senha ? '<span class="tag">com senha</span>' : ""}${a.erro ? '<span class="tag">danificado?</span>' : ""}
+    <span class="meta">${meta}</span>${ordem}
+    <button class="mini" data-acao="tirar" data-i="${i}" aria-label="Tirar ${esc(a.nome)} da lista">×</button></li>`;
+}
+function cliqueLista(ev) {
+  const b = ev.currentTarget, ul = $("#pdfLista");
+  const i = +b.dataset.i, a = pdf.arquivos, acao = b.dataset.acao;
+  if (acao === "tirar") a.splice(i, 1);
+  else { const j = acao === "cima" ? i - 1 : i + 1; [a[i], a[j]] = [a[j], a[i]]; }
+  desenharLista();
+  const foco = ul.querySelector(`[data-acao="${acao}"][data-i="${acao === "tirar" ? Math.min(i, a.length - 1) : (acao === "cima" ? i - 1 : i + 1)}"]`)
+            || ul.querySelector("[data-acao]") || $("#pdfAdd");
+  foco.focus();
+  pdfStatus(acao === "tirar" ? "Arquivo tirado da lista." : "Ordem alterada.");
+}
 function desenharLista() {
   if (pdf.atual && AO_VIVO[pdf.atual.id]) setTimeout(AO_VIVO[pdf.atual.id], 0);
   const ul = $("#pdfLista"), f = pdf.atual || {};
   $("#pdfVazio").hidden = pdf.arquivos.length > 0;
   $("#pdfDicaOrdem").hidden = !(f.ordem && pdf.arquivos.length > 1);
-  ul.innerHTML = pdf.arquivos.map((a, i) => {
-    const meta = [a.paginas ? `${a.paginas} página${a.paginas > 1 ? "s" : ""}` : "", a.tamanho ? tamanho(a.tamanho) : ""].filter(Boolean).join(" · ");
-    const ordem = f.ordem ? `
-      <button class="mini" data-acao="cima" data-i="${i}" ${i === 0 ? "disabled" : ""} aria-label="Subir ${esc(a.nome)}">↑</button>
-      <button class="mini" data-acao="baixo" data-i="${i}" ${i === pdf.arquivos.length - 1 ? "disabled" : ""} aria-label="Descer ${esc(a.nome)}">↓</button>` : "";
-    const mini = MINI_TIPOS.has(a.tipo) ? `<img class="mini-arq" data-mini="${esc(a.caminho)}" alt="">` : "";
-    return `<li><span class="num" aria-hidden="true">${i + 1}</span>${mini}<span class="nome" title="${esc(a.caminho)}">${esc(a.nome)}</span>
-      ${a.senha ? '<span class="tag">com senha</span>' : ""}${a.erro ? '<span class="tag">danificado?</span>' : ""}
-      <span class="meta">${meta}</span>${ordem}
-      <button class="mini" data-acao="tirar" data-i="${i}" aria-label="Tirar ${esc(a.nome)} da lista">×</button></li>`;
-  }).join("");
+  ul.innerHTML = pdf.arquivos.map((a, i) => itemLista(a, i)).join("");
   if (f.reorg) { montarPags(); desenharPags(); }
   if (f.assinar) asCarregarPagina();
   carregarMinis(ul);
   atualizarPreviaFormato();
   atualizarPrevia();
-  ul.querySelectorAll("[data-acao]").forEach(b => b.onclick = () => {
-    const i = +b.dataset.i, a = pdf.arquivos, acao = b.dataset.acao;
-    if (acao === "tirar") a.splice(i, 1);
-    else { const j = acao === "cima" ? i - 1 : i + 1; [a[i], a[j]] = [a[j], a[i]]; }
-    desenharLista();
-    const foco = ul.querySelector(`[data-acao="${acao}"][data-i="${acao === "tirar" ? Math.min(i, a.length - 1) : (acao === "cima" ? i - 1 : i + 1)}"]`)
-              || ul.querySelector("[data-acao]") || $("#pdfAdd");
-    foco.focus();
-    pdfStatus(acao === "tirar" ? "Arquivo tirado da lista." : "Ordem alterada.");
-  });
+  ul.querySelectorAll("[data-acao]").forEach(b => b.onclick = cliqueLista);
   resumos();
 }
 function pdfAdicionar(novos) {
   const f = pdf.atual;
-  const ja = new Set(pdf.arquivos.map(a => a.caminho));
-  for (const a of novos) if (!ja.has(a.caminho)) pdf.arquivos.push({ ...a, tipoArq: f.arquivo || "pdf" });
-  desenharLista();
-  pdfStatus(`${pdf.arquivos.length} arquivo(s) na lista.`);
+  const ja = new Set(pdf.arquivos.map(a => a.caminho)), antes = pdf.arquivos.length;
+  const add = [];
+  for (const a of novos) if (!ja.has(a.caminho)) { ja.add(a.caminho); add.push({ ...a, tipoArq: f.arquivo || "pdf" }); }
+  if (!add.length) { pdfStatus(novos.length === 1 ? "Esse arquivo já está na lista." : "Esses arquivos já estão na lista."); return; }
+  pdf.arquivos.push(...add);
+  // 0.52: com a lista já na tela, só o arquivo novo é carregado (antes tudo era refeito a cada arquivo)
+  if (!antes || !pdfAcrescentar(add, antes)) desenharLista();
+  pdfStatus(add.length === 1 ? `“${add[0].nome}” adicionado. ${pdf.arquivos.length} arquivo(s) na lista.` : `${add.length} adicionados. ${pdf.arquivos.length} arquivo(s) na lista.`);
+}
+function pdfAcrescentar(add, antes) {
+  const ul = $("#pdfLista"), f = pdf.atual || {};
+  if (ul.children.length !== antes || f.reorg || f.assinar) return false;      // lista fora de sincronia ou grade de páginas: desenha tudo
+  const novo = document.createElement("ul");
+  novo.innerHTML = add.map((a, k) => itemLista(a, antes + k)).join("");
+  const ult = ul.lastElementChild && ul.lastElementChild.querySelector('[data-acao="baixo"]');
+  if (ult) ult.disabled = false;
+  const lis = [...novo.children]; ul.append(...lis);
+  lis.forEach(li => li.querySelectorAll("[data-acao]").forEach(b => b.onclick = cliqueLista));
+  $("#pdfDicaOrdem").hidden = !(f.ordem && pdf.arquivos.length > 1);
+  lis.forEach(li => carregarMinis(li));
+  if (AO_VIVO[f.id]) setTimeout(AO_VIVO[f.id], 0);
+  if (f.id === "f_formato_video" || PV_MODO[f.id]) { atualizarPreviaFormato(); atualizarPrevia(); }   // a prévia continua no arquivo que já estava
+  resumos();
+  return true;
 }
 async function adicionarArquivos() {
   const f = pdf.atual; if (!f) return;
@@ -4123,8 +4162,8 @@ async function adicionarArquivos() {
   catch (e) { pdfStatus("Não consegui abrir a janela de arquivos. Arraste os arquivos para cá."); return; }
   if (novos && novos.length) pdfAdicionar(novos);
 }
-function pdfStatus(texto, pct) {
-  if (texto != null) $("#pdfStatus").textContent = texto;
+function pdfStatus(texto, pct, carregando = false) {
+  if (texto != null) { $("#pdfStatus").textContent = texto; $("#pdfStatus").classList.toggle("carregando", carregando); }
   barra($("#pdfBarra"), pct);
 }
 async function executarPdf() {
@@ -4211,7 +4250,7 @@ function relatorioMostrar(lista, html) {
   if (!lista && !html) { el.hidden = true; el.innerHTML = ""; return; }
   const ic = { ok: "✓", erro: "✕", aviso: "!", info: "i" };
   el.innerHTML = (lista || []).map(r => r.estado === "titulo" ? `<h4>${esc(r.texto)}</h4>` :
-    `<div class="rel-it rel-${r.estado}"><b aria-hidden="true">${ic[r.estado] || "•"}</b><span>${esc(r.texto)}</span></div>`).join("") + (html || "");
+    `<div class="rel-it rel-${r.estado}${r.estado === "info" && /…$/.test(r.texto) ? " rel-carregando" : ""}"><b aria-hidden="true">${ic[r.estado] || "•"}</b><span>${esc(r.texto)}</span></div>`).join("") + (html || "");
   el.hidden = false;
 }
 /* ferramentas que rodam aqui mesmo, sem Python */
@@ -4523,6 +4562,7 @@ async function pcLimpar() {
 }
 async function pcEspaco() {
   if (pcEst.espaco) { pcEspacoDesenhar(); return; }
+  relatorioMostrar([{ estado: "info", texto: "Lendo os discos…" }]);
   const r = await api().pc("discos");
   if (r.erro) { relatorioMostrar([{ estado: "erro", texto: r.erro }]); return; }
   relatorioMostrar(null, `<p style="margin:0 0 .6rem">Escolha um disco ou uma pasta para medir:</p><div class="pc-lista">${r.itens.map(d => `<button type="button" class="pc-linha pc-btn" data-raiz="${esc(d.raiz)}">
@@ -4534,7 +4574,7 @@ async function pcEspaco() {
 }
 async function pcMedir(pasta, voltar) {
   if (!voltar && pcEst.espaco) pcEst.pilha.push(pcEst.espaco.pasta);
-  relatorioMostrar(null, `<p id="pcProg" role="status">Medindo ${esc(pasta)}… (um disco inteiro pode levar alguns minutos)</p><div class="links-mini"><button type="button" id="pcParar">Parar</button></div>`);
+  relatorioMostrar(null, `<p id="pcProg" role="status" class="carregando">Medindo ${esc(pasta)}… (um disco inteiro pode levar alguns minutos)</p><div class="carregando-barra" aria-hidden="true"></div><div class="links-mini"><button type="button" id="pcParar">Parar</button></div>`);
   $("#pcParar").onclick = () => api().pc("cancelar");
   const r = await api().pc("espaco", pasta);
   if (!pdf.atual || pdf.atual.id !== "f_pc_espaco") return;
@@ -4676,7 +4716,7 @@ async function arqRepetidos() {
   arqLigarPasta("rep", arqRepetidos);
   $("#arqSub").onchange = e => arqEst.subpastas = e.target.checked;
   $("#arqProcurar").onclick = async () => {
-    relatorioMostrar(null, `<p id="arqProg" role="status">Lendo os arquivos…</p><div class="links-mini"><button type="button" id="arqParar">Parar</button></div>`);
+    relatorioMostrar(null, `<p id="arqProg" role="status" class="carregando">Lendo os arquivos…</p><div class="carregando-barra" aria-hidden="true"></div><div class="links-mini"><button type="button" id="arqParar">Parar</button></div>`);
     $("#arqParar").onclick = () => arqA("cancelar");
     const r = await arqA("repetidos", p, arqEst.subpastas);
     if (!pdf.atual || pdf.atual.id !== "f_repetidos") return;
@@ -4768,7 +4808,7 @@ async function arqMusicas() {
   const p = arqEst.pasta.mus;
   let prev = "";
   if (p) {
-    relatorioMostrar(null, `<p id="arqProg" role="status">Lendo as músicas…</p>`);
+    relatorioMostrar(null, `<p id="arqProg" role="status" class="carregando">Lendo as músicas…</p><div class="carregando-barra" aria-hidden="true"></div>`);
     const r = await arqA("musicas", p, false);
     if (!pdf.atual || pdf.atual.id !== "f_arrumar_musicas") return;
     prev = r.erro ? `<p class="vazio">${esc(r.erro)}</p>` : !r.total ? '<p class="vazio">Não achei músicas com o nome do artista dentro.</p>' :
@@ -4988,7 +5028,7 @@ window.app = {
     }
     else if (e.tipo === "vigiada") vgEvento(e);
     else if (e.tipo === "agendado") { aviso(e.ok ? `Começou o download agendado: ${e.resumo}` : `O download agendado não começou: ${e.erro}`); avisarSeLonge("Download agendado", e.ok ? `Começou: ${e.resumo}` : e.erro); agendaCarregar(); }
-    else if (e.tipo === "arq_prog") { const el = $("#arqProg"); if (el) el.textContent = e.pct != null ? `Trabalhando… ${e.pct}%` : `Lendo… ${e.arquivos.toLocaleString("pt-BR")} arquivos (${e.segundos} s)`; }
+    else if (e.tipo === "arq_prog") { const el = $("#arqProg"); if (el) el.classList.add("carregando"); if (el) el.textContent = e.pct != null ? `Trabalhando… ${e.pct}%` : `Lendo… ${e.arquivos.toLocaleString("pt-BR")} arquivos (${e.segundos} s)`; }
     else if (e.tipo === "pc_espaco") { const el = $("#pcProg"); if (el) el.textContent = `Medindo… ${e.arquivos.toLocaleString("pt-BR")} arquivos (${e.segundos} s)`; }
     else if (e.tipo === "pdf_fim") { pdfFim(e); avisarSeLonge(e.ok ? "Pronto" : "Não deu certo", e.ok ? `${(pdf.atual || {}).titulo || "Tarefa"}: ${e.arquivos.length} arquivo(s) criado(s)` : e.erro); }
     else if (e.tipo.startsWith("conv_")) { convEvento(e); if (e.tipo === "conv_fim") avisarSeLonge("Conversão terminada", "Os arquivos convertidos estão prontos."); }

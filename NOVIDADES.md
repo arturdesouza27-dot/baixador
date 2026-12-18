@@ -1,6 +1,6 @@
 ## Novidades
 
-- **Usar fora de casa:** use o celular com o PC de qualquer lugar (4G ou outro Wi-Fi), por um endereço seguro do Cloudflare
-- Só entra quem tem o código longo do QR; o código de 4 números não vale pela internet
+- **Animação de carregamento** nas ferramentas do Computador e de Arquivos (medir espaço, check-up, programas…)
+- **Arrastar um arquivo** para a ferramenta aberta carrega só ele, na hora, sem refazer a lista inteira
 
 Seus arquivos, histórico e configurações continuam do jeito que estão.
