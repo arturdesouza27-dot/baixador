@@ -89,6 +89,12 @@ class Ponte:
         self._aparelho = ""
         self._lock = threading.Lock()
         self.recebidos = []
+        # 0.44: o celular também pede downloads, troca textos e escaneia documentos
+        self.ao_pedir = None      # função(link, tipo) -> {"ok"} ou {"erro"}
+        self.ao_texto = None      # função(texto): texto que veio do celular
+        self.pedidos = []         # [{id, link, tipo, estado, titulo, pct, quando}]
+        self.texto_pc = None      # {"id", "texto", "quando"}: texto que o PC mandou
+        self._scans = {}          # sessão -> [caminhos das fotos]
 
     # ------------------------------------------------------------------ ligar/desligar
     def ligar(self):
@@ -140,6 +146,7 @@ class Ponte:
                 "recebendo": dict(self.recebendo) if self.recebendo else None,
                 "conectado": self.conectado(), "aparelho": self._aparelho,
                 "enviados": [self._publico(x) for x in self._lista][-20:][::-1],
+                "pedidos": self.pedidos[-10:][::-1], "texto_pc": self.texto_pc,
                 "recebidos": self.recebidos[-20:][::-1]}
 
     @staticmethod
@@ -167,6 +174,26 @@ class Ponte:
     def tirar(self, ident):
         with self._lock:
             self._lista = [x for x in self._lista if x["id"] != int(ident)]
+
+    def mandar_texto(self, texto):
+        texto = str(texto or "")[:100000]
+        self.texto_pc = {"id": int(time.time() * 1000), "texto": texto, "quando": time.time()} if texto.strip() else None
+        return self.texto_pc
+
+    def novo_pedido(self, link, tipo):
+        with self._lock:
+            x = {"id": self._prox, "link": link, "tipo": tipo, "estado": "esperando", "titulo": link, "pct": 0,
+                 "quando": time.time()}
+            self._prox += 1
+            self.pedidos.append(x)
+            del self.pedidos[:-30]
+        return x
+
+    def atualizar_pedido(self, pid, **dados):
+        for x in self.pedidos:
+            if x["id"] == pid:
+                x.update({k: v for k, v in dados.items() if v is not None})
+                return
 
     def trocar_ip(self, ip):
         if ip in ip_locais():
@@ -243,7 +270,8 @@ class Ponte:
                         lista = [{"id": x["id"], "nome": x["nome"], "tamanho": x["tamanho"], "quando": x["quando"],
                                   "tipo": mimetypes.guess_type(x["nome"])[0] or "", "pct": _pct(x),
                                   "baixado": x.get("baixado", False)} for x in ponte._lista]
-                    return self._resp(200, json.dumps({"arquivos": lista}), "application/json")
+                    return self._resp(200, json.dumps({"arquivos": lista, "pedidos": ponte.pedidos[-10:],
+                                                       "texto": ponte.texto_pc}), "application/json")
                 m = re.fullmatch(r"arq/(\d+)(?:/.*)?", rota)
                 if m:
                     with ponte._lock:
@@ -314,6 +342,54 @@ class Ponte:
                     if not ok:
                         return self._resp(403, json.dumps({"erro": "Código errado. Confira o número na tela do PC."}), "application/json")
                     return self._resp(200, json.dumps({"url": f"/c/{ponte.token}/"}), "application/json")
+                if rota in ("baixar", "texto", "scan_fim"):
+                    self._viu()
+                    try:
+                        tam = min(int(self.headers.get("Content-Length", "0")), 200000)
+                    except ValueError:
+                        tam = 0
+                    corpo = self.rfile.read(tam).decode("utf-8", "ignore") if tam else ""
+                    if rota == "texto":
+                        texto = corpo[:100000]
+                        if not texto.strip():
+                            return self._resp(400, json.dumps({"erro": "Escreva ou cole algum texto."}), "application/json")
+                        if ponte.ao_texto:
+                            ponte.ao_texto(texto)
+                        return self._resp(200, json.dumps({"ok": True}), "application/json")
+                    try:
+                        d = json.loads(corpo or "{}")
+                    except ValueError:
+                        d = {}
+                    if rota == "baixar":
+                        link = str(d.get("link") or "").strip()[:2000]
+                        tipo = d.get("tipo") if d.get("tipo") in ("Vídeo", "Áudio", "GIF") else "Vídeo"
+                        if not link:
+                            return self._resp(400, json.dumps({"erro": "Cole um link ou o nome de uma música."}), "application/json")
+                        if not ponte.ao_pedir:
+                            return self._resp(503, json.dumps({"erro": "O PC não está pronto para baixar."}), "application/json")
+                        r = ponte.ao_pedir(link, tipo) or {}
+                        return self._resp(200 if not r.get("erro") else 400, json.dumps(r), "application/json")
+                    # scan_fim: junta as fotos num PDF
+                    sessao = re.sub(r"[^A-Za-z0-9]", "", str(d.get("sessao") or ""))[:20]
+                    fotos = ponte._scans.pop(sessao, [])
+                    if not fotos:
+                        return self._resp(400, json.dumps({"erro": "Nenhuma foto chegou."}), "application/json")
+                    try:
+                        pdf = fazer_pdf(fotos, os.path.join(ponte.pasta_recebidos, "Documentos escaneados"),
+                                        d.get("nome") or "", d.get("modo") or "doc")
+                    except Exception as e:  # noqa: BLE001
+                        return self._resp(500, json.dumps({"erro": f"Não consegui fazer o PDF: {str(e)[:120]}"}), "application/json")
+                    finally:
+                        for f in fotos:
+                            try:
+                                os.remove(f)
+                            except OSError:
+                                pass
+                    item = {"nome": os.path.basename(pdf), "caminho": pdf, "tamanho": os.path.getsize(pdf),
+                            "pasta": os.path.dirname(pdf), "quando": time.time(), "paginas": len(fotos)}
+                    ponte.recebidos.append(item)
+                    ponte.aviso("celular", fase="recebeu", scan=True, **item)
+                    return self._resp(200, json.dumps({"ok": True, "nome": item["nome"]}), "application/json")
                 if rota != "enviar":
                     return self._resp(404, "Não encontrado.")
                 self._viu()
@@ -322,8 +398,12 @@ class Ponte:
                 except ValueError:
                     tam = 0
                 nome = _nome_seguro(urllib.parse.unquote(self.headers.get("X-Nome", "")) or "arquivo")
-                os.makedirs(ponte.pasta_recebidos, exist_ok=True)
-                destino = _livre(os.path.join(ponte.pasta_recebidos, nome))
+                sessao = re.sub(r"[^A-Za-z0-9]", "", self.headers.get("X-Scan", ""))[:20]
+                pasta = os.path.join(ponte.pasta_recebidos, ".escaneando") if sessao else ponte.pasta_recebidos
+                if sessao and (tam > 40 * 1024 * 1024 or len(ponte._scans.get(sessao, [])) >= 100):
+                    return self._resp(413, "Foto grande demais ou fotos demais.")
+                os.makedirs(pasta, exist_ok=True)
+                destino = _livre(os.path.join(pasta, nome))
                 temp = destino + ".parcial"
                 ponte.recebendo = {"nome": nome, "feito": 0, "total": tam}
                 try:
@@ -347,6 +427,9 @@ class Ponte:
                     return self._resp(500, f"Não consegui salvar: {e}")
                 finally:
                     ponte.recebendo = None
+                if sessao:
+                    ponte._scans.setdefault(sessao, []).append(destino)
+                    return self._resp(200, json.dumps({"ok": True}), "application/json")
                 item = {"nome": os.path.basename(destino), "caminho": destino, "tamanho": tam,
                         "pasta": os.path.dirname(destino), "quando": time.time()}
                 ponte.recebidos.append(item)
@@ -362,6 +445,30 @@ def _pct(x):
         return 100
     tot = x.get("total") or x.get("tamanho") or 0
     return round(min(99, x.get("enviado", 0) * 100 / tot)) if tot else 0
+
+
+def fazer_pdf(fotos, pasta, nome="", modo="doc"):
+    """Fotos tiradas no celular viram um PDF. modo "doc": preto e branco limpo (papel branco, texto escuro)."""
+    from PIL import Image, ImageFilter, ImageOps
+    paginas = []
+    for f in fotos:
+        with Image.open(f) as im:
+            im = ImageOps.exif_transpose(im)
+            im.thumbnail((2400, 2400))
+            if modo == "doc":
+                g = ImageOps.grayscale(im)
+                fundo = g.filter(ImageFilter.GaussianBlur(25))          # tira a sombra e o papel amarelado
+                from PIL import ImageChops
+                g = ImageChops.invert(ImageChops.subtract(fundo, g, scale=1, offset=0))
+                g = ImageOps.autocontrast(g, cutoff=1)
+                paginas.append(g.filter(ImageFilter.SHARPEN))
+            else:
+                paginas.append(ImageOps.autocontrast(im.convert("RGB"), cutoff=0.5))
+    os.makedirs(pasta, exist_ok=True)
+    nome = _nome_seguro(nome).removesuffix(".pdf") if nome else time.strftime("Documento %Y-%m-%d %Hh%M")
+    destino = _livre(os.path.join(pasta, nome + ".pdf"))
+    paginas[0].save(destino, "PDF", resolution=200, save_all=True, append_images=paginas[1:])
+    return destino
 
 
 def novo_pin():
@@ -386,7 +493,7 @@ PAGINA_PIN = r"""<!doctype html>
  #erro{color:#ff8a8a;min-height:1.4em;margin-top:.8rem}
 </style></head><body><main>
 <h1>Baixador</h1>
-<p>Digite o código de 4 números que aparece no PC, em “Mandar para o celular”.</p>
+<p>Digite o código de 4 números que aparece no PC, em “Celular”.</p>
 <form id="f"><input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" autofocus aria-label="Código">
 <button>Entrar</button></form><div id="erro" role="alert"></div>
 <script>
@@ -437,13 +544,38 @@ PAGINA = r"""<!doctype html>
  #aviso{position:fixed;left:1rem;right:1rem;bottom:max(1rem,env(safe-area-inset-bottom));background:#fff;color:#000;padding:.8rem 1rem;border-radius:12px;font-weight:600;transform:translateY(160%);transition:transform .25s}
  #aviso.on{transform:none}
  .novo{animation:pisca 1.2s ease 2}
+ input[type=text],textarea,select{width:100%;font:inherit;background:#111;color:#fff;border:1px solid #444;border-radius:10px;padding:.7rem}
+ textarea{min-height:5.5rem;resize:vertical}
+ .seg{display:flex;border:1px solid #444;border-radius:10px;overflow:hidden;margin:.6rem 0}
+ .seg button{flex:1;border-radius:0;background:transparent;color:#ccc;font-weight:500}
+ .seg button[aria-pressed=true]{background:#fff;color:#000;font-weight:700}
+ .larga{width:100%;margin-top:.2rem}
+ .texto-pc{white-space:pre-wrap;word-break:break-word;background:#111;border-radius:10px;padding:.7rem;margin:.6rem 0;max-height:12rem;overflow:auto}
+ .fotos{display:flex;gap:.5rem;flex-wrap:wrap;margin:.6rem 0}
+ .fotos span{position:relative}
+ .fotos img{width:4.2rem;height:5.6rem;object-fit:cover;border-radius:6px;display:block}
+ .fotos b{position:absolute;left:.2rem;top:.1rem;font-size:.75rem;text-shadow:0 0 3px #000}
+ .fotos button{position:absolute;right:-.3rem;top:-.3rem;padding:0;width:1.5rem;height:1.5rem;border-radius:50%;font-size:.9rem;line-height:1}
+ nav.atalhos{display:flex;gap:.4rem;overflow-x:auto;margin:0 0 1rem;padding-bottom:.2rem}
+ nav.atalhos a{flex:none;color:#ddd;border:1px solid #333;border-radius:99px;padding:.35rem .8rem;text-decoration:none;font-size:.88rem}
  @keyframes pisca{50%{background:#1c2a1f}}
 </style></head><body>
 <h1>Baixador</h1>
 <p class="sub">Deixe esta página aberta. O que o PC mandar aparece aqui e é baixado sozinho.</p>
 <div class="estado" id="estado"><span class="ponto"></span><span id="estadoTxt">Procurando o PC…</span></div>
 
-<div class="caixa">
+<nav class="atalhos"><a href="#cxBaixar">Baixar</a><a href="#cxChegou">Chegou do PC</a><a href="#cxTexto">Copiar e colar</a><a href="#cxScan">Escanear</a><a href="#cxMandar">Mandar fotos</a></nav>
+
+<div class="caixa" id="cxBaixar">
+  <h2>Baixar no PC</h2>
+  <input type="text" id="link" placeholder="Cole o link ou o nome da música" inputmode="url" autocomplete="off">
+  <div class="seg" id="tipoSeg"><button type="button" data-t="Vídeo" aria-pressed="true">Vídeo</button><button type="button" data-t="Áudio" aria-pressed="false">Música</button><button type="button" data-t="GIF" aria-pressed="false">GIF</button></div>
+  <button id="baixarBtn" class="larga">Baixar</button>
+  <p class="det" style="margin:.5rem 0 0">O PC baixa e, quando terminar, o arquivo chega aqui em “Chegou do PC”.</p>
+  <ul id="pedidos" style="margin-top:.5rem"></ul>
+</div>
+
+<div class="caixa" id="cxChegou">
   <h2>Chegou do PC</h2>
   <ul id="lista"></ul>
   <p class="vazio" id="vazio">Nada ainda. Mande alguma coisa pelo Baixador no PC.</p>
@@ -451,7 +583,28 @@ PAGINA = r"""<!doctype html>
   <label class="sw"><input type="checkbox" id="acordado"> Não deixar a tela apagar</label>
 </div>
 
-<div class="caixa">
+<div class="caixa" id="cxTexto">
+  <h2>Copiar e colar</h2>
+  <div id="doPc" hidden><p class="det" style="margin:0">O PC mandou:</p><div class="texto-pc" id="textoPc"></div>
+    <button id="copiarPc" class="larga">Copiar</button></div>
+  <textarea id="texto" placeholder="Cole ou escreva aqui. Vai direto para a área de transferência do PC (é só dar Ctrl+V lá)."></textarea>
+  <button id="textoBtn" class="larga sec" style="margin-top:.6rem">Mandar para o PC</button>
+</div>
+
+<div class="caixa" id="cxScan">
+  <h2>Escanear documento</h2>
+  <p class="det" style="margin:0 0 .6rem">Tire uma foto de cada página. O PC junta tudo num PDF.</p>
+  <button id="fotoBtn" class="larga">Tirar foto da página</button>
+  <input type="file" id="foto" accept="image/*" capture="environment" hidden>
+  <div class="fotos" id="fotos"></div>
+  <div id="scanFim" hidden>
+    <select id="scanModo"><option value="doc">Documento (preto e branco)</option><option value="cor">Colorido</option></select>
+    <input type="text" id="scanNome" placeholder="Nome do PDF (opcional)" style="margin-top:.6rem">
+    <button id="scanBtn" class="larga" style="margin-top:.6rem">Fazer o PDF no PC</button>
+  </div>
+</div>
+
+<div class="caixa" id="cxMandar">
   <h2>Mandar do celular para o PC</h2>
   <div class="linha"><button id="escolher">Escolher fotos ou arquivos</button></div>
   <input type="file" id="arqs" multiple hidden>
@@ -463,7 +616,8 @@ PAGINA = r"""<!doctype html>
 const base = location.pathname.replace(/\/?$/, "/");
 const $ = s => document.querySelector(s);
 const vistos = new Set(JSON.parse(localStorage.getItem("bx_vistos") || "[]"));
-let primeira = true, falhas = 0, trava = null;
+let primeira = true, falhas = 0, trava = null, tipo = localStorage.getItem("bx_tipo") || "Vídeo", ultTexto = +(localStorage.getItem("bx_texto") || 0);
+const fotos = [];
 $("#auto").checked = localStorage.getItem("bx_auto") !== "0";
 $("#auto").onchange = e => localStorage.setItem("bx_auto", e.target.checked ? "1" : "0");
 const tam = b => b < 1024 ? b + " B" : b < 1048576 ? (b / 1024).toFixed(0) + " KB" : b < 1073741824 ? (b / 1048576).toFixed(1) + " MB" : (b / 1073741824).toFixed(2) + " GB";
@@ -489,9 +643,12 @@ async function olhar() {
   try {
     const r = await fetch(base + "lista", { cache: "no-store" });
     if (!r.ok) throw 0;
-    const { arquivos } = await r.json();
+    olhar.ultimo = await r.json();
+    const { arquivos } = olhar.ultimo;
     falhas = 0; $("#estado").classList.add("ok"); $("#estadoTxt").textContent = "Conectado ao PC";
     desenhar(arquivos);
+    pedidosDesenhar(olhar.ultimo.pedidos || []);
+    textoDesenhar(olhar.ultimo.texto);
     const novos = arquivos.filter(a => !vistos.has(a.id));
     novos.forEach(a => vistos.add(a.id));
     localStorage.setItem("bx_vistos", JSON.stringify([...vistos].slice(-200)));
@@ -502,7 +659,7 @@ async function olhar() {
       if ($("#auto").checked) novos.forEach((a, i) => setTimeout(() => baixar(a), i * 900));
     }
     primeira = false;
-    olhar.rapido = arquivos.some(a => a.pct > 0 && a.pct < 100);
+    olhar.rapido = arquivos.some(a => a.pct > 0 && a.pct < 100) || (olhar.ultimo.pedidos || []).some(p => ["esperando", "baixando", "processando"].includes(p.estado));
   } catch (e) {
     if (++falhas > 1) { $("#estado").classList.remove("ok"); $("#estadoTxt").textContent = "Sem conexão com o PC. Ele está ligado e no mesmo Wi-Fi?"; }
   }
@@ -514,6 +671,83 @@ async function acordar() { try { trava = await navigator.wakeLock.request("scree
 $("#acordado").onchange = e => { if (e.target.checked) acordar(); else if (trava) { trava.release(); trava = null; } };
 if (!("wakeLock" in navigator)) $("#acordado").parentElement.hidden = true;
 
+/* baixar no PC */
+const ESTADOS = { esperando: "na fila", baixando: "baixando", processando: "terminando", pronto: "✓ pronto, chegando aqui", pulado: "✓ já estava no PC", erro: "não deu certo", cancelado: "cancelado" };
+function pedidosDesenhar(l) {
+  $("#pedidos").innerHTML = l.slice().reverse().slice(0, 6).map(p => `<li><span class="txt"><div class="nome">${esc(p.titulo || p.link)}</div>
+    <div class="det">${esc(ESTADOS[p.estado] || p.estado)}${p.estado === "baixando" && p.pct ? " " + Math.round(p.pct) + "%" : ""}${p.erro ? " · " + esc(p.erro) : ""}</div>
+    ${p.estado === "baixando" ? `<div class="barra"><i style="width:${Math.round(p.pct || 0)}%"></i></div>` : ""}</span></li>`).join("");
+}
+function tipoMarcar() { document.querySelectorAll("#tipoSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === tipo)); }
+tipoMarcar();
+document.querySelectorAll("#tipoSeg button").forEach(b => b.onclick = () => { tipo = b.dataset.t; localStorage.setItem("bx_tipo", tipo); tipoMarcar(); });
+async function postar(rota, corpo) {
+  const r = await fetch(base + rota, { method: "POST", body: typeof corpo === "string" ? corpo : JSON.stringify(corpo) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || d.erro) throw new Error(d.erro || "O PC não respondeu.");
+  return d;
+}
+$("#baixarBtn").onclick = async () => {
+  const link = $("#link").value.trim();
+  if (!link) { aviso("Cole um link primeiro."); $("#link").focus(); return; }
+  try { await postar("baixar", { link, tipo }); $("#link").value = ""; aviso("Pedido enviado. O PC está baixando."); olhar.rapido = true; }
+  catch (e) { aviso(e.message); }
+};
+/* copiar e colar */
+function textoDesenhar(t) {
+  $("#doPc").hidden = !t;
+  if (!t) return;
+  if ($("#textoPc").textContent !== t.texto) $("#textoPc").textContent = t.texto;
+  if (t.id > ultTexto) {
+    if (!primeira) { if (navigator.vibrate) navigator.vibrate(80); aviso("O PC mandou um texto"); }
+    ultTexto = t.id; localStorage.setItem("bx_texto", t.id);
+  }
+}
+function copiarTexto(t) {
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(() => true, () => copiarVelho(t));
+  return Promise.resolve(copiarVelho(t));
+}
+function copiarVelho(t) {
+  const a = document.createElement("textarea"); a.value = t; a.setAttribute("readonly", ""); a.style.position = "fixed"; a.style.opacity = "0";
+  document.body.appendChild(a); a.select(); a.setSelectionRange(0, t.length); let ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) {}
+  a.remove(); return ok;
+}
+$("#copiarPc").onclick = async () => {
+  const ok = await copiarTexto($("#textoPc").textContent);
+  if (ok) aviso("Copiado! É só colar."); else { const s = getSelection(), rg = document.createRange(); rg.selectNodeContents($("#textoPc")); s.removeAllRanges(); s.addRange(rg); aviso("Texto selecionado: toque em Copiar."); }
+};
+$("#textoBtn").onclick = async () => {
+  const t = $("#texto").value;
+  if (!t.trim()) { aviso("Escreva ou cole algum texto."); $("#texto").focus(); return; }
+  try { await postar("texto", t); $("#texto").value = ""; aviso("Chegou no PC. Lá é só dar Ctrl+V."); } catch (e) { aviso(e.message); }
+};
+/* escanear */
+function fotosDesenhar() {
+  $("#fotos").innerHTML = fotos.map((f, i) => `<span><img src="${f.url}" alt="Página ${i + 1}"><b>${i + 1}</b><button type="button" data-i="${i}" aria-label="Tirar a página ${i + 1}">×</button></span>`).join("");
+  $("#fotos").querySelectorAll("button").forEach(b => b.onclick = () => { URL.revokeObjectURL(fotos[+b.dataset.i].url); fotos.splice(+b.dataset.i, 1); fotosDesenhar(); });
+  $("#scanFim").hidden = !fotos.length;
+  $("#fotoBtn").textContent = fotos.length ? "Tirar foto da próxima página" : "Tirar foto da página";
+}
+$("#fotoBtn").onclick = () => $("#foto").click();
+$("#foto").onchange = e => { for (const f of e.target.files) fotos.push({ f, url: URL.createObjectURL(f) }); e.target.value = ""; fotosDesenhar(); };
+$("#scanBtn").onclick = async () => {
+  const sessao = Math.random().toString(36).slice(2, 12), b = $("#scanBtn");
+  b.disabled = true;
+  try {
+    for (const [i, x] of fotos.entries()) {
+      b.textContent = `Mandando a página ${i + 1} de ${fotos.length}…`;
+      const r = await fetch(base + "enviar", { method: "POST", headers: { "X-Nome": encodeURIComponent(`pagina ${String(i + 1).padStart(3, "0")}.jpg`), "X-Scan": sessao }, body: x.f });
+      if (!r.ok) throw new Error("Não deu para mandar a página " + (i + 1));
+    }
+    b.textContent = "Fazendo o PDF…";
+    const d = await postar("scan_fim", { sessao, modo: $("#scanModo").value, nome: $("#scanNome").value.trim() });
+    fotos.splice(0).forEach(x => URL.revokeObjectURL(x.url)); $("#scanNome").value = ""; fotosDesenhar();
+    aviso("✓ PDF pronto no PC: " + d.nome);
+  } catch (e) { aviso(e.message); }
+  b.disabled = false; b.textContent = "Fazer o PDF no PC";
+};
+/* mandar fotos */
 $("#escolher").onclick = () => $("#arqs").click();
 $("#arqs").onchange = async e => {
   const arqs = [...e.target.files]; e.target.value = "";

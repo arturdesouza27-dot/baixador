@@ -268,13 +268,14 @@ O texto fica guardado mesmo se você trocar de ferramenta ou fechar o app.
 - **Transcrever áudio para texto:** áudio ou vídeo (ou link) vira um Word/.txt com parágrafos,
   com marcas de tempo se quiser. Funciona sem internet.
 
-## Mandar para o celular
+## Celular
 
-Manda arquivos do PC para o celular (e do celular para o PC) **pelo Wi-Fi de casa**, sem cabo,
-sem conta e sem internet.
+O **Celular** tem um lugar só dele na barra lateral, logo abaixo de Início (com uma bolinha verde
+quando o celular está conectado). Manda arquivos do PC para o celular (e do celular para o PC)
+**pelo Wi-Fi de casa**, sem cabo, sem conta e sem internet.
 
 1. O celular precisa estar **no mesmo Wi-Fi** que o PC.
-2. Abra **Mandar para o celular** no app e aponte a **câmera** do celular para o QR Code.
+2. Abra **Celular** no app e aponte a **câmera** do celular para o QR Code.
 3. Toque no link e **deixe a página aberta** (dá para pôr na tela inicial). Ela fica com a bolinha
    verde "Conectado ao PC".
 
@@ -299,6 +300,29 @@ no celular.
   que aparece no endereço. Quem salvou o endereço antigo (com `:48650`) precisa ler o QR de novo.
 - Alguns celulares (principalmente iPhone) perguntam antes de salvar cada arquivo; se não baixar
   sozinho, toque em **Salvar**.
+
+### O que dá para fazer pelo celular
+
+- **Baixar no PC:** na página do celular, cole um link (YouTube, Spotify, Twitter/X…) ou o nome de
+  uma música, escolha Vídeo, Música ou GIF e toque em **Baixar**. O PC baixa (na pasta de Vídeos ou
+  Músicas de Configurações → Onde salvar), a página mostra o andamento e, quando termina, o arquivo
+  **volta sozinho para o celular**.
+- **Copiar e colar:** o texto que você manda do celular já fica **copiado no PC** (é só dar
+  `Ctrl`+`V`). No PC, escreva na caixa **Copiar e colar** ou use **Mandar o que copiei**: o texto
+  aparece no celular com o botão **Copiar**.
+- **Escanear documento:** tire uma foto de cada página e toque em **Fazer o PDF no PC**. O modo
+  **Documento** deixa o papel branco e o texto escuro (tira sombra e papel amarelado); o
+  **Colorido** mantém as cores. O PDF fica em `Do celular\Documentos escaneados`.
+- **Mandar fotos e arquivos** para o PC, como antes.
+
+### Conectar sem Wi-Fi
+
+Sem Wi-Fi (na rua, na casa de alguém, Wi-Fi que bloqueia aparelhos), clique em **Conectar sem
+Wi-Fi**: o app liga o **Hotspot móvel** do Windows, e o PC vira uma rede só para o celular. Aparece
+um QR Code menor com o nome e a senha da rede: aponte a câmera para ele para entrar na rede e depois
+leia o QR Code grande. Precisa de um PC com Wi-Fi. Se o Windows não deixar ligar sozinho (alguns PCs
+pedem internet para isso), o app abre a tela **Hotspot móvel** do Windows para você ligar por lá.
+**Desligar a rede do PC** desliga quando acabar.
 
 ## Design (em teste)
 

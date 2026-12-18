@@ -708,6 +708,7 @@ class Api:
 
     # ---------------------------------------------------------------- eventos -> UI
     def _emitir(self, tipo, **dados):
+        self._pedido_andou(tipo, dados)
         self._auto_celular(tipo, dados)
         if not self._janela:
             return
@@ -1358,8 +1359,11 @@ class Api:
         if not linhas:
             return {"erro": "Cole pelo menos um link ou o nome de uma música."}
         pasta = p.get("pasta") or ""
+        do_celular = p.get("_celular")              # 0.44: pedido feito pela página do celular
+        if do_celular:
+            pasta = self._pastas()["videos"]
         padrao = pasta
-        if self._cfg.get("perguntar_pasta", False):
+        if self._cfg.get("perguntar_pasta", False) and not do_celular:
             pasta = self._onde_salvar(pasta)
             if not pasta:
                 return {"erro": "Cancelado: nenhuma pasta escolhida.", "cancelado": True}
@@ -1370,7 +1374,7 @@ class Api:
         tipo = p.get("tipo") if p.get("tipo") in FORMATOS else "Vídeo"
         formato = p.get("formato") if p.get("formato") in FORMATOS[tipo] else next(iter(FORMATOS[tipo]))
         pasta_musica = pasta
-        if not self._cfg.get("perguntar_pasta", False):      # 0.41: cada tipo na sua pasta (Configurações → Onde salvar)
+        if not self._cfg.get("perguntar_pasta", False) or do_celular:      # 0.41: cada tipo na sua pasta (Configurações → Onde salvar)
             pp = self._pastas()
             pasta_musica = pp["musicas"]
             pasta = pp["musicas"] if tipo == "Áudio" else pp["videos"]
@@ -1459,7 +1463,7 @@ class Api:
         lote = {"opts": opts, "opts_musica": opts_musica, "pasta": pasta, "pasta_musica": pasta_musica, "corte": corte,
                 "tipo": tipo, "playlist": bool(p.get("playlist")),
                 "enquadrar": enq, "gif": tipo == "GIF" or (tipo == "Vídeo" and formato == FORMATO_GIF),
-                "gif_leve": tipo == "GIF" and "leve" in formato}
+                "gif_leve": tipo == "GIF" and "leve" in formato, "celular": do_celular}
         with self._lock:
             somando = self._baixando
             if not self._baixando:
@@ -2840,11 +2844,16 @@ class Api:
     def _auto_celular(self, tipo, dados):
         """Com a opção ligada, tudo o que o app baixa ou cria vai sozinho para o celular."""
         try:
-            if not (getattr(self, "_celular", None) and self._celular.ligado and self._cfg.get("celular_auto")):
+            if not (getattr(self, "_celular", None) and self._celular.ligado):
                 return
+            auto = self._cfg.get("celular_auto")
             caminhos = []
             if tipo == "item" and dados.get("estado") == "pronto" and dados.get("arquivo"):
-                caminhos = [dados["arquivo"]]
+                it = self._itens.get(dados.get("id")) or {}
+                if auto or (it.get("lote") or {}).get("celular"):    # pedido pelo celular: volta para ele
+                    caminhos = [dados["arquivo"]]
+            elif not auto:
+                return
             elif tipo == "site_baixa" and dados.get("fase") == "pronto" and dados.get("arquivo"):
                 caminhos = [dados["arquivo"]]
             elif tipo in ("pdf_fim", "conv_fim") and dados.get("arquivos"):
@@ -2856,6 +2865,110 @@ class Api:
         except Exception:  # noqa: BLE001
             pass
 
+    def _pedido_andou(self, tipo, dados):
+        """Um download pedido pelo celular mudou: a página do celular mostra o andamento."""
+        if tipo != "item" or not getattr(self, "_celular", None):
+            return
+        try:
+            it = self._itens.get(dados.get("id")) or {}
+            pid = (it.get("lote") or {}).get("celular")
+            if pid:
+                self._celular.atualizar_pedido(pid, estado=dados.get("estado"), pct=dados.get("pct"),
+                                               titulo=dados.get("titulo") or None, erro=dados.get("erro") or None)
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _pedido_celular(self, link, tipo):
+        p = self._celular
+        x = p.novo_pedido(link, tipo)
+        try:
+            r = self.iniciar({"linhas": [link], "tipo": tipo, "_celular": x["id"]})
+        except Exception as e:  # noqa: BLE001
+            r = {"erro": str(e)[:150]}
+        if r.get("erro"):
+            p.atualizar_pedido(x["id"], estado="erro", erro=r["erro"])
+            return {"erro": r["erro"]}
+        self._emitir("celular", fase="pedido", link=link, tipo_pedido=tipo)
+        return {"ok": True, "id": x["id"]}
+
+    def _texto_celular(self, texto):
+        """Texto mandado pelo celular: já vai para a área de transferência do PC (é só dar Ctrl+V)."""
+        copiado = self.copiar(texto)
+        self._emitir("celular", fase="texto", texto=texto[:5000], copiado=bool(copiado))
+
+    def celular_texto(self, texto=""):
+        """Manda um texto para a página do celular. Sem texto, manda o que está copiado no PC."""
+        p = getattr(self, "_celular", None)
+        if not p or not p.ligado:
+            r = self.celular_ligar()
+            if r.get("erro"):
+                return r
+            p = self._celular
+        texto = str(texto or "") or self.area_transferencia()
+        if not str(texto).strip():
+            return {"erro": "Não tem texto copiado no PC. Escreva na caixa ou copie algo antes."}
+        return {"ok": True, "texto": p.mandar_texto(texto), "conectado": p.conectado()}
+
+    def celular_roteador(self, ligar=True):
+        """Conectar sem Wi-Fi: liga o Roteador Wi-Fi do Windows (Hotspot móvel) e devolve o nome, a senha e o QR da rede."""
+        if os.name != "nt":
+            return {"erro": "Só funciona no Windows."}
+        script = r"""
+$ErrorActionPreference = 'Stop'
+try {
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+$m = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
+function Esperar($op, $t) { $x = $m.MakeGenericMethod($t).Invoke($null, @($op)); $x.Wait(-1) | Out-Null; $x.Result }
+$null = [Windows.Networking.Connectivity.NetworkInformation, Windows.Networking.Connectivity, ContentType = WindowsRuntime]
+$null = [Windows.Networking.NetworkOperators.NetworkOperatorTetheringManager, Windows.Networking.NetworkOperators, ContentType = WindowsRuntime]
+$perfil = [Windows.Networking.Connectivity.NetworkInformation]::GetInternetConnectionProfile()
+if (-not $perfil) { $perfil = [Windows.Networking.Connectivity.NetworkInformation]::GetConnectionProfiles() | Where-Object { $_.NetworkAdapter } | Select-Object -First 1 }
+if (-not $perfil) { throw 'sem_rede' }
+$tm = [Windows.Networking.NetworkOperators.NetworkOperatorTetheringManager]::CreateFromConnectionProfile($perfil)
+$res = ''
+if ('LIGAR' -eq 'sim') {
+  if ($tm.TetheringOperationalState -ne 'On') { $r = Esperar ($tm.StartTetheringAsync()) ([Windows.Networking.NetworkOperators.NetworkOperatorTetheringOperationResult]); $res = "$($r.Status) $($r.AdditionalErrorMessage)" }
+} else {
+  if ($tm.TetheringOperationalState -eq 'On') { $r = Esperar ($tm.StopTetheringAsync()) ([Windows.Networking.NetworkOperators.NetworkOperatorTetheringOperationResult]); $res = "$($r.Status)" }
+}
+$c = $tm.GetCurrentAccessPointConfiguration()
+@{ estado = "$($tm.TetheringOperationalState)"; ssid = $c.Ssid; senha = $c.Passphrase; res = $res } | ConvertTo-Json -Compress
+} catch { @{ erro = "$($_.Exception.Message)" } | ConvertTo-Json -Compress }
+""".replace("'LIGAR'", "'sim'" if ligar else "'nao'")
+        try:
+            sai = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
+                                 capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            d = json.loads((sai.stdout or "").strip().splitlines()[-1]) if (sai.stdout or "").strip() else {"erro": (sai.stderr or "")[:200]}
+        except Exception as e:  # noqa: BLE001
+            d = {"erro": str(e)[:200]}
+        if d.get("erro") or (ligar and d.get("estado") != "On"):
+            try:
+                os.startfile("ms-settings:network-mobilehotspot")  # noqa: S606
+            except Exception:  # noqa: BLE001
+                pass
+            return {"erro": "O Windows não deixou ligar sozinho. Abri a tela “Hotspot móvel” do Windows: ligue por lá e "
+                            "depois aperte de novo “Conectar sem Wi-Fi”.", "manual": True}
+        if not ligar:
+            return {"ok": True, "ligado": False}
+        ssid, senha = d.get("ssid") or "", d.get("senha") or ""
+        def esc_wifi(t):
+            return re.sub(r'([\\;,:"])', r"\\\1", t)
+        qr = self._qr_svg(f"WIFI:T:WPA;S:{esc_wifi(ssid)};P:{esc_wifi(senha)};;")
+        # o celular entra na rede do PC: a página passa a usar o endereço do roteador (192.168.137.1)
+        time.sleep(2)
+        p = self._ponte_celular()
+        if not p.ligado:
+            self.celular_ligar()
+        import celular
+        ips = celular.ip_locais()
+        rot = next((i for i in ips if i.startswith("192.168.137.")), None)
+        if rot:
+            p.trocar_ip(rot)
+            self._guardar_celular(p)
+        info = self.celular_ligar()
+        info.update({"roteador": True, "ssid": ssid, "senha": senha, "qr_wifi": qr})
+        return info
+
     def _ponte_celular(self):
         import celular
         if not getattr(self, "_celular", None):
@@ -2864,6 +2977,8 @@ class Api:
                                  "Do celular")
             self._celular = celular.Ponte(pasta, aviso=self._emitir, porta=dados.get("porta"), token=dados.get("token"),
                                           pin=dados.get("pin"), ip=dados.get("ip"))
+            self._celular.ao_pedir = self._pedido_celular
+            self._celular.ao_texto = self._texto_celular
         return self._celular
 
     def celular_ligar(self):

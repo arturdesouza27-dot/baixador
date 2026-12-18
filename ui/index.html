@@ -809,6 +809,13 @@
   .cel-curto .cel-pin { letter-spacing: .25em; font-size: 1.3rem; }
   .cel-ip { display: flex; flex-direction: column; gap: .25rem; font-size: .9rem; margin-top: .4rem; }
   #celRecebendo { margin: .6rem 0; }
+  .cel-semwifi { margin: .9rem 0 .4rem; }
+  .cel-qr-wifi { width: min(100%, 11rem); margin-top: .7rem; }
+  .cel-texto-veio { white-space: pre-wrap; word-break: break-word; max-height: 8rem; overflow: auto; background: var(--fundo); border: 1px solid var(--linha); border-radius: 8px; padding: .5rem .7rem; margin-top: .3rem; }
+  .cel-pode { grid-column: 1 / -1; }
+  .cel-pode ul { margin: 0; padding-left: 1.1rem; line-height: 1.55; }
+  .cel-pode li + li { margin-top: .35rem; }
+  #navCelPonto { color: #30a46c; font-size: .7rem; }
   #celRecebendo .barra { margin-top: .3rem; }
 
   /* ícones, fotos e CAD */
@@ -1312,6 +1319,7 @@
     <ul id="buscaLista" class="busca-lista" role="listbox" aria-label="Resultados" hidden></ul>
     <nav class="nav" aria-label="Seções">
       <button class="nav-it" id="navInicio" data-ir="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Início</span></button>
+      <button class="nav-it" id="navCelular" data-ir="celular"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><span>Celular</span><small id="navCelPonto" hidden title="Celular conectado">●</small></button>
       <div id="navFav" hidden><div class="nav-rot">Favoritas</div><div class="fav-lista" id="navFavLista"></div></div>
       <div class="nav-rot">Categorias</div>
       <div id="navCats"></div>
@@ -1343,7 +1351,7 @@
       <div class="sub-nav" id="sub-pdf" hidden></div>
       <button class="item" role="tab" id="aba-ferr" aria-controls="p-pdf" aria-selected="false" tabindex="-1" hidden><b>Ferramentas</b><small id="r-ferr"></small></button>
       <div id="navFg-arq"></div>
-      <button class="item" role="tab" id="aba-celular" aria-controls="p-celular" aria-selected="false" tabindex="-1"><b>Mandar para o celular</b><small id="r-celular">pelo Wi-Fi de casa</small></button>
+      <button class="item" role="tab" id="aba-celular" aria-controls="p-celular" aria-selected="false" tabindex="-1"><b>Celular</b><small id="r-celular">pelo Wi-Fi de casa</small></button>
       </div>
       <button type="button" class="grupo-nav" data-grupo="tx" aria-expanded="true" aria-controls="gc-tx"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Texto</span></button>
       <div class="grupo-corpo" id="gc-tx">
@@ -2416,8 +2424,8 @@
 
     <!-- ================================================= CONVERTER -->
     <section class="painel" id="p-celular" role="tabpanel" aria-labelledby="aba-celular" hidden>
-      <h2>Mandar para o celular</h2>
-      <p class="sub">Mande arquivos do PC para o celular e do celular para o PC, pelo Wi-Fi de casa.</p>
+      <h2>Celular</h2>
+      <p class="sub">Arquivos e textos entre o PC e o celular, sem cabo e sem internet. Pelo celular dá também para pedir downloads e escanear documentos.</p>
       <div class="cel-grade">
         <div class="bloco cel-qr">
           <div class="cel-qr-img"><img id="celQr" alt="QR Code para abrir a página no celular"><p id="celQrMsg" class="dica">Ligando…</p></div>
@@ -2440,6 +2448,15 @@
               <p>Se o Windows perguntar sobre o <b>Firewall</b>, marque <b>Redes privadas</b> e clique em <b>Permitir</b>.</p>
               <p>Dica: na página do celular, adicione à tela inicial para abrir mais rápido.</p>
             </details>
+            <div class="cel-semwifi">
+              <button type="button" class="btn" id="celRoteador" title="O PC vira um roteador Wi-Fi: o celular conecta direto nele">Conectar sem Wi-Fi</button>
+              <p class="dica" style="margin:.35rem 0 0">Sem Wi-Fi em casa ou na rua: o PC cria uma rede só para o celular.</p>
+              <div id="celRotCaixa" hidden>
+                <div class="cel-qr-img cel-qr-wifi"><img id="celQrWifi" alt="QR Code da rede Wi-Fi do PC"></div>
+                <p class="dica"><b>1.</b> No celular, aponte a câmera para este código para entrar na rede <b id="celSsid"></b> (senha <b id="celSenha" style="user-select:all"></b>).<br><b>2.</b> Depois leia o código grande acima.</p>
+                <button type="button" class="btn" id="celRotDesligar">Desligar a rede do PC</button>
+              </div>
+            </div>
             <div class="links-mini">
               <button type="button" id="celNovo" title="O celular que já leu o código deixa de entrar">Gerar código novo</button>
               <button type="button" id="celDesligar">Desligar</button>
@@ -2455,10 +2472,28 @@
             <p class="vazio" id="celEnviadosVazio">Nada mandado ainda. Também dá para arrastar arquivos para a janela.</p>
           </div>
           <div class="bloco">
+            <h3>Copiar e colar</h3>
+            <p class="dica" style="margin:0 0 .5rem">O que você mandar do celular já vem copiado aqui: é só dar <kbd>Ctrl</kbd>+<kbd>V</kbd>.</p>
+            <textarea id="celTexto" rows="3" placeholder="Escreva aqui para mandar ao celular, ou use o botão para mandar o que você copiou." style="width:100%"></textarea>
+            <div class="linha" style="margin-top:.5rem">
+              <button class="btn" id="celTextoMandar">Mandar para o celular</button>
+              <button class="btn" id="celTextoCopiado" title="Manda o texto que está copiado no PC (Ctrl+C)">Mandar o que copiei</button>
+            </div>
+            <div id="celTextoVeio" hidden style="margin-top:.7rem"><span class="dica">Veio do celular (já copiado):</span><div class="cel-texto-veio" id="celTextoVeioTxt"></div></div>
+          </div>
+          <div class="bloco">
             <h3>Chegou do celular</h3>
             <div id="celRecebendo" hidden><span class="dica" id="celRecebendoTxt"></span><div class="barra" role="progressbar" aria-label="Recebendo do celular" aria-valuemin="0" aria-valuemax="100"><div></div></div></div>
             <ul class="lista cel-lista" id="celRecebidos" aria-label="Arquivos recebidos do celular"></ul>
             <p class="vazio" id="celRecebidosVazio">Nada recebido ainda. Vai para a pasta <span id="celPasta">Downloads\Do celular</span>.</p>
+          </div>
+          <div class="bloco cel-pode">
+            <h3>No celular também dá para</h3>
+            <ul>
+              <li><b>Baixar no PC:</b> cole um link do YouTube, Spotify ou Twitter no celular. O PC baixa e manda de volta para ele.</li>
+              <li><b>Escanear documento:</b> tire fotos das páginas e o PC junta tudo num PDF limpo, em <i>Do celular → Documentos escaneados</i>.</li>
+              <li><b>Mandar fotos e arquivos</b> para o PC.</li>
+            </ul>
           </div>
         </div>
       </div>
@@ -2648,7 +2683,7 @@
     <div class="tabela-atalhos">
       <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span><span>Baixar / executar / converter</span>
       <span><kbd>Esc</kbd></span><span>Cancelar / fechar janela</span>
-      <span><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>9</kbd></span><span>Início, Baixar, Cortar um trecho, Vídeo para redes, Converter, PDF, Mandar para o celular, Design</span>
+      <span><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>9</kbd></span><span>Início, Baixar, Cortar um trecho, Vídeo para redes, Converter, PDF, Celular, Design</span>
       <span><kbd>Ctrl</kbd>+<kbd>K</kbd></span><span>Procurar qualquer ferramenta</span>
       <span><kbd>Ctrl</kbd>+<kbd>,</kbd></span><span>Configurações (salvar em, histórico, tema)</span>
       <span><kbd>Alt</kbd>+<kbd>←</kbd></span><span>Voltar para a tela anterior</span>
@@ -5070,7 +5105,7 @@ const ATALHOS = [
   ["f:f_t_corrigir", "Corrigir texto", "ortografia e gramática", "texto"],
   ["f:f_t_parafrasear", "Parafrasear", "reescrever com outras palavras", "texto"],
   ["f:f_t_abnt", "Referência ABNT", "livro, site, artigo", "livro"],
-  ["celular", "Mandar para o celular", "pelo Wi-Fi de casa", "celular"],
+  ["celular", "Celular", "mandar, baixar, copiar e colar, escanear", "celular"],
   ["d:fontes", "Fontes", "Google Fonts e do seu PC", "fontes"],
   ["d:icones", "Ícones e fotos", "grátis, na cor que quiser", "icones"],
   ["d:cadblocos", "Blocos de CAD", "DXF/DWG e imagem → DXF", "cad"],
@@ -5110,7 +5145,7 @@ function infoAlvo(k) {
     return { n: f.nome, d: CURTA[id] || "", i: id.startsWith("f_t_") ? "texto" : g === "Imagem" ? "imagem" : g === "Vídeo" ? "video" : id === "f_qrcode" ? "qr" : f.texto ? "texto" : FERRAMENTAS_PDF.some(x => x.id === id) ? "pdf" : "comprimir" };
   }
   if (k.startsWith("d:")) { const b = $("#dzb-" + k.slice(2)); return b ? { n: b.textContent.trim(), d: DZ_CURTA[k.slice(2)] || "Design", i: "icones" } : null; }
-  const nomes = { celular: ["Mandar para o celular", "pelo Wi-Fi de casa", "celular"], conv: ["Converter arquivos", "qualquer arquivo", "conv"] };
+  const nomes = { celular: ["Celular", "mandar, baixar, copiar e colar", "celular"], conv: ["Converter arquivos", "qualquer arquivo", "conv"] };
   return nomes[k] ? { n: nomes[k][0], d: nomes[k][1], i: nomes[k][2] } : null;
 }
 function inUsadas() {
@@ -5195,7 +5230,7 @@ function celInfo(r) {
   if (!r) return;
   cel.ligado = !!r.ligado; cel.conectado = !!r.conectado;
   if (r.qr) { $("#celQr").src = r.qr; $("#celQr").hidden = false; $("#celQrMsg").hidden = true; }
-  if (!r.ligado) { $("#celQr").hidden = true; $("#celQrMsg").hidden = false; $("#celQrMsg").textContent = "Desligado. Clique em “Mandar para o celular” de novo para ligar."; }
+  if (!r.ligado) { $("#celQr").hidden = true; $("#celQrMsg").hidden = false; $("#celQrMsg").textContent = "Desligado. Abra “Celular” de novo para ligar."; }
   $("#celCurto").hidden = !r.curto;
   if (r.curto) { $("#celEnd").textContent = r.curto; $("#celPin").textContent = r.pin || ""; }
   const ips = r.ips || [];
@@ -5213,6 +5248,7 @@ function celInfo(r) {
   $("#celEstado").classList.toggle("ok", cel.conectado);
   $("#celEstadoTxt").textContent = !r.ligado ? "Desligado" : cel.conectado ? `Celular conectado${r.aparelho && r.aparelho !== "celular" ? " (" + r.aparelho + ")" : ""}` : "Esperando o celular abrir a página";
   $("#r-celular").textContent = !r.ligado ? "pelo Wi-Fi de casa" : cel.conectado ? "celular conectado" : "esperando o celular";
+  $("#navCelPonto").hidden = !cel.conectado;
   if (r.enviados) {
     $("#celEnviadosVazio").hidden = r.enviados.length > 0;
     $("#celEnviados").innerHTML = r.enviados.map(a => `<li><span class="cel-nb"><span class="nome" title="${esc(a.caminho)}">${esc(a.nome)}</span>
@@ -5236,14 +5272,22 @@ async function celMandar(caminhos, botao) {
   const n = (r.arquivos || []).length;
   if (botao) { botao.textContent = "✓ Mandado"; botao.disabled = true; }
   if (!r.conectado) {
-    log(`${n} arquivo(s) esperando o celular. Abra “Mandar para o celular” e leia o QR Code.`, "aviso");
-    if (botao && abaAtual() !== "celular") avisarSeLonge("Falta conectar o celular", "Abra “Mandar para o celular” e leia o QR Code.");
+    log(`${n} arquivo(s) esperando o celular. Abra “Celular” e leia o QR Code.`, "aviso");
+    if (botao && abaAtual() !== "celular") avisarSeLonge("Falta conectar o celular", "Abra “Celular” e leia o QR Code.");
   } else log(`✓ ${n} arquivo(s) mandado(s) para o celular.`, "ok");
   if (abaAtual() === "celular") celInfo(await api().celular_estado());
 }
 function celEvento(e) {
   if (e.fase === "recebeu") { log(`Chegou do celular: ${e.nome}`, "ok"); avisarSeLonge("Chegou do celular", e.nome); }
   if (e.fase === "conectou") log(`Celular conectado (${e.aparelho}).`, "ok");
+  if (e.fase === "texto") {
+    aviso(e.copiado ? "Texto do celular copiado: é só dar Ctrl+V" : "Chegou um texto do celular");
+    $("#celTextoVeio").hidden = false; $("#celTextoVeioTxt").textContent = e.texto;
+    if (!e.copiado) api().copiar(e.texto);
+    avisarSeLonge("Texto do celular", (e.texto || "").slice(0, 120));
+  }
+  if (e.fase === "pedido") log(`O celular pediu para baixar: ${e.link}`, "ok");
+  if (e.fase === "recebeu" && e.scan) aviso(`PDF escaneado pronto: ${e.nome}`);
   if (e.fase === "mandou") log(`Mandado sozinho para o celular: ${e.arquivos.map(a => a.nome).join(", ")}`);
   if (abaAtual() === "celular") api().celular_estado().then(celInfo);
 }
@@ -5253,6 +5297,23 @@ $("#celEscolher").onclick = async () => {
   celInfo(await api().celular_estado());
 };
 $("#celAuto").onchange = e => api().celular_auto(e.target.checked);
+async function celTexto(texto) {
+  const r = await api().celular_texto(texto);
+  if (r.erro) { aviso(r.erro); return; }
+  aviso(r.conectado ? "Texto mandado: aparece na página do celular." : "Texto pronto: aparece quando o celular abrir a página.");
+  if (texto) $("#celTexto").value = "";
+}
+$("#celTextoMandar").onclick = () => { const t = $("#celTexto").value; if (!t.trim()) { aviso("Escreva algum texto na caixa."); $("#celTexto").focus(); return; } celTexto(t); };
+$("#celTextoCopiado").onclick = () => celTexto("");
+$("#celRoteador").onclick = async () => {
+  const b = $("#celRoteador"); b.disabled = true; b.textContent = "Ligando a rede do PC…";
+  const r = await api().celular_roteador(true);
+  b.disabled = false; b.textContent = "Conectar sem Wi-Fi";
+  if (r.erro) { aviso(r.erro); log("Conectar sem Wi-Fi: " + r.erro, "aviso"); return; }
+  $("#celRotCaixa").hidden = false; $("#celQrWifi").src = r.qr_wifi; $("#celSsid").textContent = r.ssid; $("#celSenha").textContent = r.senha;
+  celInfo(r);
+};
+$("#celRotDesligar").onclick = async () => { await api().celular_roteador(false); $("#celRotCaixa").hidden = true; aviso("Rede do PC desligada."); };
 $("#cfgPerguntar").onchange = e => api().perguntar_pasta(e.target.checked);
 $("#celIp").onchange = async e => { const r = await api().celular_trocar_ip(e.target.value); if (!r.erro) { celInfo(r); log("Endereço trocado: leia o QR Code de novo no celular.", "ok"); } };
 $("#celDesligar").onclick = async () => { await api().celular_desligar(); celParar(); celInfo(await api().celular_estado()); };
@@ -7219,7 +7280,7 @@ const PAGINAS_BUSCA = [
   ["trecho", "Cortar um trecho", "parte do vídeo, recortar, início e fim, pedaço", "tesoura"],
   ["formato", "Vídeo para redes", "reels, tiktok, shorts, 9:16, vertical, instagram", "redes"],
   ["conv", "Converter arquivos", "jpg png webp heic mp3 mp4 pdf word docx excel transformar formato", "conv"],
-  ["celular", "Mandar para o celular", "wi-fi, enviar, telefone, transferir, qr", "celular"],
+  ["celular", "Celular", "wi-fi, enviar, telefone, transferir, qr, copiar, colar, escanear, scanner, hotspot, roteador, sem wi-fi", "celular"],
   ["inicio", "Início", "página principal, atalhos, recentes", "baixar"],
   ["hist", "Histórico", "o que baixei, downloads anteriores", "baixar"],
   ["geral", "Configurações", "pasta, salvar em, tema, escuro, claro, cor, tamanho do texto, avisos, spotify, tour", "conv"],
@@ -7334,7 +7395,7 @@ function opcoesSoltar(arqs) {
   todas.sort((a, b) => ((ORDEM_SOLTAR.indexOf(a.id) + 1) || 99) - ((ORDEM_SOLTAR.indexOf(b.id) + 1) || 99));
   for (const f of todas.slice(0, 8)) { const x = infoAlvo("f:" + f.id) || {}; add("f:" + f.id, f.nome, CURTA[f.id] || "", x.i || "conv"); }
   add("conv", "Converter", "para outro formato", "conv");
-  add("celular", "Mandar para o celular", "pelo Wi-Fi de casa", "celular");
+  add("celular", "Celular", "mandar, baixar, copiar e colar", "celular");
   return ops;
 }
 function perguntarSoltar(arqs) {
@@ -7411,7 +7472,7 @@ Object.assign(IC, {
 });
 const CAT_INFO = {
   vi: { n: "Vídeo e imagem", d: "Baixar, cortar, legendar, tirar o fundo…", i: "video" },
-  arq: { n: "Arquivos", d: "Converter, PDF, comprimir, celular…", i: "pasta" },
+  arq: { n: "Arquivos", d: "Converter, PDF, comprimir, QR Code…", i: "pasta" },
   tx: { n: "Texto", d: "Corrigir, resumir, ABNT, transcrever…", i: "texto" },
   ds: { n: "Design", d: "Marca, cores, fontes, gráfica, redes…", i: "paleta" },
   am: { n: "Ambientes", d: "SketchUp, texturas, CAD, cálculos…", i: "casa" },
@@ -7425,7 +7486,7 @@ function catMontar() {
   const fg1 = g => ((GRUPOS_FERR.ferr.find(([n]) => n === g) || [, []])[1]).filter(id => FERR[id]).map(id => "f:" + id);
   CATS = {
     vi: [["Baixar", ["links", "trecho", ...(FERR.f_capas ? ["f:f_capas"] : [])]], ...fg("vi").map(([g, l]) => [g, g === "Vídeo" ? ["formato", ...l.filter(x => x !== "formato")] : l])],
-    arq: [["Converter e mandar", ["conv", "celular"]], ...fg("arq"),
+    arq: [["Converter", ["conv"]], ...fg("arq"),
           ...GRUPOS_FERR.pdf.map(([g, ids]) => ["PDF: " + g.toLowerCase(), ids.filter(id => FERR[id]).map(id => "f:" + id)])],
     tx: fg("tx"),
     ds: [["Marca", [...fg1("Marca")]], ["Cores", ["d:cores", ...fg1("Cores")]], ["Fontes", ["d:fontes", "d:achar", ...fg1("Fontes")]],
@@ -7473,10 +7534,12 @@ function navMarcar() {
   const a = abaAtual(), c = catDe(alvoAtual());
   const cat = a === "cat" ? estado.cat : c && c.k;
   $("#navInicio").toggleAttribute("aria-current", a === "inicio");
+  $("#navCelular").toggleAttribute("aria-current", a === "celular");
   $("#navCats").querySelectorAll("[data-cat]").forEach(b => b.toggleAttribute("aria-current", b.dataset.cat === cat));
   $("#btnConfig").setAttribute("aria-pressed", CFG.includes(a));
 }
 $("#navInicio").onclick = () => irAba("inicio", false);
+$("#navCelular").onclick = () => irAba("celular", false);
 /* página da categoria */
 function abrirCat(k, secao, focar) {
   if (!CATS) catMontar();
