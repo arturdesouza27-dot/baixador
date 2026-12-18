@@ -270,6 +270,18 @@ class _ServidorPrevia:
         return f"http://127.0.0.1:{self.porta}/v/{cod}/{urllib.parse.quote(os.path.basename(caminho))}"
 
 
+def _acordado(ligar):
+    """No Windows, pede para o PC não entrar em suspensão (ou libera de novo)."""
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+        ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
+        ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | (ES_SYSTEM_REQUIRED if ligar else 0))
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def _dir_config(nome=APP_NOME):
     base = os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), ".config")
     return os.path.join(base, nome)
@@ -692,6 +704,8 @@ class Api:
         self._aplicar_pastas()
         threading.Thread(target=self._faxina, daemon=True).start()
         self._vigia = None
+        if self._cfg.get("agendados"):
+            threading.Timer(5, self._agenda_vigiar).start()
         if any(v.get("ligada", True) for v in self._cfg.get("vigiadas") or []):
             threading.Timer(8, lambda: self.vigiadas("definir", self._cfg.get("vigiadas"))).start()
         import conversor
@@ -1366,7 +1380,7 @@ class Api:
         if do_celular:
             pasta = self._pastas()["videos"]
         padrao = pasta
-        if self._cfg.get("perguntar_pasta", False) and not do_celular:
+        if self._cfg.get("perguntar_pasta", False) and not do_celular and not p.get("_agendado"):
             pasta = self._onde_salvar(pasta)
             if not pasta:
                 return {"erro": "Cancelado: nenhuma pasta escolhida.", "cancelado": True}
@@ -2494,6 +2508,96 @@ class Api:
         except Exception as e:  # noqa: BLE001
             return {"erro": str(e)[:300]}
         return {"erro": "Ação desconhecida."}
+
+    # ------------------------------------------------------------ 0.49: playlist ou canal inteiro, escolhendo
+    def listar_playlist(self, url, limite=500):
+        """Lê os itens de uma playlist ou canal sem baixar: [{url, titulo, duracao, canal}]."""
+        url = (url or "").strip()
+        if not re.match(r"https?://", url, re.I):
+            return {"erro": "Isso não é um link."}
+        m = re.match(r"(https?://(?:www\.|m\.)?youtube\.com/(?:@[^/?#]+|channel/[^/?#]+|c/[^/?#]+|user/[^/?#]+))/?(?:featured)?/?$", url, re.I)
+        if m:
+            url = m.group(1) + "/videos"          # canal: a aba de vídeos
+        opts = {"quiet": True, "no_warnings": True, "skip_download": True, "extract_flat": "in_playlist",
+                "playlistend": int(limite or 500), "logger": _LoggerMudo(),
+                "js_runtimes": {"deno": {"path": self._deno} if self._deno else {}, "node": {}}}
+        try:
+            with yt_dlp.YoutubeDL(opts) as y:
+                i = y.extract_info(url, download=False)
+        except Exception as e:  # noqa: BLE001
+            return {"erro": limpar_erro(e)[:200]}
+        if not i:
+            return {"erro": "Não consegui ler este link."}
+        itens = []
+        for e in i.get("entries") or []:
+            if not e:
+                continue
+            if e.get("_type") == "playlist" and e.get("entries"):      # canal com abas
+                lista = [x for x in e["entries"] if x]
+            else:
+                lista = [e]
+            for x in lista:
+                u = x.get("url") or x.get("webpage_url") or ""
+                if u and not u.startswith("http") and x.get("ie_key") == "Youtube":
+                    u = "https://www.youtube.com/watch?v=" + u
+                if not u:
+                    continue
+                itens.append({"url": u, "titulo": x.get("title") or u, "duracao": x.get("duration"),
+                              "canal": x.get("channel") or x.get("uploader") or ""})
+        if not itens:
+            return {"erro": "Não achei vídeos nesse link."}
+        return {"nome": i.get("title") or "Playlist", "itens": itens[: int(limite or 500)],
+                "mais": len(itens) >= int(limite or 500)}
+
+    # ------------------------------------------------------------ 0.49: agendar downloads
+    def agendar(self, acao="lista", dados=None):
+        """acao: lista | novo ({quando: epoch, p: <o mesmo do iniciar>, resumo}) | tirar (id)."""
+        lista = self._cfg.setdefault("agendados", [])
+        if acao == "novo":
+            d = dict(dados or {})
+            quando = float(d.get("quando") or 0)
+            if quando < time.time() - 60:
+                return {"erro": "Escolha uma hora que ainda não passou."}
+            p = dict(d.get("p") or {})
+            if not [l for l in p.get("linhas") or [] if str(l).strip()]:
+                return {"erro": "Cole pelo menos um link antes de agendar."}
+            item = {"id": f"ag{int(time.time() * 1000)}", "quando": quando, "p": p,
+                    "resumo": str(d.get("resumo") or "")[:120]}
+            lista.append(item)
+            salvar_config(self._cfg)
+        elif acao == "tirar":
+            self._cfg["agendados"] = lista = [x for x in lista if x.get("id") != dados]
+            salvar_config(self._cfg)
+        self._agenda_vigiar()
+        return {"itens": sorted(lista, key=lambda x: x.get("quando", 0))}
+
+    def _agenda_vigiar(self):
+        tem = bool(self._cfg.get("agendados"))
+        if tem and not getattr(self, "_agenda_fio", None):
+            self._agenda_fio = threading.Thread(target=self._agenda_laco, daemon=True)
+            self._agenda_fio.start()
+
+    def _agenda_laco(self):
+        _acordado(True)             # Windows: não deixa o PC dormir enquanto há algo agendado
+        while True:
+            time.sleep(15)
+            agora = time.time()
+            lista = self._cfg.get("agendados") or []
+            vencidos = [x for x in lista if x.get("quando", 0) <= agora]
+            if not vencidos:
+                if not lista:
+                    self._agenda_fio = None
+                    _acordado(False)
+                    return
+                continue
+            self._cfg["agendados"] = [x for x in lista if x not in vencidos]
+            salvar_config(self._cfg)
+            for x in vencidos:
+                p = dict(x.get("p") or {})
+                p["_agendado"] = True
+                r = self.iniciar(p)
+                self._emitir("agendado", ok=bool(r.get("ok")), resumo=x.get("resumo") or "",
+                             erro=r.get("erro") or "")
 
     def receitas_catalogo(self):
         import receitas

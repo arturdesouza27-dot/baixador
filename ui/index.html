@@ -824,6 +824,16 @@
   .arq-ren span { overflow-wrap: anywhere; } .arq-ren .igual { color: var(--fraco); } .arq-ren b { color: var(--suave); }
   .arq-zip { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.2rem; }
   .arq-zip h4 { margin: 0 0 .5rem; }
+  .pl-barra { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+  .dlg-pl { width: min(760px, 94vw); }
+  .pl-ferr { gap: .5rem; margin: .6rem 0; }
+  .pl-lista { list-style: none; margin: 0; padding: 0; max-height: 52vh; overflow: auto; border-top: 1px solid var(--linha); }
+  .pl-lista li label { display: flex; align-items: center; gap: .7rem; padding: .45rem .2rem; border-bottom: 1px solid var(--linha); cursor: pointer; }
+  .pl-lista li span { flex: 1; overflow-wrap: anywhere; } .pl-lista li small { color: var(--fraco); white-space: nowrap; }
+  .agenda-bloco { margin-top: .8rem; } .agenda-bloco h3 { margin: 0 0 .3rem; font-size: 1rem; }
+  .agenda-bloco ul { list-style: none; margin: 0; padding: 0; }
+  .agenda-bloco li { display: flex; align-items: center; gap: .7rem; padding: .35rem 0; border-top: 1px solid var(--linha); }
+  .agenda-bloco li span { flex: 1; overflow-wrap: anywhere; } .agenda-bloco li b { white-space: nowrap; }
   .rc-chips { display: flex; flex-wrap: wrap; gap: .45rem; }
   .rc-chip { display: inline-flex; border: 1px solid var(--linha2); border-radius: 999px; overflow: hidden; }
   .rc-chip button { font: inherit; background: none; color: inherit; border: 0; padding: .35rem .85rem; cursor: pointer; }
@@ -1544,6 +1554,7 @@
       <p class="dica" id="dicaLinks">Playlist grande do Spotify? No app do Spotify, clique numa música, aperte <kbd>Ctrl</kbd>+<kbd>A</kbd> e <kbd>Ctrl</kbd>+<kbd>C</kbd> e cole aqui.</p>
       <div class="chips" id="chips" aria-live="polite"></div>
       <div class="aviso-spotify" id="avisoSpotify" hidden></div>
+      <div class="aviso-spotify pl-barra" id="plBarra" hidden><span>Esse link é de uma playlist ou de um canal.</span> <button type="button" class="btn" id="plEscolher">Escolher quais baixar…</button></div>
       </div>
       <div class="previa-links cartao" id="previaLinks" hidden>
         <div id="lugarTelaLinks"></div>
@@ -1644,6 +1655,7 @@
       <div class="acoes">
         <button class="btn-principal" id="btnBaixar" aria-keyshortcuts="Control+Enter"><span id="txtBaixar">Baixar</span><kbd>Ctrl + Enter</kbd></button>
         <button class="btn" id="btnCancelar" hidden aria-keyshortcuts="Escape">Cancelar tudo</button>
+        <button class="btn" id="btnAgendar" title="Baixar numa hora certa, por exemplo de madrugada">Mais tarde…</button>
         <button class="btn" id="btnProximo">Escolher um trecho →</button>
         <button class="btn" id="btnIrFormato">Ajustar o formato →</button>
       </div>
@@ -1652,6 +1664,7 @@
         <div class="status" id="statusTxt" role="status" aria-live="polite">Pronto. Cole um link e aperte Baixar.</div>
         <div class="detalhe" id="detalheTxt"></div>
         <div class="barra" id="barra" role="progressbar" aria-label="Progresso geral" aria-valuemin="0" aria-valuemax="100"><div></div></div>
+        <div id="agendaBloco" class="agenda-bloco" hidden><h3>Agendados</h3><ul id="agendaLista"></ul></div>
         <div id="filaBloco" hidden>
           <div class="fila-topo">
             <h3>Fila</h3><span class="resumo" id="filaResumo"></span>
@@ -2605,6 +2618,28 @@
 </div>
 
 <!-- Spotify -->
+<dialog id="dlgPlaylist" class="dlg-pl" aria-labelledby="plT">
+  <div class="dlg-corpo">
+    <h2 id="plT">Escolher da playlist</h2>
+    <p id="plInfo" role="status">Lendo a lista…</p>
+    <div class="linha pl-ferr"><input type="search" id="plBusca" class="cresce" placeholder="Procurar pelo nome…" autocomplete="off">
+      <button type="button" class="btn" id="plTodos">Marcar todos</button><button type="button" class="btn" id="plNenhum">Nenhum</button></div>
+    <ul class="pl-lista" id="plLista"></ul>
+    <div class="acoes"><button type="button" class="btn-principal" id="plUsar" disabled>Usar os marcados</button><button type="button" class="btn" id="plFechar">Cancelar</button></div>
+  </div>
+</dialog>
+<dialog id="dlgAgendar" aria-labelledby="agT">
+  <form method="dialog" class="dlg-corpo" id="agForm">
+    <h2 id="agT">Baixar mais tarde</h2>
+    <p id="agInfo"></p>
+    <div class="linha" style="gap:.8rem;align-items:end">
+      <label class="campo"><span>Dia</span><select id="agDia"><option value="0">Hoje</option><option value="1">Amanhã</option><option value="2">Depois de amanhã</option></select></label>
+      <label class="campo"><span>Hora</span><input type="time" id="agHora" value="03:00" required></label>
+    </div>
+    <p class="dica">Deixe o Baixador aberto (pode ficar minimizado). Enquanto houver algo agendado, o PC não entra em suspensão sozinho. Se o app estiver fechado na hora, o download começa assim que você abrir.</p>
+    <div class="acoes"><button type="submit" class="btn-principal" id="agOk">Agendar</button><button type="button" class="btn" id="agFechar">Cancelar</button></div>
+  </form>
+</dialog>
 <dialog id="dlgSpotify" aria-labelledby="dsT">
   <form method="dialog" class="dlg-corpo">
     <h2 id="dsT">Playlists do Spotify</h2>
@@ -3047,6 +3082,7 @@ function detectar() {
     else c[K[5]]++;
   }
   if (!linhas.some(l => l.startsWith("#"))) $("#avisoSpotify").hidden = true;
+  if (typeof pl !== "undefined" && pl) { pl.link = linhas.find(l => RE_PL.test(l)) || ""; $("#plBarra").hidden = !pl.link; }
   const chips = $("#chips"); chips.innerHTML = "";
   for (const [k, v] of Object.entries(c)) if (v) {
     const [um, varios] = k.split("|");
@@ -3076,14 +3112,17 @@ function modoBaixando(on) {
   $("#btnBaixarTrecho").textContent = on ? "Pôr na fila" : "Baixar";
   $("#btnCancelar").hidden = !on;
 }
+function pedidoBaixar(linhas) {
+  const corte = $("#cortar").checked ? { inicio: $("#inicio").value, fim: $("#fim").value } : null;
+  return { linhas, tipo: estado.tipo, formato: $("#formato").value, pasta: $("#pasta").value,
+           playlist: $("#playlist").checked, legendas: $("#legendas").checked, corte,
+           paralelos: +$("#paralelos").value,
+           enquadrar: estado.tela && estado.tipo === "Vídeo" ? { ...opTela(), formato: estado.tela } : null };
+}
 async function baixar() {
   const linhas = detectar();
   if (!linhas.length) { status("Cole pelo menos um link ou o nome de uma música em Links."); irAba("links", false); $("#links").focus(); return; }
-  const corte = $("#cortar").checked ? { inicio: $("#inicio").value, fim: $("#fim").value } : null;
-  const r = await api().iniciar({ linhas, tipo: estado.tipo, formato: $("#formato").value, pasta: $("#pasta").value,
-                                  playlist: $("#playlist").checked, legendas: $("#legendas").checked, corte,
-                                  paralelos: +$("#paralelos").value,
-                                  enquadrar: estado.tela && estado.tipo === "Vídeo" ? { ...opTela(), formato: estado.tela } : null });
+  const r = await api().iniciar(pedidoBaixar(linhas));
   if (r && r.ok) { status(r.somado ? "Adicionado à fila." : "Começando…", "", r.somado ? undefined : null); $("#filaBloco").hidden = false; }
   if (r && r.erro) { status("! " + r.erro); log(r.erro, "aviso"); if (/trecho|Tempo/.test(r.erro)) { irAba("trecho", false); $("#inicio").focus(); } else if (/Pasta/.test(r.erro)) { irAba("geral", false); $("#pasta").focus(); } }
 }
@@ -4902,6 +4941,7 @@ window.app = {
     else if (e.tipo === "pdf_status") pdfStatus(e.texto, e.pct);
     else if (e.tipo === "celular") celEvento(e);
     else if (e.tipo === "vigiada") vgEvento(e);
+    else if (e.tipo === "agendado") { aviso(e.ok ? `Começou o download agendado: ${e.resumo}` : `O download agendado não começou: ${e.erro}`); avisarSeLonge("Download agendado", e.ok ? `Começou: ${e.resumo}` : e.erro); agendaCarregar(); }
     else if (e.tipo === "arq_prog") { const el = $("#arqProg"); if (el) el.textContent = e.pct != null ? `Trabalhando… ${e.pct}%` : `Lendo… ${e.arquivos.toLocaleString("pt-BR")} arquivos (${e.segundos} s)`; }
     else if (e.tipo === "pc_espaco") { const el = $("#pcProg"); if (el) el.textContent = `Medindo… ${e.arquivos.toLocaleString("pt-BR")} arquivos (${e.segundos} s)`; }
     else if (e.tipo === "pdf_fim") { pdfFim(e); avisarSeLonge(e.ok ? "Pronto" : "Não deu certo", e.ok ? `${(pdf.atual || {}).titulo || "Tarefa"}: ${e.arquivos.length} arquivo(s) criado(s)` : e.erro); }
@@ -4913,6 +4953,7 @@ window.app = {
 async function iniciarApp() {
   montarSubNav();
   const ini = await api().estado_inicial();
+  agendaCarregar();
   setTimeout(conferirAreaTransferencia, 900);
   api().historico("").then(r => { if (r && r.total) $("#r-hist").textContent = `${r.total} download${r.total > 1 ? "s" : ""}`; });
   FORMATOS = ini.formatos;
@@ -4971,6 +5012,90 @@ $("#btnLimpar").onclick = () => { $("#links").value = ""; $("#avisoSpotify").hid
 $("#btnPasta").onclick = () => pastaEscolher("videos");
 $("#btnAbrir").onclick = () => api().abrir_pasta($("#pasta").value);
 $("#btnBaixar").onclick = baixar;
+/* 0.49: escolher itens de uma playlist ou canal */
+var RE_PL = /(youtube\.com\/(playlist\?|watch\?.*[?&]list=)|youtube\.com\/(@[^/?#\s]+|channel\/|c\/|user\/)|dailymotion\.com\/playlist\/|soundcloud\.com\/[^/\s]+\/sets\/|vimeo\.com\/(showcase|channels|album)\/)/i;
+var pl = { link: "", r: null, busca: "" };
+function plDur(s) { if (!s) return ""; s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; }
+async function plAbrir() {
+  if (!pl.link) return;
+  const dlg = $("#dlgPlaylist"); pl.r = null; pl.busca = ""; $("#plBusca").value = "";
+  $("#plInfo").textContent = "Lendo a lista… (canais grandes podem levar um pouco)"; $("#plLista").innerHTML = ""; $("#plUsar").disabled = true;
+  dlg.showModal();
+  const link = pl.link;
+  let r; try { r = await api().listar_playlist(link); } catch (e) { r = { erro: String(e) }; }
+  if (!dlg.open || link !== pl.link) return;
+  if (r.erro) { $("#plInfo").textContent = "Não deu para ler: " + r.erro; return; }
+  pl.r = r; r.itens.forEach(i => i.on = true);
+  $("#plT").textContent = r.nome || "Escolher da playlist";
+  plDesenhar();
+}
+function plDesenhar() {
+  const r = pl.r, q = pl.busca.trim().toLowerCase();
+  $("#plLista").innerHTML = r.itens.map((i, k) => (!q || i.titulo.toLowerCase().includes(q)) ? `<li><label><input type="checkbox" data-k="${k}"${i.on ? " checked" : ""}>
+    <span>${esc(i.titulo)}</span><small>${plDur(i.duracao)}</small></label></li>` : "").join("");
+  $("#plLista").querySelectorAll("[data-k]").forEach(c => c.onchange = () => { r.itens[+c.dataset.k].on = c.checked; plConta(); });
+  plConta();
+}
+function plConta() {
+  const n = pl.r.itens.filter(i => i.on).length;
+  $("#plInfo").textContent = `${n} de ${pl.r.itens.length} marcado(s)${pl.r.mais ? " · mostrando os 500 primeiros" : ""}.`;
+  $("#plUsar").disabled = !n; $("#plUsar").textContent = n ? `Usar ${n} vídeo(s)` : "Marque pelo menos um";
+}
+$("#plEscolher").onclick = plAbrir;
+$("#plFechar").onclick = () => $("#dlgPlaylist").close();
+$("#plBusca").oninput = e => { pl.busca = e.target.value; if (pl.r) plDesenhar(); };
+const plMarcar = v => { if (!pl.r) return; const q = pl.busca.trim().toLowerCase(); pl.r.itens.forEach(i => { if (!q || i.titulo.toLowerCase().includes(q)) i.on = v; }); plDesenhar(); };
+$("#plTodos").onclick = () => plMarcar(true);
+$("#plNenhum").onclick = () => plMarcar(false);
+$("#plUsar").onclick = () => {
+  const sel = pl.r.itens.filter(i => i.on), linhas = $("#links").value.split("\n"), k = linhas.findIndex(l => l.trim() === pl.link);
+  const novas = ["# " + (pl.r.nome || "Playlist"), ...sel.map(i => i.url)];
+  if (k >= 0) linhas.splice(k, 1, ...novas); else linhas.push(...novas);
+  $("#links").value = linhas.filter((l, i) => l.trim() || i < linhas.length - 1).join("\n");
+  $("#playlist").checked = false;
+  $("#dlgPlaylist").close(); detectar();
+  status(`${sel.length} vídeo(s) de “${pl.r.nome || "Playlist"}” na lista. É só apertar Baixar.`);
+};
+
+/* 0.49: agendar downloads */
+function agHoraTxt(t) {
+  const d = new Date(t * 1000), hoje = new Date(), am = new Date(); am.setDate(hoje.getDate() + 1);
+  const dia = d.toDateString() === hoje.toDateString() ? "hoje" : d.toDateString() === am.toDateString() ? "amanhã" : d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric" });
+  return `${dia} às ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+}
+async function agendaCarregar() {
+  let r; try { r = await api().agendar("lista"); } catch (e) { return; }
+  const l = (r && r.itens) || [];
+  $("#agendaBloco").hidden = !l.length;
+  $("#agendaLista").innerHTML = l.map(x => `<li><b>${esc(agHoraTxt(x.quando))}</b><span>${esc(x.resumo || x.p.linhas.length + " link(s)")}</span>
+    <button type="button" class="mini" data-ag="${esc(x.id)}" aria-label="Cancelar este agendamento">×</button></li>`).join("");
+  $("#agendaLista").querySelectorAll("[data-ag]").forEach(b => b.onclick = async () => { await api().agendar("tirar", b.dataset.ag); aviso("Agendamento cancelado."); agendaCarregar(); });
+}
+$("#btnAgendar").onclick = () => {
+  const linhas = detectar();
+  if (!linhas.length) { status("Cole pelo menos um link ou o nome de uma música em Links."); $("#links").focus(); return; }
+  const n = linhas.filter(l => !l.startsWith("#")).length;
+  $("#agInfo").textContent = `${n} item(ns) em ${estado.tipo === "Áudio" ? "áudio" : "vídeo"} (${$("#formato").value}).`;
+  const [h, m] = $("#agHora").value.split(":").map(Number), agora = new Date();
+  $("#agDia").value = (h * 60 + m) <= (agora.getHours() * 60 + agora.getMinutes()) ? "1" : "0";
+  $("#dlgAgendar").showModal();
+};
+$("#agFechar").onclick = () => $("#dlgAgendar").close();
+$("#agForm").onsubmit = async e => {
+  e.preventDefault();
+  const [h, m] = $("#agHora").value.split(":").map(Number), d = new Date();
+  d.setDate(d.getDate() + +$("#agDia").value); d.setHours(h, m, 0, 0);
+  if (d.getTime() < Date.now()) { aviso("Essa hora já passou. Escolha outra ou mude o dia."); return; }
+  const linhas = detectar(), sem = linhas.filter(l => !l.startsWith("#"));
+  const titulo = linhas.find(l => l.startsWith("#"));
+  const resumo = (titulo ? titulo.slice(1).trim() + " · " : "") + (sem.length === 1 ? sem[0] : `${sem.length} itens`);
+  const r = await api().agendar("novo", { quando: d.getTime() / 1000, p: pedidoBaixar(linhas), resumo });
+  if (r.erro) { aviso(r.erro); return; }
+  $("#dlgAgendar").close();
+  $("#links").value = ""; detectar();
+  aviso(`Agendado para ${agHoraTxt(d.getTime() / 1000)}.`);
+  agendaCarregar();
+};
 $("#btnCancelar").onclick = () => api().cancelar();
 let tempoPrevia = null, lendoSpotify = new Set(), falhasSpotify = new Set();
 $("#links").addEventListener("input", () => {

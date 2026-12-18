@@ -492,6 +492,17 @@ Categoria nova na barra lateral, para cuidar do PC sem programas extras. Tudo ro
   Os que valem para todos os usuários do PC precisam de administrador: o app avisa e indica o
   Gerenciador de Tarefas.
 
+## Playlist ou canal inteiro, e baixar mais tarde
+
+- **Escolher da playlist ou do canal:** cole o link de uma playlist ou de um canal (YouTube,
+  Dailymotion, SoundCloud, Vimeo) e clique em **Escolher quais baixar…**. Aparece a lista com nome
+  e duração; procure pelo nome, marque os que quer (ou **Marcar todos** / **Nenhum**) e clique em
+  **Usar N vídeos**. Mostra até 500 itens.
+- **Mais tarde…:** ao lado de Baixar. Escolha o dia e a hora (por exemplo 3 da manhã) e o download
+  começa sozinho nessa hora. Os agendados aparecem embaixo, com **×** para cancelar. Deixe o app
+  aberto (pode ficar minimizado); enquanto houver algo agendado o PC não entra em suspensão
+  sozinho. Se o app estiver fechado na hora, começa assim que você abrir.
+
 ## Receitas e pasta vigiada
 
 Em **Arquivos → Automático**.
