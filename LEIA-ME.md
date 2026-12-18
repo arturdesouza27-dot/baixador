@@ -85,8 +85,8 @@ O visual é em **blocos**: em tela larga, o conteúdo fica à esquerda e o cart�
 - **Músicas organizadas por álbum:** cada música do Spotify (álbum ou música avulsa) vai para a
   pasta `Artista - Álbum` (ex.: "pt2" da Fresno vai para `Fresno - Infinito`, e as outras desse
   álbum caem na mesma pasta). Vai junto a **capa do álbum** (`cover.jpg` na pasta e dentro do
-  arquivo) e os **dados completos**: título, artista, artista do álbum, álbum, número da faixa e
-  ano. Em playlists, as músicas ficam todas na pasta da playlist, também com capa e dados.
+  arquivo) e os **dados completos**: título, artista, artista do álbum, álbum, número da faixa,
+  ano e **gênero musical** (ex.: Rock, MPB, Sertanejo, Hip-Hop/Rap). Em playlists, as músicas ficam todas na pasta da playlist, também com capa e dados.
 - **GIF:** escolha **GIF** em Formato. GIFs do **Twitter/X**, **Giphy** e **Tenor** saem como
   arquivo `.gif` de verdade; de outros vídeos, o app baixa e transforma em GIF (escolha um trecho
   curto). Duas opções: boa qualidade ou leve.

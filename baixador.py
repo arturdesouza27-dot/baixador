@@ -3294,6 +3294,12 @@ class Api:
         f = {"titulo": info.get("track") or info.get("title") or "", "artista": info.get("artist") or (info.get("uploader") or "").replace(" - Topic", ""),
              "album": info.get("album") or "", "album_artista": info.get("album_artist") or "",
              "faixa_n": info.get("track_number"), "ano": str(info.get("release_year") or "") or (info.get("upload_date") or "")[:4]}
+        g = info.get("genre") or (info.get("genres") or [""])[0] or ""
+        try:
+            f["genero"] = musica.genero(f["album_artista"] or f["artista"], f["album"], f["titulo"]) if f["artista"] else ""
+        except Exception:  # noqa: BLE001
+            f["genero"] = ""
+        f["genero"] = f["genero"] or (g if g and g.lower() not in ("music", "música") else "")
         capa = None
         mini = self._mini(info)
         if mini:
@@ -3452,6 +3458,11 @@ class Api:
         if arquivo and os.path.isfile(arquivo):
             self._atualizar(it, estado="processando", pct=None, detalhe="Pondo a capa e as informações…")
             capa = musica.baixar_capa(busca, f["capa"]) if f.get("capa") else None
+            if not f.get("genero"):
+                try:
+                    f["genero"] = musica.genero(f.get("album_artista") or f.get("artista"), f.get("album"), f.get("titulo"))
+                except Exception:  # noqa: BLE001
+                    pass
             musica.gravar_tags(arquivo, f, capa)
             if it.get("por_album") and f.get("album"):
                 musica.salvar_capa_na_pasta(destino, capa)

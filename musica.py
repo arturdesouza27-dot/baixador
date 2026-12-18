@@ -83,6 +83,71 @@ def spotify_meta(ydl, sid):
     return r
 
 
+_cache_genero = {}
+_GENERICOS = {"music", "música", "musica", "other", "outros", "vários", ""}
+
+
+def _norm(t):
+    import unicodedata
+    t = unicodedata.normalize("NFKD", re.sub(r"['’´`]", "", str(t or "").lower()))
+    return re.sub(r"[^a-z0-9]+", " ", "".join(c for c in t if not unicodedata.combining(c))).strip()
+
+
+def _json_url(url):
+    import urllib.request
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=10) as r:  # noqa: S310
+        return json.loads(r.read(2 * 1024 * 1024).decode("utf-8", "replace"))
+
+
+def genero(artista, album="", titulo=""):
+    """Gênero musical (ex.: Rock, MPB, Sertanejo, Pop) pela busca pública da Apple Music; se não achar, pelo Deezer."""
+    import urllib.parse
+    artista = (artista or "").split(",")[0].strip()
+    if not artista:
+        return ""
+    chave = (_norm(artista), _norm(album) or _norm(titulo))
+    if chave in _cache_genero:
+        return _cache_genero[chave]
+    achado = ""
+    a_norm = _norm(artista)
+
+    def do_artista(nome):
+        n = _norm(nome)
+        return bool(n) and (n == a_norm or a_norm in n or n in a_norm)
+    buscas = []
+    if album:
+        buscas.append(("album", f"{artista} {album}"))
+    if titulo:
+        buscas.append(("song", f"{artista} {titulo}"))
+    buscas.append(("musicArtist", artista))
+    for entidade, termo in buscas:
+        try:
+            d = _json_url(f"https://itunes.apple.com/search?term={urllib.parse.quote(termo)}&media=music&entity={entidade}&limit=10&country=br&lang=pt_br")
+        except Exception:  # noqa: BLE001
+            continue
+        for x in d.get("results") or []:
+            g = (x.get("primaryGenreName") or "").strip()
+            if g and _norm(g) not in _GENERICOS and do_artista(x.get("artistName")):
+                achado = g
+                break
+        if achado:
+            break
+    if not achado and album:
+        try:
+            d = _json_url(f"https://api.deezer.com/search/album?q={urllib.parse.quote(artista + ' ' + album)}&limit=5")
+            for x in d.get("data") or []:
+                if do_artista((x.get("artist") or {}).get("name")):
+                    g = ((_json_url(f"https://api.deezer.com/album/{int(x['id'])}").get("genres") or {}).get("data") or [{}])[0].get("name", "")
+                    if g and _norm(g) not in _GENERICOS:
+                        achado = g
+                    break
+        except Exception:  # noqa: BLE001
+            pass
+    _cache_genero[chave] = achado
+    return achado
+
+
 def limpar_nome(t):
     t = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", str(t or "")).strip(" .")
     return t[:120] or "Sem nome"
@@ -124,25 +189,25 @@ def salvar_capa_na_pasta(pasta, capa):
 
 
 def gravar_tags(arquivo, f, capa=None):
-    """Grava título, artista, álbum, artista do álbum, nº da faixa, ano e capa dentro do arquivo."""
+    """Grava título, artista, álbum, artista do álbum, nº da faixa, ano, gênero e capa dentro do arquivo."""
     try:
         import mutagen  # noqa: F401
     except ImportError:
         return False
     ext = os.path.splitext(arquivo)[1].lower()
     titulo, artista = f.get("titulo") or "", f.get("artista") or ""
-    album, aa = f.get("album") or "", f.get("album_artista") or ""
+    album, aa, gen = f.get("album") or "", f.get("album_artista") or "", f.get("genero") or ""
     n, total, ano = f.get("faixa_n"), f.get("total"), f.get("data") or f.get("ano") or ""
     mime = "image/png" if capa and capa[:4] == b"\x89PNG" else "image/jpeg"
     try:
         if ext == ".mp3":
-            from mutagen.id3 import APIC, ID3, TALB, TDRC, TIT2, TPE1, TPE2, TRCK, ID3NoHeaderError
+            from mutagen.id3 import APIC, ID3, TALB, TCON, TDRC, TIT2, TPE1, TPE2, TRCK, ID3NoHeaderError
             try:
                 t = ID3(arquivo)
             except ID3NoHeaderError:
                 t = ID3()
             for k, cls, v in (("TIT2", TIT2, titulo), ("TPE1", TPE1, artista), ("TALB", TALB, album),
-                              ("TPE2", TPE2, aa), ("TDRC", TDRC, ano)):
+                              ("TPE2", TPE2, aa), ("TDRC", TDRC, ano), ("TCON", TCON, gen)):
                 if v:
                     t.setall(k, [cls(encoding=3, text=v)])
             if n:
@@ -154,7 +219,7 @@ def gravar_tags(arquivo, f, capa=None):
         elif ext in (".m4a", ".mp4", ".aac"):
             from mutagen.mp4 import MP4, MP4Cover
             t = MP4(arquivo)
-            for k, v in (("\xa9nam", titulo), ("\xa9ART", artista), ("\xa9alb", album), ("aART", aa), ("\xa9day", ano)):
+            for k, v in (("\xa9nam", titulo), ("\xa9ART", artista), ("\xa9alb", album), ("aART", aa), ("\xa9day", ano), ("\xa9gen", gen)):
                 if v:
                     t[k] = [v]
             if n:
@@ -172,7 +237,7 @@ def gravar_tags(arquivo, f, capa=None):
                 return False
             if t.tags is None:
                 t.add_tags()
-            for k, v in (("title", titulo), ("artist", artista), ("album", album), ("albumartist", aa), ("date", ano)):
+            for k, v in (("title", titulo), ("artist", artista), ("album", album), ("albumartist", aa), ("date", ano), ("genre", gen)):
                 if v:
                     t[k] = [v]
             if n:
