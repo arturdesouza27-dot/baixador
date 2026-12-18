@@ -1,6 +1,6 @@
 ## Novidades
 
-- **Uma caixa só:** a pesquisa pelo nome agora fica dentro do campo dos links. Escreva o nome ali mesmo e os resultados aparecem logo embaixo; cole links como sempre
-- **Pôr na lista** troca o nome que você escreveu pelos links marcados. `Esc` ou **Fechar** esconde os resultados
+- **Pasta das capas:** em Configurações → Onde salvar há uma linha nova, **Capas**. Escolha onde as capas de Baixar capas vão ficar, separadas do resto do design
+- Se você não escolher nada, elas continuam indo para a pasta de Design, em `Capas`
 
 Seus arquivos, histórico e configurações continuam do jeito que estão.

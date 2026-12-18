@@ -1493,6 +1493,9 @@
           <div class="onde"><span class="onde-nome"><b>Ferramentas</b><small>quando não salva junto do original</small></span>
             <label for="pastaFerramentas" class="sr">Pasta das ferramentas</label><input type="text" id="pastaFerramentas" class="cresce" readonly>
             <button class="btn" data-escolher="ferramentas">Escolher</button><button class="btn" data-abrir="ferramentas">Abrir</button></div>
+          <div class="onde"><span class="onde-nome"><b>Capas</b><small>capas de álbuns, filmes e jogos</small></span>
+            <label for="pastaCapas" class="sr">Pasta das capas</label><input type="text" id="pastaCapas" class="cresce" readonly>
+            <button class="btn" data-escolher="capas">Escolher</button><button class="btn" data-abrir="capas">Abrir</button></div>
         </div>
         <label class="interruptor"><input type="checkbox" id="cfgPerguntar" role="switch"><span class="trilho" aria-hidden="true"></span>Perguntar onde salvar a cada download</label>
         <label class="interruptor"><input type="checkbox" id="cfgLetras" role="switch" checked><span class="trilho" aria-hidden="true"></span>Baixar a letra das músicas (dentro do arquivo e em .lrc)</label>
@@ -4615,7 +4618,7 @@ function capasMostrar() {
     if (!r || r.erro) { relatorioMostrar([{ estado: "erro", texto: (r && r.erro) || "Não deu para buscar agora." }]); return; }
     cap.itens = r.itens || [];
     if (!cap.itens.length) { relatorioMostrar([{ estado: "aviso", texto: "Nada encontrado. Tente outro nome, escolha o tipo ou cole o link." }]); return; }
-    relatorioMostrar(null, `<p class="dica" style="margin:0 0 .5rem">Clique numa capa para baixar no maior tamanho. Vai para a pasta de Design → Capas.</p>
+    relatorioMostrar(null, `<p class="dica" style="margin:0 0 .5rem">Clique numa capa para baixar no maior tamanho. Vai para a pasta das capas (dá para trocar em Configurações → Onde salvar).</p>
       <div class="capas-grade">${cap.itens.map((x, i) => `<button type="button" class="capa-it" data-i="${i}" title="Baixar ${esc(x.titulo)}">
         <img src="${esc(x.mini)}" alt="" loading="lazy"><b>${esc(x.titulo)}</b><small>${esc([x.tipo, x.sub].filter(Boolean).join(" · "))}</small></button>`).join("")}</div>`);
     document.querySelectorAll(".capa-it img").forEach(im => im.onerror = () => { const x = cap.itens[+im.parentNode.dataset.i]; if (x.reserva && im.src !== x.reserva) im.src = x.reserva; else im.parentNode.remove(); });
@@ -5189,9 +5192,10 @@ function pastasMostrar(p) {
   if (!p) return; Object.assign(PASTAS, p);
   $("#pasta").value = p.videos || $("#pasta").value; $("#pastaMusicas").value = p.musicas || "";
   $("#pastaDesign").value = p.design || p.design_padrao || ""; $("#pastaFerramentas").value = p.ferramentas || p.videos || "";
+  $("#pastaCapas").value = p.capas || p.capas_padrao || "";
 }
 async function pastaEscolher(tipo) { const r = await api().escolher_pasta_tipo(tipo); if (r && r.pastas) { pastasMostrar(r.pastas); salvarPrefs(); resumos(); } }
-function pastaDe(tipo) { return tipo === "design" ? (PASTAS.design || PASTAS.design_padrao) : tipo === "ferramentas" ? (PASTAS.ferramentas || PASTAS.videos) : PASTAS[tipo]; }
+function pastaDe(tipo) { return tipo === "design" ? (PASTAS.design || PASTAS.design_padrao) : tipo === "ferramentas" ? (PASTAS.ferramentas || PASTAS.videos) : tipo === "capas" ? (PASTAS.capas || PASTAS.capas_padrao) : PASTAS[tipo]; }
 document.querySelectorAll("[data-escolher]").forEach(b => b.onclick = () => pastaEscolher(b.dataset.escolher));
 document.querySelectorAll("[data-abrir]").forEach(b => b.onclick = () => api().abrir_pasta(pastaDe(b.dataset.abrir)));
 $("#btnMais").onclick = () => { aplicarZoom(estado.zoom + 10); salvarPrefs(); };

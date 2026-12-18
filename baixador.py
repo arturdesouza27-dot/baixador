@@ -800,13 +800,14 @@ class Api:
         return escolha
 
     # ---------------------------------------------------------------- onde salvar
-    PASTAS = ("videos", "musicas", "design", "ferramentas")
+    PASTAS = ("videos", "musicas", "design", "ferramentas", "capas")
 
     def _pastas(self):
         padrao = self._cfg.get("pasta") or os.path.join(os.path.expanduser("~"), "Downloads")
         p = dict(self._cfg.get("pastas") or {})
         return {"videos": p.get("videos") or padrao, "musicas": p.get("musicas") or padrao,
-                "design": p.get("design") or "", "ferramentas": p.get("ferramentas") or ""}
+                "design": p.get("design") or "", "ferramentas": p.get("ferramentas") or "",
+                "capas": p.get("capas") or ""}
 
     def _aplicar_pastas(self):
         import design
@@ -816,6 +817,7 @@ class Api:
         import design
         r = self._pastas()
         r["design_padrao"] = design.pasta_downloads(padrao=True)
+        r["capas_padrao"] = os.path.join(design.pasta_downloads(), "Capas")
         return r
 
     def definir_pasta(self, tipo, caminho=""):
@@ -1174,7 +1176,7 @@ class Api:
             for k in ("grande", "reserva", "mini"):
                 if item.get(k) and not re.match(r"https://", str(item[k])):
                     item[k] = None
-            return capas.baixar(item, os.path.join(design.pasta_downloads(), "Capas"))
+            return capas.baixar(item, self._pastas()["capas"] or os.path.join(design.pasta_downloads(), "Capas"))
         except Exception as e:  # noqa: BLE001
             return {"erro": str(e)[:150]}
 

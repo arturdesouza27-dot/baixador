@@ -92,7 +92,7 @@ O visual é em **blocos**: em tela larga, o conteúdo fica à esquerda e o cart�
   curto). Duas opções: boa qualidade ou leve.
 - **Baixar capas** (ao lado de Cortar um trecho): digite o nome de um álbum, filme, série, livro ou
   jogo, ou cole o link (Spotify, Apple Music, YouTube, Steam…). As capas aparecem numa grade;
-  clique numa para baixar no maior tamanho que existir. Ficam na pasta de Design, em `Capas`.
+  clique numa para baixar no maior tamanho que existir. Ficam na pasta das **Capas** (Configurações → Onde salvar).
 - **Lista de nomes:** escreva `Artista - Música`, uma por linha, ou importe um **CSV/TXT**
   pelo botão **Importar lista**. Funciona com CSVs do Exportify, TuneMyMusic e outros.
 
@@ -177,7 +177,8 @@ Mantendo a qualidade:
 
 Em Configurações → Geral → **Onde salvar** você escolhe uma pasta para cada tipo de coisa:
 **Vídeos**, **Músicas**, **Design** (fontes, ícones, fotos, texturas, blocos de CAD, imagens de sites) e
-**Ferramentas** (quando a ferramenta não salva junto do arquivo original). O app salva direto nelas, sem
+**Ferramentas** (quando a ferramenta não salva junto do arquivo original) e **Capas** (as de Baixar capas;
+se você não escolher, ficam na pasta de Design, em `Capas`). O app salva direto nelas, sem
 perguntar. Quem quiser escolher a pasta a cada download pode ligar **Perguntar onde salvar**.
 
 ## Ferramentas (vídeo, imagem, texto, comprimir)
