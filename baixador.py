@@ -3267,6 +3267,78 @@ $c = $tm.GetCurrentAccessPointConfiguration()
         info.update({"roteador": True, "ssid": ssid, "senha": senha, "qr_wifi": qr})
         return info
 
+    # ------------------------------------------------------------ 0.51: extras do celular
+    def _fila_celular(self):
+        with self._lock:
+            itens = list(self._itens.values())[-30:]
+        return [{"titulo": str(it.get("titulo") or it.get("url") or "")[:150], "estado": it.get("estado") or "",
+                 "pct": it.get("pct"), "detalhe": str(it.get("detalhe") or "")[:120]} for it in reversed(itens)]
+
+    def _musicas_celular(self):
+        exts = (".mp3", ".m4a", ".aac", ".ogg", ".opus", ".flac", ".wav")
+        achadas = []
+        for raiz, dirs, nomes in os.walk(self._pastas()["musicas"]):
+            dirs[:] = [d for d in dirs if not d.startswith(".")]
+            for n in nomes:
+                if n.lower().endswith(exts):
+                    c = os.path.join(raiz, n)
+                    try:
+                        achadas.append((os.path.getmtime(c), c))
+                    except OSError:
+                        pass
+            if len(achadas) > 3000:
+                break
+        return [c for _, c in sorted(achadas, reverse=True)[:2000]]
+
+    def _assinatura_celular(self, png):
+        import base64
+        self._emitir("celular", fase="assinatura", img="data:image/png;base64," + base64.b64encode(png).decode())
+
+    def _ferramenta_celular(self, caminho, receita_id, pid):
+        """Arquivo que o celular mandou com uma receita: o PC faz e devolve o resultado para o celular."""
+        import receitas
+        p = self._celular
+        pronta = next((r for r in receitas.PRONTAS if r["id"] == receita_id), None)
+        passos = pronta["passos"] if pronta else ([receita_id] if receita_id in receitas.PASSOS else [])
+        try:
+            r = receitas.rodar([caminho], passos, os.path.join(os.path.dirname(caminho), "Prontos"))
+            p.mandar(r["criados"])
+            p.atualizar_pedido(pid, estado="pronto", pct=100,
+                               titulo=", ".join(os.path.basename(c) for c in r["criados"])[:150])
+            self._emitir("celular", fase="ferramenta", nome=os.path.basename(caminho), criados=[os.path.basename(c) for c in r["criados"]])
+        except Exception as e:  # noqa: BLE001
+            p.atualizar_pedido(pid, estado="erro", erro=str(e)[:150])
+
+    def celular_usb(self):
+        """Acha o endereço do PC no cabo USB (Android: Ancoragem USB; iPhone: Acesso Pessoal com cabo)."""
+        import celular
+        ips = celular.ip_locais()
+        achado = ""
+        if os.name == "nt":
+            try:
+                ps = ("Get-NetIPAddress -AddressFamily IPv4 | ForEach-Object { $a = Get-NetAdapter -InterfaceIndex $_.InterfaceIndex "
+                      "-ErrorAction SilentlyContinue; if ($a -and $a.Status -eq 'Up' -and $a.InterfaceDescription -match "
+                      "'NDIS|Apple Mobile|USB|Android') { $_.IPAddress } }")
+                out = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=20,
+                                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+                achado = next((l.strip() for l in out.splitlines() if re.match(r"\d+\.\d+\.\d+\.\d+$", l.strip())), "")
+            except Exception:  # noqa: BLE001
+                achado = ""
+        if not achado:
+            achado = next((ip for ip in ips if ip.startswith(("192.168.42.", "172.20.10."))), "")
+        if not achado:
+            return {"erro": "Não achei o cabo. Ligue o cabo, e no celular ative a Ancoragem USB (Android) ou o Acesso Pessoal (iPhone)."}
+        if achado not in ips:
+            ips.append(achado)
+        p = self._ponte_celular()
+        if not p.ligado:
+            p.ligar()
+        p.ip = p.ip_pedido = achado
+        info = p.info()
+        info["qr"] = self._qr_svg(info["url"])
+        info["usb"] = achado
+        return info
+
     def _ponte_celular(self):
         import celular
         if not getattr(self, "_celular", None):
@@ -3277,6 +3349,10 @@ $c = $tm.GetCurrentAccessPointConfiguration()
                                           pin=dados.get("pin"), ip=dados.get("ip"))
             self._celular.ao_pedir = self._pedido_celular
             self._celular.ao_texto = self._texto_celular
+            self._celular.ao_fila = self._fila_celular
+            self._celular.ao_musicas = self._musicas_celular
+            self._celular.ao_assinatura = self._assinatura_celular
+            self._celular.ao_ferramenta = self._ferramenta_celular
         return self._celular
 
     def celular_ligar(self):

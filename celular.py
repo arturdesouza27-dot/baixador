@@ -95,6 +95,12 @@ class Ponte:
         self.pedidos = []         # [{id, link, tipo, estado, titulo, pct, quando}]
         self.texto_pc = None      # {"id", "texto", "quando"}: texto que o PC mandou
         self._scans = {}          # sessão -> [caminhos das fotos]
+        # 0.51: fila do PC, músicas, assinatura e ferramentas pelo celular
+        self.ao_fila = None       # função() -> [{titulo, estado, pct, detalhe}]
+        self.ao_musicas = None    # função() -> [caminhos]
+        self.ao_assinatura = None  # função(png_bytes)
+        self.ao_ferramenta = None  # função(caminho, receita_id, pid)
+        self._musicas = {}        # id -> caminho (só o que a lista mostrou pode tocar)
 
     # ------------------------------------------------------------------ ligar/desligar
     def ligar(self):
@@ -272,6 +278,28 @@ class Ponte:
                                   "baixado": x.get("baixado", False)} for x in ponte._lista]
                     return self._resp(200, json.dumps({"arquivos": lista, "pedidos": ponte.pedidos[-10:],
                                                        "texto": ponte.texto_pc}), "application/json")
+                if rota == "fila":
+                    self._viu()
+                    itens = ponte.ao_fila() if ponte.ao_fila else []
+                    return self._resp(200, json.dumps({"itens": itens[:30]}), "application/json")
+                if rota == "musicas":
+                    self._viu()
+                    caminhos = ponte.ao_musicas() if ponte.ao_musicas else []
+                    ponte._musicas = {str(i): c for i, c in enumerate(caminhos)}
+                    out = []
+                    for i, c in enumerate(caminhos):
+                        nome = os.path.splitext(os.path.basename(c))[0]
+                        out.append({"id": str(i), "nome": nome, "pasta": os.path.basename(os.path.dirname(c))})
+                    return self._resp(200, json.dumps({"itens": out}), "application/json")
+                if rota == "receitas":
+                    import receitas
+                    return self._resp(200, json.dumps(receitas.catalogo()), "application/json")
+                m = re.fullmatch(r"tocar/(\d+)(?:/.*)?", rota)
+                if m:
+                    c = ponte._musicas.get(m.group(1))
+                    if not c or not os.path.isfile(c):
+                        return self._resp(404, "Essa música não está mais lá.")
+                    return self._arquivo({"caminho": c, "nome": os.path.basename(c)}, baixar=False)
                 m = re.fullmatch(r"arq/(\d+)(?:/.*)?", rota)
                 if m:
                     with ponte._lock:
@@ -342,6 +370,21 @@ class Ponte:
                     if not ok:
                         return self._resp(403, json.dumps({"erro": "Código errado. Confira o número na tela do PC."}), "application/json")
                     return self._resp(200, json.dumps({"url": f"/c/{ponte.token}/"}), "application/json")
+                if rota == "assinatura":
+                    self._viu()
+                    try:
+                        tam = min(int(self.headers.get("Content-Length", "0")), 4 * 1024 * 1024)
+                    except ValueError:
+                        tam = 0
+                    corpo = self.rfile.read(tam).decode("ascii", "ignore") if tam else ""
+                    m = re.match(r"data:image/png;base64,([A-Za-z0-9+/=]+)$", corpo.strip())
+                    if not m:
+                        return self._resp(400, json.dumps({"erro": "Desenhe a assinatura primeiro."}), "application/json")
+                    import base64
+                    png = base64.b64decode(m.group(1))
+                    if ponte.ao_assinatura:
+                        ponte.ao_assinatura(png)
+                    return self._resp(200, json.dumps({"ok": True}), "application/json")
                 if rota in ("baixar", "texto", "scan_fim"):
                     self._viu()
                     try:
@@ -400,6 +443,24 @@ class Ponte:
                 nome = _nome_seguro(urllib.parse.unquote(self.headers.get("X-Nome", "")) or "arquivo")
                 sessao = re.sub(r"[^A-Za-z0-9]", "", self.headers.get("X-Scan", ""))[:20]
                 pasta = os.path.join(ponte.pasta_recebidos, ".escaneando") if sessao else ponte.pasta_recebidos
+                receita = re.sub(r"[^a-z0-9_]", "", self.headers.get("X-Receita", ""))[:30]
+                if self.headers.get("X-Pasta") == "fotos" and not sessao:
+                    try:
+                        quando = time.localtime(int(self.headers.get("X-Data", "0")) / 1000 or time.time())
+                    except ValueError:
+                        quando = time.localtime()
+                    pasta = os.path.join(ponte.pasta_recebidos, "Fotos do celular", time.strftime("%Y-%m", quando))
+                    ja = os.path.join(pasta, nome)
+                    if os.path.isfile(ja) and os.path.getsize(ja) == tam:
+                        falta = tam
+                        while falta > 0:
+                            bloco = self.rfile.read(min(1 << 18, falta))
+                            if not bloco:
+                                break
+                            falta -= len(bloco)
+                        return self._resp(200, json.dumps({"ok": True, "pulado": True}), "application/json")
+                elif receita:
+                    pasta = os.path.join(ponte.pasta_recebidos, "Ferramentas")
                 if sessao and (tam > 40 * 1024 * 1024 or len(ponte._scans.get(sessao, [])) >= 100):
                     return self._resp(413, "Foto grande demais ou fotos demais.")
                 os.makedirs(pasta, exist_ok=True)
@@ -432,6 +493,11 @@ class Ponte:
                     return self._resp(200, json.dumps({"ok": True}), "application/json")
                 item = {"nome": os.path.basename(destino), "caminho": destino, "tamanho": tam,
                         "pasta": os.path.dirname(destino), "quando": time.time()}
+                if receita and ponte.ao_ferramenta:
+                    x = ponte.novo_pedido(item["nome"], "Ferramenta")
+                    ponte.atualizar_pedido(x["id"], estado="processando", titulo=item["nome"])
+                    threading.Thread(target=ponte.ao_ferramenta, args=(destino, receita, x["id"]), daemon=True).start()
+                    return self._resp(200, json.dumps({"ok": True, "nome": item["nome"], "pedido": x["id"]}), "application/json")
                 ponte.recebidos.append(item)
                 ponte.aviso("celular", fase="recebeu", **item)
                 return self._resp(200, json.dumps({"ok": True, "nome": item["nome"]}), "application/json")
@@ -564,7 +630,7 @@ PAGINA = r"""<!doctype html>
 <p class="sub">Deixe esta página aberta. O que o PC mandar aparece aqui e é baixado sozinho.</p>
 <div class="estado" id="estado"><span class="ponto"></span><span id="estadoTxt">Procurando o PC…</span></div>
 
-<nav class="atalhos"><a href="#cxBaixar">Baixar</a><a href="#cxChegou">Chegou do PC</a><a href="#cxTexto">Copiar e colar</a><a href="#cxScan">Escanear</a><a href="#cxMandar">Mandar fotos</a></nav>
+<nav class="atalhos"><a href="#cxBaixar">Baixar</a><a href="#cxChegou">Chegou do PC</a><a href="#cxTexto">Copiar e colar</a><a href="#cxScan">Escanear</a><a href="#cxMandar">Mandar fotos</a><a href="#cxFila">Fila</a><a href="#cxMusicas">Músicas</a><a href="#cxAssinar">Assinar</a><a href="#cxFerr">Ferramentas</a></nav>
 
 <div class="caixa" id="cxBaixar">
   <h2>Baixar no PC</h2>
@@ -608,9 +674,45 @@ PAGINA = r"""<!doctype html>
   <h2>Mandar do celular para o PC</h2>
   <div class="linha"><button id="escolher">Escolher fotos ou arquivos</button></div>
   <input type="file" id="arqs" multiple hidden>
+  <button id="fotosTodas" class="larga sec" style="margin-top:.6rem">Passar fotos e vídeos para o PC</button>
+  <input type="file" id="fotosArqs" multiple accept="image/*,video/*" hidden>
+  <p class="det" style="margin:.4rem 0 0">Escolha várias de uma vez (ou todas). Vão para “Fotos do celular”, separadas por mês; as que já estão no PC são puladas.</p>
   <div class="barra" id="barra" hidden><i></i></div>
   <p class="det" id="envioTxt" style="margin:.5rem 0 0"></p>
 </div>
+<div class="caixa" id="cxFila">
+  <h2>Downloads no PC</h2>
+  <ul id="fila"></ul>
+  <p class="vazio" id="filaVazia">Nada baixando no PC agora.</p>
+</div>
+
+<div class="caixa" id="cxMusicas">
+  <h2>Ouvir as músicas do PC</h2>
+  <button id="musAbrir" class="larga sec">Ver as músicas</button>
+  <div id="musCaixa" hidden>
+    <input type="text" id="musBusca" placeholder="Procurar música ou pasta" autocomplete="off" style="margin:.6rem 0">
+    <audio id="player" controls preload="none" style="width:100%"></audio>
+    <p class="det" id="tocando" style="margin:.3rem 0 .4rem"></p>
+    <ul id="musLista" style="max-height:22rem;overflow:auto"></ul>
+  </div>
+</div>
+
+<div class="caixa" id="cxAssinar">
+  <h2>Assinar com o dedo</h2>
+  <p class="det" style="margin:0 0 .6rem">Assine aqui e a assinatura vai para o PC, pronta para pôr num PDF em “Assinar PDF”.</p>
+  <canvas id="assin" style="width:100%;height:11rem;background:#fff;border-radius:10px;touch-action:none;display:block"></canvas>
+  <div class="linha" style="margin-top:.6rem"><button id="assLimpar" class="sec">Limpar</button><button id="assMandar" style="flex:1">Mandar para o PC</button></div>
+</div>
+
+<div class="caixa" id="cxFerr">
+  <h2>Ferramentas pelo celular</h2>
+  <p class="det" style="margin:0 0 .6rem">Escolha o que fazer e os arquivos. O PC faz e o resultado chega aqui em “Chegou do PC”.</p>
+  <select id="ferrSel"><option value="">Carregando…</option></select>
+  <button id="ferrBtn" class="larga" style="margin-top:.6rem">Escolher arquivos e fazer</button>
+  <input type="file" id="ferrArqs" multiple hidden>
+  <ul id="ferrPedidos" style="margin-top:.5rem"></ul>
+</div>
+
 <div id="aviso" role="status"></div>
 <script>
 const base = location.pathname.replace(/\/?$/, "/");
@@ -673,7 +775,10 @@ if (!("wakeLock" in navigator)) $("#acordado").parentElement.hidden = true;
 
 /* baixar no PC */
 const ESTADOS = { esperando: "na fila", baixando: "baixando", processando: "terminando", pronto: "✓ pronto, chegando aqui", pulado: "✓ já estava no PC", erro: "não deu certo", cancelado: "cancelado" };
-function pedidosDesenhar(l) {
+function pedidosDesenhar(todos) {
+  const fr = todos.filter(p => p.tipo === "Ferramenta"), l = todos.filter(p => p.tipo !== "Ferramenta");
+  $("#ferrPedidos").innerHTML = fr.slice().reverse().slice(0, 6).map(p => `<li><span class="txt"><div class="nome">${esc(p.titulo || p.link)}</div>
+    <div class="det">${p.estado === "processando" ? "o PC está fazendo…" : esc(ESTADOS[p.estado] || p.estado)}${p.erro ? " · " + esc(p.erro) : ""}</div></span></li>`).join("");
   $("#pedidos").innerHTML = l.slice().reverse().slice(0, 6).map(p => `<li><span class="txt"><div class="nome">${esc(p.titulo || p.link)}</div>
     <div class="det">${esc(ESTADOS[p.estado] || p.estado)}${p.estado === "baixando" && p.pct ? " " + Math.round(p.pct) + "%" : ""}${p.erro ? " · " + esc(p.erro) : ""}</div>
     ${p.estado === "baixando" ? `<div class="barra"><i style="width:${Math.round(p.pct || 0)}%"></i></div>` : ""}</span></li>`).join("");
@@ -769,6 +874,94 @@ $("#arqs").onchange = async e => {
   }
   barra.firstChild.style.width = "100%";
   txt.textContent = ok === arqs.length ? `✓ ${ok} arquivo(s) chegaram no PC.` : `${ok} de ${arqs.length} chegaram no PC.`;
+  setTimeout(() => { barra.hidden = true; barra.firstChild.style.width = 0; }, 1500);
+};
+/* 0.51: fila do PC */
+async function filaOlhar() {
+  try {
+    const r = await (await fetch(base + "fila", { cache: "no-store" })).json(), l = r.itens || [];
+    $("#filaVazia").hidden = l.length > 0;
+    $("#fila").innerHTML = l.slice(0, 12).map(x => `<li><span class="txt"><div class="nome">${esc(x.titulo)}</div>
+      <div class="det">${esc(ESTADOS[x.estado] || x.estado)}${x.estado === "baixando" && x.pct ? " " + Math.round(x.pct) + "%" : ""}${x.detalhe && x.estado !== "pronto" ? " · " + esc(x.detalhe) : ""}</div>
+      ${x.estado === "baixando" ? `<div class="barra"><i style="width:${Math.round(x.pct || 0)}%"></i></div>` : ""}</span></li>`).join("");
+    filaOlhar.rapido = l.some(x => ["esperando", "baixando", "processando"].includes(x.estado));
+  } catch (e) {}
+  setTimeout(filaOlhar, document.hidden ? 6000 : filaOlhar.rapido ? 1500 : 4000);
+}
+filaOlhar();
+/* 0.51: ouvir as músicas do PC */
+let mus = [], musVis = [], musAtual = -1;
+async function musCarregar() {
+  $("#musAbrir").textContent = "Carregando…";
+  try { mus = (await (await fetch(base + "musicas", { cache: "no-store" })).json()).itens || []; }
+  catch (e) { aviso("O PC não respondeu."); $("#musAbrir").textContent = "Ver as músicas"; return; }
+  $("#musCaixa").hidden = false; $("#musAbrir").textContent = `Atualizar (${mus.length} músicas)`; musDesenhar();
+}
+function musDesenhar() {
+  const q = $("#musBusca").value.trim().toLowerCase();
+  musVis = mus.filter(m => !q || (m.nome + " " + m.pasta).toLowerCase().includes(q));
+  $("#musLista").innerHTML = musVis.slice(0, 300).map((m, i) => `<li data-i="${i}" style="cursor:pointer"><span class="mini">♪</span><span class="txt"><div class="nome">${esc(m.nome)}</div><div class="det">${esc(m.pasta)}</div></span></li>`).join("")
+    || '<p class="vazio">Nenhuma música na pasta de músicas do PC.</p>';
+  $("#musLista").querySelectorAll("li").forEach(li => li.onclick = () => musTocar(+li.dataset.i));
+}
+function musTocar(i) {
+  const m = musVis[i]; if (!m) return; musAtual = i;
+  $("#player").src = base + "tocar/" + m.id + "/" + encodeURIComponent(m.nome); $("#player").play().catch(() => {});
+  $("#tocando").textContent = "Tocando: " + m.nome;
+  if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: m.nome, album: m.pasta });
+}
+$("#player").onended = () => musTocar(musAtual + 1);
+if ("mediaSession" in navigator) { navigator.mediaSession.setActionHandler("nexttrack", () => musTocar(musAtual + 1)); navigator.mediaSession.setActionHandler("previoustrack", () => musTocar(Math.max(0, musAtual - 1))); }
+$("#musAbrir").onclick = musCarregar;
+$("#musBusca").oninput = musDesenhar;
+/* 0.51: assinar com o dedo */
+const cv = $("#assin"), g2 = cv.getContext("2d"); let riscando = false, riscos = 0;
+function cvTamanho() { const r = cv.getBoundingClientRect(), k = devicePixelRatio || 1; cv.width = r.width * k; cv.height = r.height * k; g2.scale(k, k); g2.lineWidth = 2.6; g2.lineCap = g2.lineJoin = "round"; g2.strokeStyle = "#111"; riscos = 0; }
+cvTamanho(); addEventListener("resize", () => { if (!riscos) cvTamanho(); });
+const pt = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+cv.onpointerdown = e => { if (!cv.width || Math.abs(cv.width - cv.getBoundingClientRect().width * (devicePixelRatio || 1)) > 4 && !riscos) cvTamanho(); riscando = true; e.preventDefault(); cv.setPointerCapture(e.pointerId); const [x, y] = pt(e); g2.beginPath(); g2.moveTo(x, y); g2.lineTo(x + .1, y); g2.stroke(); riscos++; };
+cv.onpointermove = e => { if (!riscando) return; const [x, y] = pt(e); g2.lineTo(x, y); g2.stroke(); riscos++; };
+cv.onpointerup = cv.onpointercancel = () => { riscando = false; };
+$("#assLimpar").onclick = () => { g2.clearRect(0, 0, cv.width, cv.height); riscos = 0; };
+$("#assMandar").onclick = async () => {
+  if (riscos < 3) { aviso("Assine no quadro branco primeiro."); return; }
+  try { await postar("assinatura", cv.toDataURL("image/png")); aviso("✓ Assinatura no PC. Abra “Assinar PDF” lá."); } catch (e) { aviso(e.message); }
+};
+/* 0.51: ferramentas pelo celular */
+(async () => {
+  try {
+    const c = await (await fetch(base + "receitas")).json(), so = ["comprimir", "conv_jpg", "conv_pdf", "conv_mp3", "menor_1920", "fundo", "gif", "vertical", "transcrever"];
+    $("#ferrSel").innerHTML = `<option value="">O que fazer…</option><optgroup label="Receitas">${c.prontas.map(r => `<option value="${r.id}">${esc(r.nome)}</option>`).join("")}</optgroup>
+      <optgroup label="Um passo só">${c.passos.filter(p => so.includes(p.id)).map(p => `<option value="${p.id}">${esc(p.nome)}</option>`).join("")}</optgroup>`;
+  } catch (e) { $("#ferrSel").innerHTML = '<option value="">O PC não respondeu</option>'; }
+})();
+$("#ferrBtn").onclick = () => { if (!$("#ferrSel").value) { aviso("Escolha o que fazer primeiro."); return; } $("#ferrArqs").click(); };
+$("#ferrArqs").onchange = async e => {
+  const arqs = [...e.target.files], rec = $("#ferrSel").value; e.target.value = "";
+  for (const [i, a] of arqs.entries()) {
+    $("#ferrBtn").textContent = `Mandando ${i + 1} de ${arqs.length}…`;
+    try {
+      const r = await fetch(base + "enviar", { method: "POST", headers: { "X-Nome": encodeURIComponent(a.name), "X-Receita": rec }, body: a });
+      if (!r.ok) throw 0;
+    } catch (err) { aviso("Não deu para mandar " + a.name); }
+  }
+  $("#ferrBtn").textContent = "Escolher arquivos e fazer"; aviso("O PC está fazendo. O resultado chega em “Chegou do PC”."); olhar.rapido = true;
+};
+/* 0.51: puxar todas as fotos */
+$("#fotosTodas").onclick = () => $("#fotosArqs").click();
+$("#fotosArqs").onchange = async e => {
+  const arqs = [...e.target.files]; e.target.value = "";
+  const barra = $("#barra"), txt = $("#envioTxt"); barra.hidden = false;
+  let ok = 0, pulou = 0;
+  for (const [i, a] of arqs.entries()) {
+    txt.textContent = `Mandando ${i + 1} de ${arqs.length}…`; barra.firstChild.style.width = (i / arqs.length * 100) + "%";
+    try {
+      const r = await fetch(base + "enviar", { method: "POST", headers: { "X-Nome": encodeURIComponent(a.name), "X-Pasta": "fotos", "X-Data": String(a.lastModified || 0) }, body: a });
+      const d = await r.json().catch(() => ({})); if (!r.ok) throw 0; if (d.pulado) pulou++; else ok++;
+    } catch (err) {}
+  }
+  barra.firstChild.style.width = "100%";
+  txt.textContent = `✓ ${ok} foto(s) ou vídeo(s) no PC, em “Fotos do celular”, separados por mês.${pulou ? ` ${pulou} já estavam lá.` : ""}`;
   setTimeout(() => { barra.hidden = true; barra.firstChild.style.width = 0; }, 1500);
 };
 </script></body></html>"""

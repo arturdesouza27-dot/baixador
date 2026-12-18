@@ -314,6 +314,16 @@ no celular.
   **Documento** deixa o papel branco e o texto escuro (tira sombra e papel amarelado); o
   **Colorido** mantém as cores. O PDF fica em `Do celular\Documentos escaneados`.
 - **Mandar fotos e arquivos** para o PC, como antes.
+- **Passar fotos e vídeos para o PC:** escolha várias de uma vez. Elas ficam em
+  `Do celular\Fotos do celular`, separadas por mês. Se a mesma foto já foi passada, ela é pulada.
+- **Ver a fila:** mostra o que o PC está baixando agora e o que vem depois.
+- **Ouvir as músicas do PC:** a lista das músicas da pasta de Músicas, com busca. Toque para ouvir
+  no celular; dá para pular de música pela tela de bloqueio.
+- **Assinar com o dedo:** assine no quadro branco e toque em **Mandar para o PC**. No PC, abra
+  **Assinar PDF**: a assinatura do celular já aparece lá para usar.
+- **Ferramentas pelo celular:** escolha o que fazer (converter foto para JPG, diminuir, tirar o
+  fundo…), mande os arquivos e o resultado volta sozinho para o celular. No PC eles ficam em
+  `Do celular\Ferramentas\Prontos`.
 
 ### Conectar sem Wi-Fi
 
@@ -323,6 +333,12 @@ um QR Code menor com o nome e a senha da rede: aponte a câmera para ele para en
 leia o QR Code grande. Precisa de um PC com Wi-Fi. Se o Windows não deixar ligar sozinho (alguns PCs
 pedem internet para isso), o app abre a tela **Hotspot móvel** do Windows para você ligar por lá.
 **Desligar a rede do PC** desliga quando acabar.
+
+### Conectar pelo cabo USB
+
+Ligue o celular no PC com o cabo e ative no celular a **Ancoragem USB** (Android: Configurações →
+Rede → Hotspot e ancoragem) ou o **Acesso Pessoal** (iPhone). Depois clique em **Conectar pelo cabo USB**
+no app: aparece um QR Code novo, que funciona pelo cabo, sem Wi-Fi.
 
 ## Design (em teste)
 

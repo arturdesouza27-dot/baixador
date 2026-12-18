@@ -2538,6 +2538,8 @@
             <div class="cel-semwifi">
               <button type="button" class="btn" id="celRoteador" title="O PC vira um roteador Wi-Fi: o celular conecta direto nele">Conectar sem Wi-Fi</button>
               <p class="dica" style="margin:.35rem 0 0">Sem Wi-Fi em casa ou na rua: o PC cria uma rede só para o celular.</p>
+              <button type="button" class="btn" id="celUsb" style="margin-top:.6rem" title="Ligue o celular no PC pelo cabo">Conectar pelo cabo USB</button>
+              <p class="dica" style="margin:.35rem 0 0">Ligue o cabo e ative no celular: <b>Android</b> → Configurações → Rede → Ponto de acesso → <b>Ancoragem USB</b>; <b>iPhone</b> → Ajustes → <b>Acesso Pessoal</b>. Depois clique no botão e leia o código de novo. Mais rápido e não depende do Wi-Fi.</p>
               <div id="celRotCaixa" hidden>
                 <div class="cel-qr-img cel-qr-wifi"><img id="celQrWifi" alt="QR Code da rede Wi-Fi do PC"></div>
                 <p class="dica"><b>1.</b> No celular, aponte a câmera para este código para entrar na rede <b id="celSsid"></b> (senha <b id="celSenha" style="user-select:all"></b>).<br><b>2.</b> Depois leia o código grande acima.</p>
@@ -2580,6 +2582,10 @@
               <li><b>Baixar no PC:</b> cole um link do YouTube, Spotify ou Twitter no celular. O PC baixa e manda de volta para ele.</li>
               <li><b>Escanear documento:</b> tire fotos das páginas e o PC junta tudo num PDF limpo, em <i>Do celular → Documentos escaneados</i>.</li>
               <li><b>Mandar fotos e arquivos</b> para o PC.</li>
+              <li><b>Passar fotos e vídeos</b> de uma vez para <i>Do celular → Fotos do celular</i>, separados por mês (as que já estão no PC são puladas).</li>
+              <li><b>Ver a fila</b> dos downloads do PC e <b>ouvir as músicas</b> da sua pasta de músicas.</li>
+              <li><b>Assinar com o dedo:</b> a assinatura chega aqui pronta para “Assinar PDF”.</li>
+              <li><b>Usar as ferramentas:</b> comprimir, converter, tirar o fundo, receitas… O PC faz e devolve.</li>
             </ul>
           </div>
         </div>
@@ -6032,6 +6038,7 @@ async function celMandar(caminhos, botao) {
   } else log(`✓ ${n} arquivo(s) mandado(s) para o celular.`, "ok");
   if (abaAtual() === "celular") celInfo(await api().celular_estado());
 }
+var celAssinatura = "";
 function celEvento(e) {
   if (e.fase === "recebeu") { log(`Chegou do celular: ${e.nome}`, "ok"); avisarSeLonge("Chegou do celular", e.nome); }
   if (e.fase === "conectou") log(`Celular conectado (${e.aparelho}).`, "ok");
@@ -6042,6 +6049,12 @@ function celEvento(e) {
     avisarSeLonge("Texto do celular", (e.texto || "").slice(0, 120));
   }
   if (e.fase === "pedido") log(`O celular pediu para baixar: ${e.link}`, "ok");
+  if (e.fase === "assinatura") {
+    celAssinatura = e.img; aviso("Assinatura do celular chegou. Abra “Assinar PDF” para usar.");
+    if (pdf.atual && pdf.atual.assinar) { asUsar(e.img); $("#asMsg").textContent = "Assinatura do celular. Arraste na página para o lugar certo."; }
+    avisarSeLonge("Assinatura do celular", "Pronta para usar em Assinar PDF.");
+  }
+  if (e.fase === "ferramenta") log(`Feito para o celular: ${e.nome} → ${e.criados.join(", ")}`, "ok");
   if (e.fase === "recebeu" && e.scan) aviso(`PDF escaneado pronto: ${e.nome}`);
   if (e.fase === "mandou") log(`Mandado sozinho para o celular: ${e.arquivos.map(a => a.nome).join(", ")}`);
   if (abaAtual() === "celular") api().celular_estado().then(celInfo);
@@ -6068,6 +6081,13 @@ $("#celRoteador").onclick = async () => {
   $("#celRotCaixa").hidden = false; $("#celQrWifi").src = r.qr_wifi; $("#celSsid").textContent = r.ssid; $("#celSenha").textContent = r.senha;
   celInfo(r);
 };
+$("#celUsb").onclick = async () => {
+  const b = $("#celUsb"); b.disabled = true; b.textContent = "Procurando o cabo…";
+  const r = await api().celular_usb();
+  b.disabled = false; b.textContent = "Conectar pelo cabo USB";
+  if (r.erro) { aviso(r.erro); return; }
+  celInfo(r); aviso("Cabo encontrado. Leia o código de novo no celular."); log(`Celular pelo cabo USB: ${r.usb}`, "ok");
+};
 $("#celRotDesligar").onclick = async () => { await api().celular_roteador(false); $("#celRotCaixa").hidden = true; aviso("Rede do PC desligada."); };
 $("#cfgPerguntar").onchange = e => api().perguntar_pasta(e.target.checked);
 $("#cfgLetras").onchange = e => api().definir_opcao("letras", e.target.checked);
@@ -6078,6 +6098,7 @@ $("#celNovo").onclick = async () => { celInfo(await api().celular_novo_codigo())
 /* =================================================================== assinar PDF */
 const as_ = { img: "", prop: 0.35, x: 0.58, y: 0.8, w: 0.3, pag: 0, total: 1, cor: "#111111", iniciado: false, tracos: 0 };
 function asIniciar() {
+  if (celAssinatura && !as_.img) setTimeout(() => { asUsar(celAssinatura); $("#asMsg").textContent = "Assinatura do celular. Arraste na página para o lugar certo."; }, 400);
   if (as_.iniciado) { asCarregarPagina(); return; }
   as_.iniciado = true;
   const c = $("#asPad"), g = c.getContext("2d");

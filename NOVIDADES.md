@@ -1,8 +1,7 @@
 ## Novidades
 
-- **Músicas com todos os dados:** álbum, faixa, disco, data, gênero, gravadora, ISRC, capa grande e letra, completados pela Apple Music e pelo Deezer
-- **Letras:** gravadas dentro da música e em .lrc (a letra acompanha a música no player), do LRCLIB ou do lyrics.ovh
-- Nova ferramenta **Pôr letra nas músicas**, e “Arrumar músicas” completa os dados que faltam
-- **Escolher o vídeo certo:** escreveu o nome em vez do link? Aparecem os resultados e você clica no certo
+- **Celular, muito mais:** veja a fila de downloads, ouça as músicas do PC, assine com o dedo e use as ferramentas (converter, diminuir, tirar fundo…) direto do celular
+- **Passar fotos e vídeos** do celular para o PC, separadas por mês e sem repetir
+- **Cabo USB:** conecte o celular pelo cabo, sem precisar de Wi-Fi
 
 Seus arquivos, histórico e configurações continuam do jeito que estão.
