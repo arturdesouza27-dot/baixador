@@ -824,6 +824,15 @@
   .arq-ren span { overflow-wrap: anywhere; } .arq-ren .igual { color: var(--fraco); } .arq-ren b { color: var(--suave); }
   .arq-zip { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.2rem; }
   .arq-zip h4 { margin: 0 0 .5rem; }
+  .rc-chips { display: flex; flex-wrap: wrap; gap: .45rem; }
+  .rc-chip { display: inline-flex; border: 1px solid var(--linha2); border-radius: 999px; overflow: hidden; }
+  .rc-chip button { font: inherit; background: none; color: inherit; border: 0; padding: .35rem .85rem; cursor: pointer; }
+  .rc-chip .rc-x { padding: .35rem .6rem .35rem .2rem; color: var(--fraco); }
+  .rc-chip.on { background: var(--forte); color: var(--inv); border-color: var(--forte); }
+  .rc-passos { margin: .3rem 0; padding-left: 1.4rem; }
+  .rc-passos li { padding: .35rem 0; border-top: 1px solid var(--linha); }
+  .rc-passos li span { display: inline-block; min-width: 16rem; }
+  .rc-passos li:first-child { border-top: 0; }
   .pc-btn { border-left: 0; border-right: 0; border-bottom: 0; cursor: pointer; }
   .pc-btn:hover { background: var(--fraco); }
   .pc-n { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -3271,6 +3280,7 @@ async function imagemDeSite(url) {
 }
 const TIPOS_FERR = { arte: ["imagem", "pdf"], pdf: ["pdf"], imagem: ["imagem"], video: ["video"], visual: ["imagem", "video"], midia: ["video", "audio"], foto_midia: ["imagem", "video", "audio"],
                     comprimivel: ["video", "audio", "imagem", "pdf", "documento", "planilha", "apresentacao", "ebook"] };
+TIPOS_FERR.receita = TIPOS_FERR.comprimivel;
 async function soltarArquivos(arqs, direto = false) {
   esconderSoltar();
   if (!arqs.length) return;
@@ -3708,6 +3718,10 @@ const FERRAMENTAS_EXTRA = [
     d: "Lista os programas instalados, com tamanho e data. Procure pelo nome e desinstale: o próprio desinstalador do programa confirma.", campos: [] },
   { id: "f_pc_inicio", nome: "Iniciar com o Windows", titulo: "Iniciar com o Windows", semArquivos: true, botao: "Ver",
     d: "Os programas que abrem sozinhos quando o PC liga. Desligue os que não precisa para o PC ligar mais rápido (dá para ligar de novo quando quiser).", campos: [] },
+  { id: "f_receitas", nome: "Receitas", titulo: "Receitas: vários passos de uma vez", arquivo: "receita", botao: "Fazer a receita",
+    d: "Junta vários passos num clique só: por exemplo, converter as fotos para JPG, diminuir e comprimir; ou deixar o vídeo em pé e mais leve. Use uma receita pronta ou monte e salve a sua.", campos: [] },
+  { id: "f_vigiada", nome: "Pasta vigiada", titulo: "Pasta vigiada", semArquivos: true, botao: "Vigiar",
+    d: "Escolha uma pasta e uma receita: tudo que você colocar ou baixar nela é feito sozinho (fotos viram JPG leves, vídeos ficam menores…) e vai para a subpasta Prontos.", campos: [] },
   { id: "f_arrumar", nome: "Arrumar uma pasta", titulo: "Arrumar uma pasta", semArquivos: true, botao: "Arrumar",
     d: "Separa os arquivos soltos de uma pasta (Downloads, Área de trabalho…) em pastas por tipo ou por data. Mostra antes o que vai mudar e dá para desfazer.", campos: [] },
   { id: "f_repetidos", nome: "Achar repetidos", titulo: "Achar arquivos repetidos", semArquivos: true, botao: "Procurar",
@@ -3738,6 +3752,7 @@ const ROT_ARQ = { pdf: ["Arquivos PDF", "Adicionar PDFs"], imagem: ["Imagens", "
                   midia: ["Vídeos ou músicas", "Adicionar arquivos"], foto_midia: ["Fotos, vídeos ou músicas", "Adicionar arquivos"],
                   comprimivel: ["Arquivos", "Adicionar arquivos"], visual: ["Imagens, GIFs ou vídeos", "Adicionar arquivos"],
                   arte: ["Logo ou arte (imagem ou PDF)", "Adicionar arquivo"] };
+Object.assign(ROT_ARQ, { receita: ["Arquivos (fotos, vídeos, músicas, PDF…)", "Adicionar arquivos"] });
 const FERR = Object.fromEntries([...FERRAMENTAS_PDF, ...FERRAMENTAS_EXTRA].map(f => [f.id, f]));
 let LISTA = FERRAMENTAS_PDF;
 const kitsSalvos = { pdf: { id: "reorganizar", arquivos: [] }, ferr: { id: "f_comprimir", arquivos: [] } };
@@ -3848,6 +3863,7 @@ const GRUPOS_FERR = {
          ["Projeto e cliente", ["f_painel", "f_apresentar", "f_caderno"]],
          ["Cálculos", ["f_lumi", "f_medidas"]],
          ["Fotos do ambiente", ["f_pintar"]],
+         ["Automático", ["f_receitas", "f_vigiada"]],
          ["Organizar arquivos", ["f_arrumar", "f_repetidos", "f_renomear", "f_arrumar_musicas", "f_zip"]],
          ["Computador", ["f_pc_checkup", "f_pc_limpar", "f_pc_espaco", "f_pc_programas", "f_pc_inicio"]]],
 };
@@ -3858,10 +3874,12 @@ const NAV_FG = { "Vídeo": ["vi", "legendar, GIF, vídeo para redes"], "Imagem":
   "Marca": ["ds", "kit, manual, vetorizar"], "Cores": ["ds", "paleta, contraste, CMYK, fundos"], "Fontes": ["ds", "achar, baixar, combinar"],
   "Impressão": ["ds", "conferir para a gráfica"], "Redes e recursos": ["ds", "tamanhos, mockups, ícones, fotos"],
   "Projeto e cliente": ["am", "painel, apresentação, caderno"], "Cálculos": ["am", "luz, medidas"], "Fotos do ambiente": ["am", "pintar parede"],
+  "Automático": ["arq", "receitas, pasta vigiada"],
   "Organizar arquivos": ["arq", "arrumar pasta, repetidos, renomear, ZIP"],
   "Computador": ["pc", "check-up, limpar, espaço, programas"] };
 function grupoDe(id) { const g = GRUPOS_FERR.ferr.find(([, ids]) => ids.includes(id)); return g ? g[0] : ""; }
-const CURTA = { f_arrumar: "Separa por tipo ou por data.", f_repetidos: "Arquivos iguais que ocupam espaço.",
+const CURTA = { f_receitas: "Vários passos com um clique só.", f_vigiada: "O que cair na pasta é feito sozinho.",
+  f_arrumar: "Separa por tipo ou por data.", f_repetidos: "Arquivos iguais que ocupam espaço.",
   f_renomear: "Numerar, trocar texto, data.", f_arrumar_musicas: "Pasta do álbum, capa e gênero.", f_zip: "Compactar ou abrir um .zip.",
   f_pc_checkup: "O que está bem e o que melhorar.", f_pc_limpar: "Temporários e Lixeira.",
   f_pc_espaco: "Pastas e arquivos que mais pesam.", f_pc_programas: "Ver e tirar programas.", f_pc_inicio: "O que abre sozinho quando o PC liga.",
@@ -4282,6 +4300,84 @@ const EXTRA_OP = {
   f_pintar: () => { if (pp.x == null) { pdfStatus("Clique na parede, na foto, para marcar onde pintar."); return null; } return { px: pp.x, py: pp.y }; },
 };
 LOCAL.f_medidas = medidasMostrar;
+/* =================================================================== RECEITAS E PASTA VIGIADA (0.48) */
+const rc = { cat: null, passos: [], nome: "" };
+function rcSalvas() { try { return JSON.parse(localStorage.getItem("bx_receitas") || "[]"); } catch (e) { return []; } }
+function rcGuardar(l) { localStorage.setItem("bx_receitas", JSON.stringify(l.slice(0, 30))); }
+async function rcCatalogo() { if (!rc.cat) rc.cat = await api().receitas_catalogo(); return rc.cat; }
+function rcNomePasso(id) { const p = (rc.cat.passos || []).find(x => x.id === id); return p ? p.nome : id; }
+function rcTodas() { return [...rc.cat.prontas.map(r => ({ ...r, pronta: true })), ...rcSalvas()]; }
+function rcOpcoesPassos() {
+  const g = [["Imagens", p => p.aceita.length === 1 && p.aceita[0] === "imagem"], ["Vídeos e músicas", p => p.aceita.every(t => t === "video" || t === "audio")], ["Qualquer arquivo", () => true]];
+  const usados = new Set();
+  return g.map(([n, f]) => { const l = rc.cat.passos.filter(p => !usados.has(p.id) && f(p)); l.forEach(p => usados.add(p.id));
+    return l.length ? `<optgroup label="${n}">${l.map(p => `<option value="${p.id}">${esc(p.nome)}</option>`).join("")}</optgroup>` : ""; }).join("");
+}
+async function rcMostrar() {
+  await rcCatalogo();
+  if (!pdf.atual || pdf.atual.id !== "f_receitas") return;
+  const todas = rcTodas();
+  relatorioMostrar(null, `<h4 style="margin-top:0">Escolha uma receita</h4>
+    <div class="rc-chips">${todas.map((r, k) => `<span class="rc-chip${rc.nome === r.nome ? " on" : ""}"><button type="button" data-rc="${k}" title="${esc(r.passos.map(rcNomePasso).join(" → "))}">${esc(r.nome)}</button>${r.pronta ? "" : `<button type="button" class="rc-x" data-rcx="${esc(r.nome)}" aria-label="Apagar a receita ${esc(r.nome)}">×</button>`}</span>`).join("")}</div>
+    <h4>Passos${rc.nome ? ` de “${esc(rc.nome)}”` : ""}</h4>
+    ${rc.passos.length ? `<ol class="rc-passos">${rc.passos.map((id, i) => `<li><span>${esc(rcNomePasso(id))}</span>
+      <button type="button" class="mini" data-up="${i}" aria-label="Subir"${i ? "" : " disabled"}>↑</button><button type="button" class="mini" data-down="${i}" aria-label="Descer"${i < rc.passos.length - 1 ? "" : " disabled"}>↓</button><button type="button" class="mini" data-del="${i}" aria-label="Tirar o passo">×</button></li>`).join("")}</ol>`
+      : '<p class="vazio">Escolha uma receita acima ou monte a sua adicionando passos.</p>'}
+    <div class="linha" style="gap:.6rem;margin-top:.5rem"><select id="rcAdd" style="width:auto"><option value="">+ Adicionar passo…</option>${rcOpcoesPassos()}</select>
+      ${rc.passos.length ? '<button type="button" class="btn" id="rcSalvar">Salvar como minha receita</button>' : ""}</div>
+    <p class="dica">Cada passo só mexe nos arquivos que combinam com ele: “Diminuir imagem” pula os vídeos, por exemplo. Os arquivos do meio do caminho não ficam salvos, só o resultado final. O original não muda.</p>`);
+  document.querySelectorAll("[data-rc]").forEach(b => b.onclick = () => { const r = todas[+b.dataset.rc]; rc.passos = [...r.passos]; rc.nome = r.nome; rcMostrar(); });
+  document.querySelectorAll("[data-rcx]").forEach(b => b.onclick = () => { if (!confirm(`Apagar a receita “${b.dataset.rcx}”?`)) return; rcGuardar(rcSalvas().filter(r => r.nome !== b.dataset.rcx)); if (rc.nome === b.dataset.rcx) rc.nome = ""; rcMostrar(); });
+  document.querySelectorAll("[data-up]").forEach(b => b.onclick = () => { const i = +b.dataset.up; [rc.passos[i - 1], rc.passos[i]] = [rc.passos[i], rc.passos[i - 1]]; rc.nome = ""; rcMostrar(); });
+  document.querySelectorAll("[data-down]").forEach(b => b.onclick = () => { const i = +b.dataset.down; [rc.passos[i + 1], rc.passos[i]] = [rc.passos[i], rc.passos[i + 1]]; rc.nome = ""; rcMostrar(); });
+  document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { rc.passos.splice(+b.dataset.del, 1); rc.nome = ""; rcMostrar(); });
+  $("#rcAdd").onchange = e => { if (!e.target.value) return; if (rc.passos.length >= 8) { aviso("No máximo 8 passos."); return; } rc.passos.push(e.target.value); rc.nome = ""; rcMostrar(); };
+  if ($("#rcSalvar")) $("#rcSalvar").onclick = () => {
+    const n = (prompt("Nome da receita:", rc.nome || "Minha receita") || "").trim().slice(0, 40); if (!n) return;
+    if (rc.cat.prontas.some(r => r.nome === n)) { aviso("Já existe uma receita pronta com esse nome."); return; }
+    rcGuardar([...rcSalvas().filter(r => r.nome !== n), { nome: n, passos: [...rc.passos] }]); rc.nome = n; aviso("Receita salva."); rcMostrar();
+  };
+}
+AO_VIVO.f_receitas = rcMostrar;
+EXTRA_OP.f_receitas = () => { if (!rc.passos.length) { pdfStatus("Escolha uma receita ou adicione pelo menos um passo."); return null; } return { passos: [...rc.passos] }; };
+
+/* ---- pasta vigiada */
+const vg = { nova: null, receita: "" };
+async function vgMostrar() {
+  await rcCatalogo();
+  const r = await api().vigiadas("lista");
+  if (!pdf.atual || pdf.atual.id !== "f_vigiada") return;
+  const todas = rcTodas(), l = r.itens || [];
+  relatorioMostrar(null, `${l.length ? `<div class="pc-lista">${l.map((v, k) => `<div class="pc-linha"><span class="pc-n"><b>📁 ${esc(v.pasta)}</b><small>${esc(v.nome ? v.nome + ": " : "")}${esc(v.passos.map(rcNomePasso).join(" → "))}</small></span>
+      <button type="button" class="mini" data-abre="${k}" title="Abrir a pasta" aria-label="Abrir a pasta">↗</button>
+      <label class="interruptor"><input type="checkbox" role="switch" data-lig="${k}"${v.ligada ? " checked" : ""}><span class="trilho" aria-hidden="true"></span><span class="sr">Vigiar ${esc(v.pasta)}</span></label>
+      <button type="button" class="mini" data-tira="${k}" aria-label="Parar de vigiar e tirar da lista">×</button></div>`).join("")}</div>`
+    : '<p class="vazio">Nenhuma pasta vigiada ainda.</p>'}
+    <h4>Vigiar uma pasta</h4>
+    <div class="arq-pasta"><span class="pc-n"><small>Pasta</small><b>${vg.nova ? esc(vg.nova) : "Nenhuma escolhida"}</b></span><button type="button" class="btn" id="vgPasta">${vg.nova ? "Trocar" : "Escolher pasta"}</button></div>
+    <div class="linha" style="gap:.6rem;margin-top:.6rem"><select id="vgReceita" style="width:auto"><option value="">O que fazer com o que cair nela…</option>${todas.map((x, k) => `<option value="${k}"${vg.receita === String(k) ? " selected" : ""}>${esc(x.nome)} (${esc(x.passos.map(rcNomePasso).join(" → "))})</option>`).join("")}</select>
+      <button type="button" class="btn btn-principal" id="vgOk">Começar a vigiar</button></div>
+    <p class="dica">Tudo que você colocar ou baixar nessa pasta passa sozinho pela receita, e o resultado vai para a subpasta <b>Prontos</b>. Os arquivos que já estavam lá não são mexidos. Funciona com o Baixador aberto (pode ficar minimizado). Para montar uma receita sua, use <b>Receitas</b>.</p>`);
+  const salvar = async nl => { const z = await api().vigiadas("definir", nl); if (z.erro) aviso(z.erro); vgMostrar(); };
+  document.querySelectorAll("[data-lig]").forEach(c => c.onchange = () => { l[+c.dataset.lig].ligada = c.checked; salvar(l); aviso(c.checked ? "Vigiando de novo." : "Pausado."); });
+  document.querySelectorAll("[data-tira]").forEach(b => b.onclick = () => { l.splice(+b.dataset.tira, 1); salvar(l); });
+  document.querySelectorAll("[data-abre]").forEach(b => b.onclick = () => api().abrir_pasta(l[+b.dataset.abre].pasta));
+  $("#vgPasta").onclick = async () => { const p = await api().escolher_pasta(vg.nova || ""); if (p) { vg.nova = p; vgMostrar(); } };
+  $("#vgReceita").onchange = e => vg.receita = e.target.value;
+  $("#vgOk").onclick = () => {
+    if (!vg.nova) { aviso("Escolha a pasta primeiro."); return; }
+    if (vg.receita === "") { aviso("Escolha o que fazer com os arquivos."); return; }
+    if (l.some(v => v.pasta === vg.nova)) { aviso("Essa pasta já está sendo vigiada."); return; }
+    const x = todas[+vg.receita];
+    l.push({ pasta: vg.nova, passos: x.passos, nome: x.nome, ligada: true }); vg.nova = null; vg.receita = "";
+    salvar(l); aviso("Pronto: a pasta está sendo vigiada.");
+  };
+}
+function vgEvento(e) {
+  if (e.ok) { aviso(`Pasta vigiada: ${e.arquivo} → ${e.criados.join(", ")}`); avisarSeLonge("Pasta vigiada", `${e.arquivo} ficou pronto em Prontos.`); }
+  else aviso(`Pasta vigiada: ${e.arquivo} não deu certo (${e.erro}).`);
+}
+LOCAL.f_vigiada = vgMostrar;
 /* baixar capas: busca enquanto digita, clique na capa para baixar */
 const cap = { t: 0, n: 0, itens: [] };
 function capasMostrar() {
@@ -4805,6 +4901,7 @@ window.app = {
     else if (e.tipo === "design_status") { $("#acharStatus").textContent = e.texto; barra($("#acharBarra"), e.pct); }
     else if (e.tipo === "pdf_status") pdfStatus(e.texto, e.pct);
     else if (e.tipo === "celular") celEvento(e);
+    else if (e.tipo === "vigiada") vgEvento(e);
     else if (e.tipo === "arq_prog") { const el = $("#arqProg"); if (el) el.textContent = e.pct != null ? `Trabalhando… ${e.pct}%` : `Lendo… ${e.arquivos.toLocaleString("pt-BR")} arquivos (${e.segundos} s)`; }
     else if (e.tipo === "pc_espaco") { const el = $("#pcProg"); if (el) el.textContent = `Medindo… ${e.arquivos.toLocaleString("pt-BR")} arquivos (${e.segundos} s)`; }
     else if (e.tipo === "pdf_fim") { pdfFim(e); avisarSeLonge(e.ok ? "Pronto" : "Não deu certo", e.ok ? `${(pdf.atual || {}).titulo || "Tarefa"}: ${e.arquivos.length} arquivo(s) criado(s)` : e.erro); }
@@ -5518,6 +5615,7 @@ const IC = {
 };
 const ICONE_FERR = { f_kit: "marca", f_manual: "pdf", f_vetorizar: "vetor", f_redes: "redes", f_grafica: "grafica", f_cmyk: "paleta",
   f_contraste: "contraste", f_fundos: "imagem", f_combinar: "fontes",
+  f_receitas: "raio", f_vigiada: "pasta",
   f_arrumar: "pasta", f_repetidos: "juntar", f_renomear: "texto", f_arrumar_musicas: "disco", f_zip: "comprimir",
   f_pc_checkup: "pc", f_pc_limpar: "lixo", f_pc_espaco: "disco", f_pc_programas: "pasta", f_pc_inicio: "raio",
   f_capas: "imagem", f_painel: "imagem", f_pintar: "paleta", f_lumi: "luz", f_medidas: "regua", f_caderno: "texto", f_apresentar: "pdf" };

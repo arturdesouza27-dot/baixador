@@ -492,6 +492,21 @@ Categoria nova na barra lateral, para cuidar do PC sem programas extras. Tudo ro
   Os que valem para todos os usuários do PC precisam de administrador: o app avisa e indica o
   Gerenciador de Tarefas.
 
+## Receitas e pasta vigiada
+
+Em **Arquivos → Automático**.
+
+- **Receitas:** vários passos com um clique só. Adicione os arquivos (fotos, vídeos, músicas, PDF…),
+  escolha uma receita pronta (**Fotos para mandar**, **Fotos para site**, **Vídeo para Reels**,
+  **Vídeo para WhatsApp**, **Só o áudio (MP3)**, **Imagens em PDF leve**) ou monte a sua com
+  **+ Adicionar passo** (converter, diminuir, tirar o fundo, vídeo em pé ou quadrado, GIF, legenda
+  automática, transcrever, comprimir), mude a ordem com ↑ ↓ e salve com um nome. Cada passo só
+  mexe nos arquivos que combinam com ele; só o resultado final é salvo e o original não muda.
+- **Pasta vigiada:** escolha uma pasta e uma receita. Tudo que você colocar ou baixar nela passa
+  sozinho pela receita e o resultado vai para a subpasta **Prontos**. Os arquivos que já estavam lá
+  não são mexidos. Funciona com o Baixador aberto (pode ficar minimizado); dá para pausar ou tirar
+  cada pasta da lista. O app avisa quando um arquivo fica pronto.
+
 ## Organizar arquivos
 
 Em **Arquivos → Organizar arquivos**. Tudo roda no seu PC e nada é apagado sem você escolher.

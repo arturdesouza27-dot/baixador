@@ -691,6 +691,9 @@ class Api:
             salvar_config(self._cfg)
         self._aplicar_pastas()
         threading.Thread(target=self._faxina, daemon=True).start()
+        self._vigia = None
+        if any(v.get("ligada", True) for v in self._cfg.get("vigiadas") or []):
+            threading.Timer(8, lambda: self.vigiadas("definir", self._cfg.get("vigiadas"))).start()
         import conversor
         conversor.usar_ffmpeg(self._ffmpeg)
         if os.name == "nt":
@@ -2491,6 +2494,24 @@ class Api:
         except Exception as e:  # noqa: BLE001
             return {"erro": str(e)[:300]}
         return {"erro": "Ação desconhecida."}
+
+    def receitas_catalogo(self):
+        import receitas
+        return receitas.catalogo()
+
+    def vigiadas(self, acao="lista", lista=None):
+        """Pastas vigiadas: [{pasta, passos, nome, ligada}]. Guardadas no config e ligadas ao abrir o app."""
+        if acao == "definir":
+            import receitas
+            lista = [{"pasta": str(v.get("pasta") or ""), "passos": [str(x) for x in v.get("passos") or []],
+                      "nome": str(v.get("nome") or "")[:80], "ligada": bool(v.get("ligada", True))}
+                     for v in (lista or []) if v.get("pasta") and os.path.isdir(v.get("pasta"))][:10]
+            self._cfg["vigiadas"] = lista
+            salvar_config(self._cfg)
+            if self._vigia is None:
+                self._vigia = receitas.Vigia(lambda **d: self._emitir("vigiada", **d))
+            self._vigia.definir(lista)
+        return {"itens": self._cfg.get("vigiadas") or []}
 
     def arquivos(self, acao, *args):
         """Organizar arquivos: arrumar, repetidos, renomear, musicas, zip, extrair, desfazer."""

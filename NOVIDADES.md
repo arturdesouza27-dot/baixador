@@ -1,11 +1,8 @@
 ## Novidades
 
-- **Organizar arquivos**, em Arquivos: cinco ferramentas novas
-- **Arrumar uma pasta:** separa os arquivos por tipo (Imagens, Vídeos, PDFs…) ou por data, e mostra antes o que vai mudar
-- **Achar repetidos:** acha arquivos iguais, mesmo com nomes diferentes, e manda os que você marcar para a Lixeira
-- **Renomear vários:** numerar, trocar texto, pôr a data ou mudar maiúsculas, vendo o nome novo antes
-- **Arrumar músicas:** pasta “Artista - Álbum”, nome da faixa, capa e gênero
-- **Compactar ou abrir ZIP**
-- Arrumar e renomear têm **Desfazer**
+- **Receitas**, em Arquivos → Automático: vários passos com um clique só
+- Receitas prontas: Fotos para mandar, Fotos para site, Vídeo para Reels, Vídeo para WhatsApp, Só o áudio, Imagens em PDF leve
+- Ou monte a sua (converter, diminuir, tirar o fundo, vídeo em pé, legenda, comprimir…) e salve com um nome
+- **Pasta vigiada:** tudo que cair numa pasta passa sozinho por uma receita e vai para a subpasta Prontos
 
 Seus arquivos, histórico e configurações continuam do jeito que estão.
