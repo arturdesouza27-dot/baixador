@@ -13,11 +13,6 @@ recentemente** (com Abrir, Abrir pasta e No celular) e se o celular está conect
 para o Início manda PDFs para o PDF e o resto para Converter. **Início**, no alto da barra lateral,
 volta para cá.
 
-**Previsão do tempo (opcional):** em Configurações → Geral → **Previsão do tempo no Início**, escreva
-sua cidade e clique em Salvar. O céu passa a mostrar nuvens ou chuva de verdade, a temperatura e os
-próximos 3 dias. Só o nome da cidade é enviado ao serviço gratuito Open-Meteo (sem conta, sem
-cadastro); deixe vazio para desligar.
-
 **Procurar (Ctrl+K):** a caixa no alto da barra lateral acha qualquer ferramenta: digite "tirar
 fundo", "juntar pdf", "mp3", "abnt"… e aperte Enter.
 
@@ -28,7 +23,7 @@ favoritas aparecem no topo da barra lateral e no Início.
 para ela; senão o app pergunta o que fazer (tirar o fundo, juntar, comprimir, converter, abrir nas
 ferramentas de texto, mandar para o celular…).
 
-**Tour:** na primeira vez aparece um tour rápido; para ver de novo: Configurações → Geral → **Ver o tour**.
+**Tour:** para ver onde fica cada coisa: Configurações → Geral → **Ver o tour** (ele não abre mais sozinho).
 
 A setinha **Voltar**, no canto de cima à esquerda (ou **Alt + ←**, ou o botão "voltar" do mouse),
 volta para a tela anterior, como num navegador.
@@ -54,8 +49,8 @@ vizinhas da mesma seção. Os cartões sobem um pouco ao passar o mouse e "abrem
 uma animação curta (se o Windows estiver com "mostrar animações" desligado, elas não aparecem).
 
 **Configurações**, no rodapé da barra lateral (ou Ctrl + vírgula), abre:
-**Geral** (**Salvar em**, a pasta dos downloads, **cor de destaque** (padrão, azul, verde, roxo,
-laranja ou rosa), **previsão do tempo no Início**, **avisar quando terminar** (aviso no canto da tela e ícone piscando na barra de
+**Geral** (**Onde salvar**, uma pasta para vídeos, músicas, design e ferramentas, **cor de destaque** (padrão, azul, verde, roxo,
+laranja ou rosa), **avisar quando terminar** (aviso no canto da tela e ícone piscando na barra de
 tarefas quando algo termina com o app minimizado, com botão **Testar**), tema, tamanho do texto, Spotify,
 botão direito do Windows e ajuda) e **Histórico**. **Atualizar** fica embaixo da barra lateral; uma bolinha
 vermelha avisa que tem versão nova.
@@ -105,13 +100,15 @@ e **No celular** (com "Mandar sozinho" ligado, vai para o celular sem clicar).
   Baixa até **3 ao mesmo tempo** (escolha em "Baixar ao mesmo tempo"). Dá para cancelar um item
   só (×) ou usar **Tentar de novo** nos que deram erro. Os erros aparecem em português.
 - **Abrir pasta:** quando cada item termina, aparecem os botões **Abrir** (toca o arquivo) e
-  **Abrir pasta** (abre o Explorador com o arquivo já selecionado).
+  **Abrir pasta** (abre o Explorador com o arquivo já selecionado). O **×** tira só aquele item da
+  lista (o arquivo continua salvo); **Tirar os prontos** limpa todos os que terminaram.
 - **Pôr na fila:** enquanto baixa, cole mais links e aperte o botão. Eles entram na mesma fila.
 - **Histórico:** tudo o que você baixou, com busca, **Abrir**, **Abrir pasta** e **Baixar de
   novo**. Tirar algo do histórico não apaga o arquivo.
 - **Arrastar e soltar:** arraste arquivos para a janela. PDFs vão para **PDF**, outros arquivos
   para **Converter** (ou para a ferramenta que estiver aberta) e listas `.txt`/`.csv` para
-  **Vídeos e músicas**. Também dá para arrastar um link do navegador.
+  **Vídeos e músicas**. Também dá para arrastar um link do navegador, ou uma imagem de um site
+  (ela é baixada para a pasta de Design, em "Imagens de sites").
 - **Aviso do Windows:** se o app estiver minimizado ou atrás de outra janela quando um download,
   uma conversão ou uma tarefa de PDF terminar, aparece um aviso no canto da tela.
 
@@ -165,11 +162,12 @@ Mantendo a qualidade:
 - Converter não melhora um arquivo que já perdeu qualidade antes (ex.: MP3 → FLAC fica do
   mesmo jeito, só maior).
 
-## Perguntar onde salvar
+## Onde salvar
 
-Em Configurações → Geral, **Perguntar onde salvar** vem ligado: todo download (vídeos, músicas, fontes,
-fotos, ícones, texturas, blocos de CAD, arquivos de sites e textos) pergunta a pasta antes. A janela já
-abre na última pasta que você usou. Desligado, tudo vai para a pasta de **Salvar em**.
+Em Configurações → Geral → **Onde salvar** você escolhe uma pasta para cada tipo de coisa:
+**Vídeos**, **Músicas**, **Design** (fontes, ícones, fotos, texturas, blocos de CAD, imagens de sites) e
+**Ferramentas** (quando a ferramenta não salva junto do arquivo original). O app salva direto nelas, sem
+perguntar. Quem quiser escolher a pasta a cada download pode ligar **Perguntar onde salvar**.
 
 ## Ferramentas (vídeo, imagem, texto, comprimir)
 
@@ -522,7 +520,6 @@ sendo testadas e podem mudar:
 - **Fundo do Início:** o céu que muda com a hora, um céu fixo (manhã, pôr do sol, noite) ou liso.
 - **O que aparece no Início:** desligue os blocos que você não usa (céu, link, categorias, favoritas,
   mais usadas, recentes e celular).
-- **Separar por tipo:** vídeos vão para a subpasta "Vídeos" e músicas para "Músicas".
 - **Som ao terminar:** um som curto quando um download ou uma ferramenta termina.
 - **Temas novos** (em Tema): Papel, Meia-noite e Café, e o **automático**, que segue o Windows ou
   fica claro de dia e escuro à noite.

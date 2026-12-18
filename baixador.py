@@ -673,6 +673,13 @@ class Api:
         self._baixando_link = False
         self._minis = {}
         self._atualizacao = None
+        self._ultimo_uso = time.time()
+        if not self._cfg.get("v41_pasta"):           # 0.41: para de perguntar onde salvar (dá para religar)
+            self._cfg["v41_pasta"] = True
+            self._cfg["perguntar_pasta"] = False
+            salvar_config(self._cfg)
+        self._aplicar_pastas()
+        threading.Thread(target=self._faxina, daemon=True).start()
         import conversor
         conversor.usar_ffmpeg(self._ffmpeg)
         if os.name == "nt":
@@ -727,8 +734,8 @@ class Api:
                 "spotify_ok": bool(self._cfg.get("spotify_id") and self._cfg.get("spotify_secret")),
                 "spotify_id": self._cfg.get("spotify_id", ""),
                 "celular_auto": bool(self._cfg.get("celular_auto")),
-                "perguntar_pasta": bool(self._cfg.get("perguntar_pasta", True)),
-                "pasta_por_tipo": bool(self._cfg.get("pasta_por_tipo")),
+                "perguntar_pasta": bool(self._cfg.get("perguntar_pasta", False)),
+                "pastas": self.pastas(),
             },
             "atualizado": "--atualizado" in sys.argv,
             "ffmpeg": bool(self._ffmpeg),
@@ -749,7 +756,7 @@ class Api:
     def _onde_salvar(self, sugestao):
         """Com "Perguntar onde salvar" ligado (padrão), abre a janela de escolher pasta antes de cada download.
         Devolve a pasta escolhida, ou None se a pessoa cancelar."""
-        if not self._cfg.get("perguntar_pasta", True) or not self._janela:
+        if not self._cfg.get("perguntar_pasta", False) or not self._janela:
             return sugestao
         inicio = self._cfg.get("ultima_pasta") or sugestao
         while inicio and not os.path.isdir(inicio):
@@ -761,9 +768,86 @@ class Api:
         salvar_config(self._cfg)
         return escolha
 
+    # ---------------------------------------------------------------- onde salvar
+    PASTAS = ("videos", "musicas", "design", "ferramentas")
+
+    def _pastas(self):
+        padrao = self._cfg.get("pasta") or os.path.join(os.path.expanduser("~"), "Downloads")
+        p = dict(self._cfg.get("pastas") or {})
+        return {"videos": p.get("videos") or padrao, "musicas": p.get("musicas") or padrao,
+                "design": p.get("design") or "", "ferramentas": p.get("ferramentas") or ""}
+
+    def _aplicar_pastas(self):
+        import design
+        design.PASTA_DESIGN = self._pastas()["design"] or None
+
+    def pastas(self):
+        import design
+        r = self._pastas()
+        r["design_padrao"] = design.pasta_downloads(padrao=True)
+        return r
+
+    def definir_pasta(self, tipo, caminho=""):
+        """Escolhe (ou limpa, com caminho vazio) a pasta de um tipo de coisa baixada."""
+        if tipo not in self.PASTAS:
+            return {"erro": "tipo desconhecido"}
+        caminho = (caminho or "").strip()
+        if caminho and not os.path.isdir(caminho):
+            try:
+                os.makedirs(caminho, exist_ok=True)
+            except OSError as e:
+                return {"erro": f"Pasta inválida: {e}"}
+        self._cfg.setdefault("pastas", {})[tipo] = caminho
+        if tipo == "videos" and caminho:
+            self._cfg["pasta"] = caminho
+        salvar_config(self._cfg)
+        self._aplicar_pastas()
+        return {"ok": True, "pastas": self.pastas()}
+
+    def escolher_pasta_tipo(self, tipo):
+        atual = self.pastas().get(tipo) or self.pastas().get("design_padrao") or ""
+        escolha = self.escolher_pasta(atual)
+        if not escolha:
+            return {"cancelado": True}
+        return self.definir_pasta(tipo, escolha)
+
+    # ---------------------------------------------------------------- memória
+    def _usou(self):
+        self._ultimo_uso = time.time()
+
+    def _faxina(self):
+        """Parado há uns minutos: solta as IAs carregadas e devolve memória ao Windows."""
+        import gc
+        limpo = False
+        while True:
+            time.sleep(60)
+            ocupado = self._ocupado or self._baixando or any(
+                it.get("estado") in ("esperando", "baixando", "processando") for it in list(self._itens.values()))
+            if ocupado:
+                self._ultimo_uso, limpo = time.time(), False
+                continue
+            if limpo or time.time() - self._ultimo_uso < 180:
+                continue
+            for mod, nome in (("legendas", "_modelo_aberto"), ("fundo", "_sessao")):
+                m = sys.modules.get(mod)
+                if m is not None and getattr(m, nome, None):
+                    getattr(m, nome).clear()
+            m = sys.modules.get("texto")
+            if m is not None:
+                m._SIN = None
+            self._minis.clear()
+            gc.collect()
+            if os.name == "nt":
+                try:
+                    h = ctypes.windll.kernel32.GetCurrentProcess()
+                    ctypes.windll.psapi.EmptyWorkingSet(h)
+                except Exception:  # noqa: BLE001
+                    pass
+            limpo = True
+
     def definir_opcao(self, chave, valor):
         """Opções simples guardadas no config.json (só as da lista)."""
-        if chave not in ("pasta_por_tipo",):
+        if chave not in ():
             return False
         self._cfg[chave] = bool(valor)
         salvar_config(self._cfg)
@@ -1010,6 +1094,46 @@ class Api:
             self._garantir_trabalhadores(int(self._cfg.get("paralelos") or 2))
         return True
 
+    def baixar_imagem_url(self, url):
+        """Imagem arrastada de um site: baixa para Design → Imagens de sites e devolve o caminho."""
+        import design
+        url = str(url or "").strip()
+        if not re.match(r"https?://", url, re.I):
+            return {"erro": "Isso não é o link de uma imagem."}
+        try:
+            with yt_dlp.YoutubeDL({"quiet": True, "logger": _LoggerMudo()}) as ydl:
+                r = ydl.urlopen(Request(url, headers={"User-Agent": "Mozilla/5.0"}))
+                tipo = (r.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+                dados = r.read(40 * 1024 * 1024 + 1)
+            if len(dados) > 40 * 1024 * 1024:
+                return {"erro": "A imagem é grande demais (mais de 40 MB)."}
+            ext = {"image/jpeg": ".jpg", "image/png": ".png", "image/gif": ".gif", "image/webp": ".webp",
+                   "image/avif": ".avif", "image/bmp": ".bmp", "image/svg+xml": ".svg"}.get(tipo)
+            if not ext:
+                return {"erro": "O link não é de uma imagem."}
+            nome = re.sub(r'[<>:"/\\|?*]', "_", os.path.splitext(os.path.basename(urllib.parse.urlparse(url).path))[0])[:80] or "imagem"
+            pasta = os.path.join(design.pasta_downloads(), "Imagens de sites")
+            os.makedirs(pasta, exist_ok=True)
+            destino = os.path.join(pasta, nome + ext)
+            n = 2
+            while os.path.exists(destino):
+                destino = os.path.join(pasta, f"{nome} ({n}){ext}")
+                n += 1
+            with open(destino, "wb") as f:
+                f.write(dados)
+            return {"caminho": destino, "tamanho": len(dados)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui baixar a imagem: {str(e)[:120]}"}
+
+    def tirar_item(self, iid):
+        """Tira um item que já terminou da lista (o arquivo baixado continua onde está)."""
+        with self._lock:
+            it = self._itens.get(iid)
+            if it and it["estado"] in ("pronto", "erro", "cancelado", "pulado"):
+                del self._itens[iid]
+                return True
+        return False
+
     def limpar_fila(self):
         """Tira da lista os itens que já terminaram."""
         with self._lock:
@@ -1118,43 +1242,6 @@ class Api:
         except Exception:  # noqa: BLE001
             return False
 
-    def tempo_previsao(self, cidade):
-        """Previsão do tempo para o céu do Início (Open-Meteo, grátis, sem chave).
-        Só é chamada quando a pessoa escreve uma cidade nas Configurações; manda só o nome da cidade
-        e, depois, a latitude/longitude aproximada dela."""
-        import urllib.request
-        cidade = str(cidade or "").strip()[:80]
-        if not cidade:
-            return {"erro": "sem cidade"}
-        cache = getattr(self, "_tempo_cache", None)
-        if cache and cache[0] == cidade.lower() and time.time() - cache[1] < 20 * 60:
-            return cache[2]
-
-        def pegar(url):
-            req = urllib.request.Request(url, headers={"User-Agent": "Baixador"})
-            with urllib.request.urlopen(req, timeout=12) as r:  # noqa: S310
-                return json.load(r)
-        try:
-            g = pegar("https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&format=json&name="
-                      + urllib.parse.quote(cidade))
-            achou = (g.get("results") or [None])[0]
-            if not achou:
-                return {"erro": "Não achei essa cidade. Confira o nome."}
-            lat, lon = round(float(achou["latitude"]), 2), round(float(achou["longitude"]), 2)
-            p = pegar("https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s&timezone=auto&forecast_days=4"
-                      "&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min"
-                      % (lat, lon))
-            atual, dia = p.get("current") or {}, p.get("daily") or {}
-            dias = [{"data": d, "codigo": c, "max": mx, "min": mn} for d, c, mx, mn in
-                    zip(dia.get("time", []), dia.get("weather_code", []), dia.get("temperature_2m_max", []),
-                        dia.get("temperature_2m_min", []))]
-            res = {"cidade": achou.get("name") or cidade, "temp": atual.get("temperature_2m"),
-                   "codigo": atual.get("weather_code"), "dia": atual.get("is_day", 1), "dias": dias}
-        except Exception:  # noqa: BLE001
-            return {"erro": "Sem internet, ou o serviço do tempo não respondeu."}
-        self._tempo_cache = (cidade.lower(), time.time(), res)
-        return res
-
     def notificar(self, titulo, texto):
         """Aviso do Windows (canto da tela) quando termina com o app minimizado."""
         if os.name != "nt":
@@ -1239,7 +1326,7 @@ class Api:
             return {"erro": "Cole pelo menos um link ou o nome de uma música."}
         pasta = p.get("pasta") or ""
         padrao = pasta
-        if self._cfg.get("perguntar_pasta", True):
+        if self._cfg.get("perguntar_pasta", False):
             pasta = self._onde_salvar(pasta)
             if not pasta:
                 return {"erro": "Cancelado: nenhuma pasta escolhida.", "cancelado": True}
@@ -1250,11 +1337,13 @@ class Api:
         tipo = p.get("tipo") if p.get("tipo") in FORMATOS else "Vídeo"
         formato = p.get("formato") if p.get("formato") in FORMATOS[tipo] else next(iter(FORMATOS[tipo]))
         pasta_musica = pasta
-        if self._cfg.get("pasta_por_tipo"):          # Recursos em teste: Vídeos e Músicas em pastas separadas
-            pasta_musica = os.path.join(pasta, "Músicas")
-            pasta = os.path.join(pasta, "Músicas" if tipo == "Áudio" else "Vídeos")
+        if not self._cfg.get("perguntar_pasta", False):      # 0.41: cada tipo na sua pasta (Configurações → Onde salvar)
+            pp = self._pastas()
+            pasta_musica = pp["musicas"]
+            pasta = pp["musicas"] if tipo == "Áudio" else pp["videos"]
             try:
                 os.makedirs(pasta, exist_ok=True)
+                os.makedirs(pasta_musica, exist_ok=True)
             except OSError as e:
                 return {"erro": f"Pasta inválida: {e}"}
 
@@ -1673,8 +1762,8 @@ class Api:
                     url = "data:image/jpeg;base64," + base64.b64encode(p.stdout).decode()
         except Exception:  # noqa: BLE001
             url = ""
-        if len(self._minis) > 300:
-            self._minis.clear()
+        if len(self._minis) > 60:
+            self._minis.pop(next(iter(self._minis)))
         self._minis[chave] = url
         return url
 
@@ -3278,7 +3367,7 @@ def ligar_downloads(api):
 
     def baixando(self, sender, args):
         try:
-            if api._cfg.get("perguntar_pasta", True):
+            if api._cfg.get("perguntar_pasta", False):
                 original(self, sender, args)            # janela "Salvar como" (começa em Downloads)
                 if args.Cancel:
                     return
@@ -3304,18 +3393,19 @@ def ligar_soltar(janela, api):
         return
 
     def soltar(e):
-        arquivos = [f.get("pywebviewFullPath") for f in (e.get("dataTransfer") or {}).get("files") or []]
-        arquivos = [a for a in arquivos if a]
-        if arquivos:
-            api._emitir("soltar", arquivos=api.infos_soltos(arquivos))
+        try:
+            arquivos = [f.get("pywebviewFullPath") for f in (e.get("dataTransfer") or {}).get("files") or []
+                        if isinstance(f, dict)]
+            arquivos = [a for a in arquivos if a][:500]
+            if arquivos:
+                api._emitir("soltar", arquivos=api.infos_soltos(arquivos))
+        except Exception as erro:  # noqa: BLE001
+            diagnostico.passo(f"soltar: {erro}")
 
-    def nada(_e):
-        pass
+    # Só o "drop" vai para o Python. O dragenter/dragover ficam na tela (JS): mandar cada movimento
+    # do mouse para cá travava o app ao arrastar.
     try:
-        doc = janela.dom.document
-        doc.events.dragenter += DOMEventHandler(nada, True, False)
-        doc.events.dragover += DOMEventHandler(nada, True, False, debounce=500)
-        doc.events.drop += DOMEventHandler(soltar, True, False)
+        janela.dom.document.events.drop += DOMEventHandler(soltar, True, False)
     except Exception as e:  # noqa: BLE001
         diagnostico.passo(f"arrastar e soltar indisponível: {e}")
 
@@ -3370,8 +3460,14 @@ def main():
     janela.events.shown += lambda: diagnostico.passo("janela apareceu na tela")
     janela.events.loaded += lambda: diagnostico.passo("página carregada")
     diagnostico.passo("abrindo a janela…")
+    # private_mode=False: sem isso o WebView2 apaga o que a tela guarda (favoritas, tour, cor…) a cada vez que abre
+    guardar = os.path.join(_dir_config(), "tela")
+    try:
+        os.makedirs(guardar, exist_ok=True)
+    except OSError:
+        guardar = None
     webview.start(ligar_soltar, (janela, api), debug=bool(os.environ.get("BAIXADOR_DEBUG")),
-                  icon=icone_janela())
+                  icon=icone_janela(), private_mode=False, storage_path=guardar)
     diagnostico.passo("janela fechada, fim.")
 
 

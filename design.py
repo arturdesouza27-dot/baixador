@@ -958,7 +958,12 @@ def achar_fonte(origem, caixa, texto, pc=True, google=True, progresso=None, canc
             "total": len(resultados)}
 
 
-def pasta_downloads():
+PASTA_DESIGN = None      # Configurações → Onde salvar → Design (o app preenche); vazio = Downloads
+
+
+def pasta_downloads(padrao=False):
+    if PASTA_DESIGN and not padrao:
+        return PASTA_DESIGN
     if os.name == "nt":
         try:
             import winreg

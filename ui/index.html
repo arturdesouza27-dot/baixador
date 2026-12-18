@@ -308,7 +308,7 @@
   .cartao-ferr { text-align: left; font: inherit; color: var(--texto); background: none; border: 1px solid var(--linha2);
                  border-radius: 2px; padding: .75rem .95rem .8rem; cursor: pointer; display: grid; gap: .2rem; align-content: start; }
   .cartao-ferr b { font-weight: 600; font-size: 1.02rem; }
-  .cartao-ferr span { color: var(--fraco); font-size: .84rem; font-style: italic; line-height: 1.35;
+  .cartao-ferr span { color: var(--fraco); font-size: .84rem; line-height: 1.35;
                       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .cartao-ferr:hover { border-color: var(--forte); background: var(--fundo2); }
   .cartao-ferr.ultimo { border-color: var(--forte); }
@@ -1096,7 +1096,7 @@
   .cat-card svg { grid-row: span 2; width: 2.5rem; height: 2.5rem; padding: .5rem; border-radius: 10px; background: var(--fundo); border: 1px solid var(--linha);
                   fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; box-sizing: border-box; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
   .cat-card b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .cat-card span { font-size: .8rem; color: var(--suave); font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cat-card span { font-size: .8rem; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cat-card:hover { border-color: var(--linha2); transform: translateY(-3px); box-shadow: 0 10px 24px rgba(0,0,0,.25); }
   .cat-card:hover svg { animation: pulinho .5s cubic-bezier(.2,.8,.2,1); }
   .cat-card:active { transform: scale(.97); }
@@ -1275,6 +1275,16 @@
   .ceu[data-liso] .ceu-estrelas, .ceu[data-liso] .ceu-astro, .ceu[data-liso] .ceu-nuvem, .ceu[data-liso] .ceu-chuva { display: none; }
   #p-inicio[data-sem~="ceu"] .ceu, #p-inicio[data-sem~="link"] :is(.in-link, .in-soltar), #p-inicio[data-sem~="cats"] :is(#inCatsRot, #inCats),
   #p-inicio[data-sem~="fav"] :is(#inFavRot, #inFav), #p-inicio[data-sem~="usadas"] :is(#inUsadasRot, #inUsadas), #p-inicio[data-sem~="baixo"] .in-baixo { display: none !important; }
+  /* 0.41 */
+  .onde-lista { display: grid; gap: .5rem; margin: .7rem 0 .9rem; }
+  .onde { display: grid; grid-template-columns: 9.5rem 1fr auto auto; gap: .5rem; align-items: center; }
+  .onde-nome small { display: block; color: var(--fraco); font-size: .76rem; line-height: 1.2; }
+  .onde input { min-width: 0; }
+  @media (max-width: 760px) { .onde { grid-template-columns: 1fr auto auto; } .onde-nome { grid-column: 1 / -1; } }
+  .in-atalho span, .item small, .sub-item[role="tab"] small { font-style: normal; }
+  #toast { position: fixed; left: 50%; bottom: 1.4rem; transform: translate(-50%, 1rem); opacity: 0; pointer-events: none; z-index: 80;
+    background: var(--fundo2); border: 1px solid var(--linha2); padding: .6rem 1.1rem; border-radius: 999px; transition: opacity .2s, transform .2s; max-width: 90vw; }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); }
 </style>
 </head>
 <body>
@@ -1371,14 +1381,22 @@
     </div>
     <section class="painel" id="p-geral" role="tabpanel" aria-labelledby="aba-geral" hidden>
       <div class="cartao cfg-pasta">
-        <b>Salvar em</b><small>A pasta onde os vídeos e as músicas baixados vão ficar. Playlists e álbuns do Spotify ganham uma subpasta com o nome da playlist.</small>
-        <label for="pasta" class="sr">Pasta</label>
-        <div class="linha">
-          <input type="text" id="pasta" class="cresce">
-          <button class="btn" id="btnPasta" aria-keyshortcuts="Control+O">Escolher</button>
-          <button class="btn" id="btnAbrir">Abrir pasta</button>
+        <b>Onde salvar</b><small>Cada tipo de coisa vai direto para a sua pasta, sem perguntar. Playlists e álbuns ganham uma subpasta com o nome deles.</small>
+        <div class="onde-lista">
+          <div class="onde"><span class="onde-nome"><b>Vídeos</b></span>
+            <label for="pasta" class="sr">Pasta dos vídeos</label><input type="text" id="pasta" class="cresce" readonly>
+            <button class="btn" id="btnPasta" aria-keyshortcuts="Control+O">Escolher</button><button class="btn" id="btnAbrir">Abrir</button></div>
+          <div class="onde"><span class="onde-nome"><b>Músicas</b></span>
+            <label for="pastaMusicas" class="sr">Pasta das músicas</label><input type="text" id="pastaMusicas" class="cresce" readonly>
+            <button class="btn" data-escolher="musicas">Escolher</button><button class="btn" data-abrir="musicas">Abrir</button></div>
+          <div class="onde"><span class="onde-nome"><b>Design</b><small>fontes, ícones, fotos, texturas, blocos</small></span>
+            <label for="pastaDesign" class="sr">Pasta do design</label><input type="text" id="pastaDesign" class="cresce" readonly>
+            <button class="btn" data-escolher="design">Escolher</button><button class="btn" data-abrir="design">Abrir</button></div>
+          <div class="onde"><span class="onde-nome"><b>Ferramentas</b><small>quando não salva junto do original</small></span>
+            <label for="pastaFerramentas" class="sr">Pasta das ferramentas</label><input type="text" id="pastaFerramentas" class="cresce" readonly>
+            <button class="btn" data-escolher="ferramentas">Escolher</button><button class="btn" data-abrir="ferramentas">Abrir</button></div>
         </div>
-        <label class="interruptor"><input type="checkbox" id="cfgPerguntar" role="switch" checked><span class="trilho" aria-hidden="true"></span>Perguntar onde salvar a cada download (vídeos, músicas, fontes, ícones, fotos, texturas, blocos, sites…)</label>
+        <label class="interruptor"><input type="checkbox" id="cfgPerguntar" role="switch"><span class="trilho" aria-hidden="true"></span>Perguntar onde salvar a cada download</label>
       </div>
       <div class="cfg-lista">
         <div class="cartao cfg-linha"><div><b>Cor de destaque</b><small>A cor dos botões principais e do que está selecionado.</small></div>
@@ -1386,9 +1404,6 @@
         <div class="cartao cfg-linha"><div><b>Avisar quando terminar</b><small>Com o app minimizado, mostra um aviso no canto da tela e faz o ícone piscar na barra de tarefas.</small></div>
           <div class="linha"><label class="interruptor"><input type="checkbox" id="cfgAvisar" role="switch" checked><span class="trilho" aria-hidden="true"></span><span class="sr">Avisar</span></label>
           <button class="btn" id="btnTestarAviso">Testar</button></div></div>
-        <div class="cartao cfg-linha cfg-tempo"><div><b>Previsão do tempo no Início</b><small>Só o nome da cidade é enviado (Open-Meteo, grátis). Vazio desliga.</small></div>
-          <form class="linha" id="cfgTempoForm"><label for="cfgCidade" class="sr">Cidade</label><input type="text" id="cfgCidade" placeholder="Ex.: Curitiba" autocomplete="off" spellcheck="false" maxlength="80">
-          <button class="btn" type="submit">Salvar</button></form></div>
         <div class="cartao cfg-linha"><div><b>Tour pelo app</b><small>Mostra de novo onde fica cada coisa.</small></div>
           <button class="btn" id="btnTour">Ver o tour</button></div>
         <div class="cartao cfg-linha"><div><b>Tema</b><small>As cores do app. “Automático” troca sozinho.</small></div>
@@ -1415,8 +1430,6 @@
               <option value="noite">Sempre noite</option><option value="liso">Liso, sem céu</option></select></div>
           <div class="cartao cfg-linha cfg-inicio"><div><b>O que aparece no Início</b><small>Desligue o que você não usa.</small></div>
             <div class="cfg-checks" id="cfgInicio"></div></div>
-          <div class="cartao cfg-linha"><div><b>Separar por tipo</b><small>Vídeos vão para a subpasta “Vídeos” e músicas para “Músicas”, dentro da pasta onde você salva.</small></div>
-            <label class="interruptor"><input type="checkbox" id="cfgPorTipo" role="switch"><span class="trilho" aria-hidden="true"></span><span class="sr">Separar por tipo</span></label></div>
           <div class="cartao cfg-linha"><div><b>Som ao terminar</b><small>Um som curto quando um download ou uma ferramenta termina.</small></div>
             <div class="linha"><label class="interruptor"><input type="checkbox" id="cfgSom" role="switch"><span class="trilho" aria-hidden="true"></span><span class="sr">Som ao terminar</span></label>
             <button class="btn" id="btnTestarSom">Ouvir</button></div></div>
@@ -1433,8 +1446,6 @@
           <h2 id="inTitulo">Olá! O que vamos fazer?</h2>
           <p class="sub">Cole um link, arraste arquivos para esta janela ou escolha uma categoria.</p>
         </div>
-        <div class="ceu-tempo" id="ceuTempo" hidden></div>
-        <button type="button" class="ceu-ligar" id="ceuLigar" hidden>Mostrar a previsão do tempo</button>
       </div>
       <div class="in-aviso" id="inAtualizado" hidden role="status"></div>
       <form class="cartao in-link" id="inForm">
@@ -3015,12 +3026,13 @@ function itemFila(e) {
     if (["esperando", "baixando", "processando"].includes(e.estado))
       ac.innerHTML = `<button class="mini" data-f="cancelar" aria-label="Cancelar ${nome}" title="Cancelar">×</button>`;
     else if (e.estado === "pronto" || e.estado === "pulado")
-      ac.innerHTML = (e.arquivo ? `<button class="btn" data-f="abrir">Abrir</button><button class="btn" data-f="cel" title="Mandar para o celular">No celular</button>` : "") + `<button class="btn" data-f="pasta">Abrir pasta</button>`;
-    else ac.innerHTML = `<button class="btn" data-f="denovo">Tentar de novo</button>`;
+      ac.innerHTML = (e.arquivo ? `<button class="btn" data-f="abrir">Abrir</button><button class="btn" data-f="cel" title="Mandar para o celular">No celular</button>` : "") + `<button class="btn" data-f="pasta">Abrir pasta</button>` + TIRAR(nome);
+    else ac.innerHTML = `<button class="btn" data-f="denovo">Tentar de novo</button>` + TIRAR(nome);
   }
   li._dados = e;
   resumoFila();
 }
+const TIRAR = nome => `<button class="mini" data-f="tirar" aria-label="Tirar ${nome} da lista" title="Tirar da lista (o arquivo continua salvo)">×</button>`;
 function dataBR(d) { const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d)/.exec(d || ""); return m ? `${m[3]}/${m[2]}/${m[1]} às ${m[4]}` : (d || ""); }
 function nomeArquivo(c) { return (c || "").split(/[\\/]/).pop(); }
 function resumoFila() {
@@ -3043,6 +3055,7 @@ $("#fila").addEventListener("click", ev => {
   else if (f === "pasta") api().mostrar_arquivo(e.arquivo || e.pasta);
   else if (f === "denovo") api().tentar_de_novo(e.id);
   else if (f === "cel") celMandar([e.arquivo], b);
+  else if (f === "tirar") { api().tirar_item(e.id); li.remove(); fila.delete(e.id); resumoFila(); if (!fila.size) $("#filaBloco").hidden = true; }
 });
 $("#filaLimpar").onclick = () => {
   api().limpar_fila();
@@ -3130,14 +3143,29 @@ window.addEventListener("drop", e => {
   if (temArquivos(e)) { e.preventDefault(); return; }               // arquivos: o programa entrega o caminho
   if (e.target.closest && e.target.closest("#reorgGrade")) return;
   const t = (e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain") || "").trim();
-  const links = t.split(/\s+/).filter(l => /^https?:\/\//i.test(l));
-  if (!links.length) return;
+  let links = t.split(/\s+/).filter(l => /^https?:\/\//i.test(l));
+  const html = e.dataTransfer.getData("text/html") || "", img = /<img[^>]+src=["']([^"']+)["']/i.exec(html);
+  if (img && /^https?:/i.test(img[1]) && (!links.length || /\.(png|jpe?g|gif|webp|avif|bmp)(\?|$)/i.test(img[1]))) {
+    e.preventDefault(); imagemDeSite(img[1]); return;      // imagem arrastada de um site
+  }
+  if (links.length === 1 && /\.(png|jpe?g|gif|webp|avif|bmp)(\?|$)/i.test(links[0])) { e.preventDefault(); imagemDeSite(links[0]); return; }
+  if (!links.length) { if (html || t) { e.preventDefault(); status("Não deu para usar isso. Salve a imagem no PC e arraste o arquivo."); } return; }
   e.preventDefault();
   if (!BAIXAR.includes(abaAtual())) irAba("links", false);
   const a = $("#links").value.trim(); $("#links").value = (a ? a + "\n" : "") + links.join("\n");
   detectar(); expandirSpotify(); if (BAIXAR.includes(abaAtual())) prepararPrevia();
   status(`${links.length} link(s) adicionado(s).`);
 });
+function aviso(texto) {
+  let el = $("#toast"); if (!el) { el = document.createElement("div"); el.id = "toast"; el.setAttribute("role", "status"); document.body.append(el); }
+  el.textContent = texto; el.classList.add("on"); clearTimeout(aviso.t); aviso.t = setTimeout(() => el.classList.remove("on"), 3500);
+}
+async function imagemDeSite(url) {
+  aviso("Baixando a imagem…");
+  const r = await api().baixar_imagem_url(url);
+  if (r && r.caminho) { aviso("Imagem salva: " + nomeArquivo(r.caminho)); soltarArquivos([{ caminho: r.caminho, nome: nomeArquivo(r.caminho), tipo: "imagem", tamanho: r.tamanho || 0 }]); }
+  else aviso((r && r.erro) || "Não consegui baixar essa imagem.");
+}
 const TIPOS_FERR = { arte: ["imagem", "pdf"], pdf: ["pdf"], imagem: ["imagem"], video: ["video"], visual: ["imagem", "video"], midia: ["video", "audio"], foto_midia: ["imagem", "video", "audio"],
                     comprimivel: ["video", "audio", "imagem", "pdf", "documento", "planilha", "apresentacao", "ebook"] };
 async function soltarArquivos(arqs, direto = false) {
@@ -3751,7 +3779,7 @@ function abrirFerramenta(id) {
   $("#pdfAddTxt").textContent = rot[1];
   $("#pdfBlocoArq").hidden = !!f.semArquivos;
   $("#pdfLinkBloco").hidden = !f.link; if (f.link) linksDaLista();
-  $("#pdfMesmaTxt").textContent = f.semArquivos ? "Salvar na pasta Downloads" : "Salvar na mesma pasta do original";
+  $("#pdfMesmaTxt").textContent = f.semArquivos ? (PASTAS.ferramentas ? "Salvar na pasta das ferramentas" : "Salvar na pasta Downloads") : "Salvar na mesma pasta do original";
   $("#pdfExecTxt").textContent = f.botao;
   const campos = f.campos || [];
   $("#pdfCartaoOp").hidden = !campos.length;
@@ -3896,7 +3924,7 @@ async function executarPdf() {
     const idx = Object.fromEntries(pdf.arquivos.map((a, i) => [a.caminho, i]));
     opcoes.paginas = pdf.pags.map(x => [idx[x.c], x.p, x.r]);
   }
-  const destino = $("#pdfMesma").checked ? "" : $("#pdfPasta").value;
+  const destino = $("#pdfMesma").checked ? (f.semArquivos ? (PASTAS.ferramentas || "") : "") : $("#pdfPasta").value;
   pdf.ocupado = true; $("#pdfExecutar").disabled = true; $("#pdfResultados").innerHTML = "";
   $("#pdfCancelar").hidden = pdf.kit !== "ferr";
   pdfStatus("Trabalhando…", null);
@@ -3937,7 +3965,7 @@ $("#pdfExecutar").onclick = executarPdf;
 $("#pdfCancelar").onclick = () => { api().ferr_cancelar(); pdfStatus("Cancelando…"); };
 $("#pdfMesma").addEventListener("change", e => {
   $("#pdfLinhaPasta").hidden = e.target.checked;
-  if (!e.target.checked && !$("#pdfPasta").value) $("#pdfPasta").value = $("#pasta").value;
+  if (!e.target.checked && !$("#pdfPasta").value) $("#pdfPasta").value = pastaDe("ferramentas") || $("#pasta").value;
 });
 $("#pdfEscolherPasta").onclick = async () => { const p = await api().escolher_pasta($("#pdfPasta").value); if (p) $("#pdfPasta").value = p; };
 
@@ -4179,7 +4207,7 @@ $("#convTodos").onchange = () => {
 };
 $("#convMesma").addEventListener("change", e => {
   $("#convLinhaPasta").hidden = e.target.checked;
-  if (!e.target.checked && !$("#convPasta").value) $("#convPasta").value = $("#pasta").value;
+  if (!e.target.checked && !$("#convPasta").value) $("#convPasta").value = pastaDe("ferramentas") || $("#pasta").value;
 });
 $("#convEscolherPasta").onclick = async () => { const p = await api().escolher_pasta($("#convPasta").value); if (p) $("#convPasta").value = p; };
 async function converter() {
@@ -4285,7 +4313,7 @@ async function iniciarApp() {
   atuMostrar({ atual: ini.build });
   if (ini.build) setTimeout(() => atuProcurar(true), 4000);
   aplicarTema(ini.cfg.tema || "escuro");
-  $("#cfgPorTipo").checked = !!ini.cfg.pasta_por_tipo;
+  pastasMostrar(ini.cfg.pastas);
   aplicarZoom(ini.cfg.zoom || 100);
   estado.tela = ["9:16", "16:9", "1:1", "4:5"].includes(ini.cfg.tela) ? ini.cfg.tela : ""; $("#tela").value = estado.tela;
   if (estado.tela) memoOp.f_formato_video = { formato: estado.tela };
@@ -4298,7 +4326,7 @@ async function iniciarApp() {
       "ffmpeg não encontrado: MP3, alta qualidade, cortes e conversão de vídeo não vão funcionar.", ini.ffmpeg ? "ok" : "aviso");
   if (!ini.deno) log("Deno não encontrado: alguns formatos do YouTube podem faltar.", "aviso");
   resumos();
-  $("#cfgPerguntar").checked = ini.cfg.perguntar_pasta !== false;
+  $("#cfgPerguntar").checked = ini.cfg.perguntar_pasta === true;
   if (ini.cfg.celular_auto) api().celular_ligar().then(r => { if (r && !r.erro) celInfo(r); });
   const abrir = ini.abrir || [];
   if (abrir.length && abrir.every(a => a.tipo === "pdf")) {
@@ -4316,7 +4344,17 @@ async function iniciarApp() {
 $("#cfgTema").innerHTML = TEMAS.map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join("");
 $("#cfgTema").value = estado.tema || "escuro";
 $("#cfgTema").onchange = e => { aplicarTema(e.target.value); salvarPrefs(); };
-$("#cfgPorTipo").onchange = e => api().definir_opcao("pasta_por_tipo", e.target.checked);
+/* 0.41: onde salvar */
+const PASTAS = {};
+function pastasMostrar(p) {
+  if (!p) return; Object.assign(PASTAS, p);
+  $("#pasta").value = p.videos || $("#pasta").value; $("#pastaMusicas").value = p.musicas || "";
+  $("#pastaDesign").value = p.design || p.design_padrao || ""; $("#pastaFerramentas").value = p.ferramentas || p.videos || "";
+}
+async function pastaEscolher(tipo) { const r = await api().escolher_pasta_tipo(tipo); if (r && r.pastas) { pastasMostrar(r.pastas); salvarPrefs(); resumos(); } }
+function pastaDe(tipo) { return tipo === "design" ? (PASTAS.design || PASTAS.design_padrao) : tipo === "ferramentas" ? (PASTAS.ferramentas || PASTAS.videos) : PASTAS[tipo]; }
+document.querySelectorAll("[data-escolher]").forEach(b => b.onclick = () => pastaEscolher(b.dataset.escolher));
+document.querySelectorAll("[data-abrir]").forEach(b => b.onclick = () => api().abrir_pasta(pastaDe(b.dataset.abrir)));
 $("#btnMais").onclick = () => { aplicarZoom(estado.zoom + 10); salvarPrefs(); };
 $("#btnMenos").onclick = () => { aplicarZoom(estado.zoom - 10); salvarPrefs(); };
 $("#btnAjuda").onclick = () => $("#dlgAjuda").showModal();
@@ -4324,7 +4362,7 @@ $("#btnSpotify").onclick = () => { $("#spRes").textContent = ""; $("#dlgSpotify"
 $("#btnColar").onclick = colar;
 $("#btnImportar").onclick = importar;
 $("#btnLimpar").onclick = () => { $("#links").value = ""; $("#avisoSpotify").hidden = true; detectar(); $("#links").focus(); };
-$("#btnPasta").onclick = escolherPasta;
+$("#btnPasta").onclick = () => pastaEscolher("videos");
 $("#btnAbrir").onclick = () => api().abrir_pasta($("#pasta").value);
 $("#btnBaixar").onclick = baixar;
 $("#btnCancelar").onclick = () => api().cancelar();
@@ -5043,7 +5081,7 @@ function inAnimar() {
 }
 async function inAbrir() {
   inUsadas(); inAnimar();
-  try { ceuAtualizar(); tempoAtualizar(); } catch (e) {}
+  try { ceuAtualizar(); } catch (e) {}
   const [r, c] = await Promise.all([api().historico(""), api().celular_estado()]);
   const itens = ((r && r.itens) || []).filter(e => e.existe).slice(0, 6);
   $("#inRecentesVazio").hidden = itens.length > 0;
@@ -5277,7 +5315,8 @@ const atu = { info: null, ocupado: false };
 function atuMostrar(info) {
   atu.info = info;
   const b = $("#btnAtualizar");
-  $("#nomeVersao").textContent = info && info.tem ? `versão 0.${info.nova} disponível` : (info && info.atual ? `versão 0.${info.atual} beta` : "beta");
+  $("#btnAtualizar").firstChild.textContent = info && info.tem ? "Atualizar " : "Versão ";
+  $("#nomeVersao").textContent = info && info.tem ? `para a 0.${info.nova}` : (info && info.atual ? `0.${info.atual} · procurar atualização` : "beta");
   b.classList.toggle("nova", !!(info && info.tem));
   $("#btnConfig").classList.toggle("nova", !!(info && info.tem));
 }
@@ -7535,38 +7574,7 @@ function ceuAtualizar() {
   const nome = prefLer("bx_nome", "").trim();
   $("#inTitulo").textContent = (H < 5 ? "Boa noite" : H < 12 ? "Bom dia" : H < 18 ? "Boa tarde" : "Boa noite") + (nome ? ", " + nome : "") + "! O que vamos fazer?";
 }
-function cidade() { try { return localStorage.getItem("bx_cidade") || ""; } catch (e) { return ""; } }
-async function tempoAtualizar(forcar) {
-  const c = cidade();
-  $("#ceuLigar").hidden = !!c;
-  if (!c) { ceu.tempo = null; $("#ceuTempo").hidden = true; ceuAtualizar(); return; }
-  if (!forcar && ceu.tempo && Date.now() - ceu.quando < 30 * 60 * 1000) { tempoDesenhar(); return; }
-  const r = await api().tempo_previsao(c);
-  ceu.tempo = r; ceu.quando = Date.now();
-  tempoDesenhar(); ceuAtualizar();
-}
-function tempoDesenhar() {
-  const t = ceu.tempo, el = $("#ceuTempo");
-  if (!t) { el.hidden = true; return; }
-  if (t.erro) { el.innerHTML = `<small>${esc(t.erro)}</small>`; el.hidden = false; return; }
-  const [, nome, ic] = tempoNome(t.codigo), noite = !t.dia && ic === "sol";
-  const SEM = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
-  el.innerHTML = `<div class="ceu-agora"><svg viewBox="0 0 24 24" aria-hidden="true">${TEMPO_IC[noite ? "lua" : ic]}</svg><b>${Math.round(t.temp)}°</b></div>
-    <div class="ceu-desc">${esc(nome)} · ${esc(t.cidade)}</div>
-    <div class="ceu-dias">${(t.dias || []).slice(1, 4).map(x => { const dd = new Date(x.data + "T12:00");
-      return `<span title="${esc(tempoNome(x.codigo)[1])}"><small>${SEM[dd.getDay()]}</small><svg viewBox="0 0 24 24" aria-hidden="true">${TEMPO_IC[tempoNome(x.codigo)[2]]}</svg><small>${Math.round(x.max)}° <i>${Math.round(x.min)}°</i></small></span>`; }).join("")}</div>`;
-  el.setAttribute("aria-label", `Tempo em ${t.cidade}: ${nome}, ${Math.round(t.temp)} graus`);
-  el.hidden = false;
-}
-$("#ceuLigar").onclick = () => { estado.abaAntesCfg = abaAtual(); irAba("geral", false); setTimeout(() => { $("#cfgCidade").focus(); }, 60); };
-$("#cfgCidade").value = cidade();
-$("#cfgTempoForm").onsubmit = e => {
-  e.preventDefault();
-  try { localStorage.setItem("bx_cidade", $("#cfgCidade").value.trim()); } catch (er) {}
-  ceu.tempo = null; tempoAtualizar(true);
-  const b = $("#cfgTempoForm button"); b.textContent = "Salvo ✓"; setTimeout(() => b.textContent = "Salvar", 2000);
-};
-setInterval(() => { if (abaAtual() === "inicio") { ceuAtualizar(); if (cidade()) tempoAtualizar(); } }, 60 * 1000);
+setInterval(() => { if (abaAtual() === "inicio") ceuAtualizar(); }, 60 * 1000);
 /* categorias no Início */
 function inCatsDesenhar() {
   $("#inCats").innerHTML = Object.entries(CAT_INFO).map(([k, c], j) =>
@@ -7686,7 +7694,7 @@ async function trabEsquema() {
 }
 
 favDesenhar();
-setTimeout(() => { let v = ""; try { v = localStorage.getItem("bx_tour"); } catch (e) {} if (v !== "v37" && abaAtual() === "inicio") tourComecar(); }, 1600);
+
 </script>
 </body>
 </html>
