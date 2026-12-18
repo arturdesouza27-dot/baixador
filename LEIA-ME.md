@@ -538,9 +538,14 @@ Categoria nova na barra lateral, para cuidar do PC sem programas extras. Tudo ro
   você já tem.
 - **Arrumar músicas** agora também completa álbum, faixa, ano, gênero e capa das que estão sem.
 - **Escolher o vídeo certo:** quando você escreve o nome (em vez de colar o link) e aperta Baixar,
-  aparecem os resultados com miniatura, canal e duração. Clique no certo, **Pule** ou deixe o app
-  escolher. O que o app escolheria aparece primeiro e marcado. As listas do Spotify e as importadas
-  continuam automáticas.
+  aparecem os resultados com miniatura, canal e duração. Marque um ou mais e clique em **Usar**,
+  **Pule** ou deixe o app escolher. O que o app escolheria aparece primeiro e já vem marcado. As
+  listas do Spotify e as importadas continuam automáticas.
+- **Pesquisar pelo nome:** em Baixar, escreva na caixa **Pesquisar pelo nome**. Os resultados
+  aparecem enquanto você escreve, sem apertar nada. Marque os que quiser e clique em **Baixar os
+  marcados** ou **Pôr na lista**. Se escrever um link ali, aperte `Enter` para pô-lo na lista.
+- **Vídeo e música juntos:** com **Vídeo** escolhido, ligue **Vídeo e música juntos**. Cada link sai
+  como vídeo (na pasta de Vídeos) e também como MP3 (na pasta de Músicas, com capa e dados).
 
 ## Playlist ou canal inteiro, e baixar mais tarde
 

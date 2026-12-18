@@ -838,6 +838,16 @@
   .esc-item img { width: 120px; aspect-ratio: 16/9; object-fit: cover; border-radius: 4px; flex: none; background: var(--linha); }
   .esc-item span { flex: 1; display: grid; gap: .2rem; overflow-wrap: anywhere; } .esc-item small { color: var(--fraco); }
   .esc-item em { font-size: .78rem; color: var(--suave); white-space: nowrap; }
+  /* 0.54: marcar vários resultados e a caixinha de pesquisa */
+  label.esc-item { cursor: pointer; } .esc-item input[type=checkbox] { flex: none; width: 1.15rem; height: 1.15rem; margin: 0; accent-color: currentColor; }
+  .esc-item:has(input:checked) { border-color: var(--forte); }
+  .busca-yt { margin-bottom: 1rem; }
+  .busca-yt .linha { gap: .5rem; }
+  .busca-yt input[type=search] { flex: 1; font-size: 1.02rem; padding: .65rem .85rem; }
+  .busca-res { max-height: 46vh; }
+  .busca-res img { width: 104px; }
+  .busca-acoes { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .4rem; }
+  .busca-acoes small { color: var(--fraco); margin-right: auto; }
   .agenda-bloco { margin-top: .8rem; } .agenda-bloco h3 { margin: 0 0 .3rem; font-size: 1rem; }
   .agenda-bloco ul { list-style: none; margin: 0; padding: 0; }
   .agenda-bloco li { display: flex; align-items: center; gap: .7rem; padding: .35rem 0; border-top: 1px solid var(--linha); }
@@ -1563,6 +1573,14 @@
     <section class="painel" id="p-links" role="tabpanel" aria-labelledby="aba-links" hidden>
       <h2>Baixar vídeos e músicas</h2>
       <p class="sub">YouTube, YouTube Music, Spotify ou o nome da música. Um por linha.</p>
+      <div class="cartao busca-yt" id="buscaYtCaixa">
+        <label for="buscaYt" class="rot">Pesquisar pelo nome</label>
+        <div class="linha"><input type="search" id="buscaYt" placeholder="Escreva o nome do vídeo ou da música…" autocomplete="off" spellcheck="false" aria-describedby="buscaYtMsg"></div>
+        <p class="dica" id="buscaYtMsg" role="status" style="margin:.45rem 0 0">Os resultados aparecem enquanto você escreve. Marque os que quiser.</p>
+        <ul class="esc-lista busca-res" id="buscaYtLista" hidden></ul>
+        <div class="busca-acoes" id="buscaYtAcoes" hidden><small id="buscaYtConta"></small>
+          <button type="button" class="btn" id="buscaYtPor">Pôr na lista</button><button type="button" class="btn-principal" id="buscaYtBaixar">Baixar os marcados</button></div>
+      </div>
       <div id="caixaLinks" class="cartao">
       <label for="links" class="sr">Links ou músicas, um por linha</label>
       <textarea id="links" spellcheck="false" aria-describedby="dicaLinks" rows="2"></textarea>
@@ -1666,6 +1684,7 @@
           </div>
         </div>
         <div class="opcoes largo">
+          <label class="interruptor" id="juntoRot" title="Baixa o vídeo e também um arquivo só de áudio (MP3) na pasta de Músicas"><input type="checkbox" id="junto" role="switch"><span class="trilho" aria-hidden="true"></span>Vídeo e música juntos</label>
           <label class="interruptor"><input type="checkbox" id="playlist" role="switch"><span class="trilho" aria-hidden="true"></span>Playlist inteira (YouTube)</label>
           <label class="interruptor"><input type="checkbox" id="legendas" role="switch"><span class="trilho" aria-hidden="true"></span>Legendas (PT/EN)</label>
           <label class="ao-mesmo">Baixar ao mesmo tempo
@@ -2656,7 +2675,8 @@
     <h2 id="escT">Qual é o certo?</h2>
     <p>Você escreveu: <b id="escTermo"></b></p>
     <ul class="esc-lista" id="escLista"></ul>
-    <div class="acoes"><button type="button" class="btn" id="escAuto">Deixar o app escolher</button><button type="button" class="btn" id="escPular">Pular este</button><button type="button" class="btn" id="escCancelar">Cancelar</button></div>
+    <p class="dica" style="margin:0">Marque um ou mais. O que o app escolheria já vem marcado.</p>
+    <div class="acoes"><button type="button" class="btn-principal" id="escUsar">Usar o marcado</button><button type="button" class="btn" id="escAuto">Deixar o app escolher</button><button type="button" class="btn" id="escPular">Pular este</button><button type="button" class="btn" id="escCancelar">Cancelar</button></div>
   </div>
 </dialog>
 <dialog id="dlgPlaylist" class="dlg-pl" aria-labelledby="plT">
@@ -2907,7 +2927,7 @@ function irAba(nome, focar = true) {
   if (BAIXAR.includes(nome)) conferirAreaTransferencia();
   $("#areaBaixar").hidden = !BAIXAR.includes(nome);
   if (nome === "links") {
-    $("#p-links .sub").after($("#caixaLinks"));
+    $("#p-links .sub").after($("#buscaYtCaixa")); $("#buscaYtCaixa").after($("#caixaLinks"));
     if ($("#telaCaixa").parentElement !== $("#lugarTelaLinks")) { $("#lugarTelaLinks").appendChild($("#telaCaixa")); $("#infoLinks").prepend($("#tituloPrevia")); }
   } else if (nome === "trecho") {
     $("#lugarLinksTrecho").appendChild($("#caixaLinks"));
@@ -3091,6 +3111,7 @@ function preencherFormatos(tipo, escolhido) {
   for (const f of FORMATOS[tipo]) sel.add(new Option(f, f));
   if (escolhido && FORMATOS[tipo].includes(escolhido)) sel.value = escolhido;
   $("#campoTela").hidden = tipo !== "Vídeo";
+  if ($("#juntoRot")) $("#juntoRot").hidden = tipo !== "Vídeo";
   $("#dicaGif").hidden = !/^GIF/.test(sel.value);
   $("#dicaGif").textContent = tipo === "GIF" ? "GIFs do Twitter/X, Giphy e Tenor saem como .gif. De um vídeo comum, escolha um trecho curto (até uns 10 segundos)." : "O GIF sai sem som e fica pesado: escolha um trecho curto (até uns 10 segundos).";
   atualizarMoldura();
@@ -3157,7 +3178,7 @@ function pedidoBaixar(linhas) {
   const corte = $("#cortar").checked ? { inicio: $("#inicio").value, fim: $("#fim").value } : null;
   return { linhas, tipo: estado.tipo, formato: $("#formato").value, pasta: $("#pasta").value,
            playlist: $("#playlist").checked, legendas: $("#legendas").checked, corte,
-           paralelos: +$("#paralelos").value,
+           paralelos: +$("#paralelos").value, junto: estado.tipo === "Vídeo" && $("#junto").checked,
            enquadrar: estado.tela && estado.tipo === "Vídeo" ? { ...opTela(), formato: estado.tela } : null };
 }
 async function baixar() {
@@ -3167,7 +3188,7 @@ async function baixar() {
   if (termos.length) {
     const esc = await escolherResultados(termos);
     if (esc === false) { status("Cancelado."); return; }
-    linhas = linhas.flatMap(l => !(l in esc) ? [l] : esc[l] ? [esc[l]] : []);
+    linhas = linhas.flatMap(l => !(l in esc) ? [l] : esc[l] ? [].concat(esc[l]) : []);
     $("#links").value = linhas.join("\n"); detectar();
     if (!linhas.filter(l => !l.startsWith("#")).length) { status("Nada para baixar."); return; }
   }
@@ -5101,7 +5122,7 @@ $("#btnAbrir").onclick = () => api().abrir_pasta($("#pasta").value);
 $("#btnBaixar").onclick = baixar;
 /* 0.50: ao escrever um nome (sem link), mostrar os resultados e deixar escolher o certo */
 var linhasAuto = new Set();      // linhas que vieram do Spotify ou de lista importada: continuam automáticas
-const esc50 = { fila: [], i: 0, escolhas: {}, fim: null };
+const esc50 = { fila: [], i: 0, escolhas: {}, fim: null, itens: [] };
 function precisaEscolher(l) {
   return l && !l.startsWith("#") && !/^https?:\/\//i.test(l) && !/^spotify:/i.test(l) && !linhasAuto.has(l);
 }
@@ -5119,21 +5140,87 @@ async function escMostrar() {
   let r; try { r = await api().pesquisar(termo, estado.tipo); } catch (e) { r = { erro: String(e) }; }
   if (esc50.i !== n || !$("#dlgEscolher").open) return;
   if (r.erro) { $("#escLista").innerHTML = `<li class="vazio">${esc(r.erro)} O app vai procurar sozinho na hora de baixar.</li>`; return; }
-  $("#escLista").innerHTML = r.itens.map((x, k) => `<li><button type="button" class="esc-item${x.sugerido ? " sug" : ""}" data-k="${k}">
+  esc50.itens = r.itens;
+  $("#escLista").innerHTML = r.itens.map((x, k) => itemResultado(x, k, x.sugerido)).join("");
+  $("#escLista").querySelectorAll("input").forEach(c => c.onchange = escConta);
+  escConta();
+  const prim = $("#escLista input"); if (prim) prim.focus();
+}
+function itemResultado(x, k, marcado) {
+  return `<li><label class="esc-item${x.sugerido ? " sug" : ""}"><input type="checkbox" data-k="${k}"${marcado ? " checked" : ""} aria-label="${esc(x.titulo)}">
     <img src="${esc(x.miniatura)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'"><span><b>${esc(x.titulo)}</b><small>${esc([x.canal, plDur(x.duracao), x.fonte].filter(Boolean).join(" · "))}</small></span>
-    ${x.sugerido ? '<em>o app escolheria este</em>' : ""}</button></li>`).join("");
-  $("#escLista").querySelectorAll("[data-k]").forEach(b => b.onclick = () => { esc50.escolhas[termo] = r.itens[+b.dataset.k].url; escProximo(); });
-  const prim = $("#escLista [data-k]"); if (prim) prim.focus();
+    ${x.sugerido ? '<em>o app escolheria este</em>' : ""}</label></li>`;
+}
+function escConta() {
+  const n = $("#escLista").querySelectorAll("input:checked").length;
+  $("#escUsar").disabled = !n; $("#escUsar").textContent = n > 1 ? `Usar os ${n} marcados` : "Usar o marcado";
 }
 function escProximo() {
   esc50.i++;
   if (esc50.i < esc50.fila.length) { escMostrar(); return; }
   $("#dlgEscolher").close(); const f = esc50.fim; esc50.fim = null; f && f(esc50.escolhas);
 }
+$("#escUsar").onclick = () => {
+  const urls = [...$("#escLista").querySelectorAll("input:checked")].map(c => esc50.itens[+c.dataset.k].url);
+  if (!urls.length) return; esc50.escolhas[esc50.fila[esc50.i]] = urls; escProximo();
+};
 $("#escPular").onclick = () => { esc50.escolhas[esc50.fila[esc50.i]] = null; escProximo(); };
 $("#escAuto").onclick = () => escProximo();
 $("#escCancelar").onclick = () => { $("#dlgEscolher").close(); const f = esc50.fim; esc50.fim = null; f && f(false); };
 $("#dlgEscolher").addEventListener("cancel", e => { e.preventDefault(); $("#escCancelar").click(); });
+
+/* 0.54: caixinha de pesquisa: busca enquanto escreve, marca vários e baixa ou põe na lista */
+const by = { seq: 0, timer: 0, itens: [], termo: "" };
+function byMsg(t, carregando) { $("#buscaYtMsg").textContent = t; $("#buscaYtMsg").classList.toggle("carregando", !!carregando); }
+function byConta() {
+  const n = $("#buscaYtLista").querySelectorAll("input:checked").length;
+  $("#buscaYtConta").textContent = n ? `${n} marcado${n > 1 ? "s" : ""}` : "Marque os que quiser";
+  $("#buscaYtPor").disabled = $("#buscaYtBaixar").disabled = !n;
+  $("#buscaYtBaixar").textContent = n > 1 ? `Baixar os ${n}` : "Baixar o marcado";
+}
+async function byBuscar() {
+  const termo = $("#buscaYt").value.trim(), seq = ++by.seq;
+  if (termo.length < 2) { $("#buscaYtLista").hidden = $("#buscaYtAcoes").hidden = true; byMsg("Os resultados aparecem enquanto você escreve. Marque os que quiser."); return; }
+  if (/^https?:\/\/|^spotify:/i.test(termo)) { byMsg("Isso é um link: aperte Enter para pôr na lista."); $("#buscaYtLista").hidden = $("#buscaYtAcoes").hidden = true; return; }
+  byMsg(`Procurando “${termo}”…`, true);
+  let r; try { r = await api().pesquisar(termo, estado.tipo); } catch (e) { r = { erro: String(e) }; }
+  if (seq !== by.seq) return;            // a pessoa continuou escrevendo: vale a busca mais nova
+  if (r.erro) { byMsg(r.erro); $("#buscaYtLista").hidden = $("#buscaYtAcoes").hidden = true; return; }
+  // os já marcados continuam marcados se aparecerem de novo
+  const marcados = new Set([...$("#buscaYtLista").querySelectorAll("input:checked")].map(c => by.itens[+c.dataset.k] && by.itens[+c.dataset.k].url));
+  by.itens = r.itens; by.termo = termo;
+  $("#buscaYtLista").innerHTML = r.itens.map((x, k) => itemResultado(x, k, marcados.has(x.url))).join("");
+  $("#buscaYtLista").querySelectorAll("input").forEach(c => c.onchange = byConta);
+  $("#buscaYtLista").hidden = $("#buscaYtAcoes").hidden = false;
+  byMsg(`${r.itens.length} resultado(s) para “${termo}”.`); byConta();
+}
+function byMarcados() { return [...$("#buscaYtLista").querySelectorAll("input:checked")].map(c => by.itens[+c.dataset.k].url); }
+function byPor() {
+  const urls = byMarcados(); if (!urls.length) return [];
+  const a = $("#links").value.trim(), ja = new Set(a.split("\n").map(l => l.trim()));
+  const novos = urls.filter(u => !ja.has(u));
+  $("#links").value = (a ? a + "\n" : "") + novos.join("\n"); detectar();
+  $("#buscaYtLista").querySelectorAll("input:checked").forEach(c => c.checked = false); byConta();
+  return novos;
+}
+$("#junto").checked = localStorage.getItem("bx_junto") === "1";
+$("#junto").onchange = e => localStorage.setItem("bx_junto", e.target.checked ? "1" : "0");
+$("#buscaYt").addEventListener("input", () => { clearTimeout(by.timer); by.timer = setTimeout(byBuscar, 450); });
+$("#buscaYt").addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  e.preventDefault(); clearTimeout(by.timer);
+  const t = $("#buscaYt").value.trim();
+  if (/^https?:\/\/|^spotify:/i.test(t)) { const a = $("#links").value.trim(); $("#links").value = (a ? a + "\n" : "") + t; detectar(); $("#buscaYt").value = ""; byBuscar(); aviso("Link posto na lista."); return; }
+  byBuscar();
+});
+$("#buscaYtPor").onclick = () => { const n = byPor(); aviso(n.length ? `${n.length} posto(s) na lista.` : "Já estavam na lista."); };
+$("#buscaYtBaixar").onclick = async () => {
+  const urls = byMarcados(); if (!urls.length) return;
+  $("#buscaYtLista").querySelectorAll("input:checked").forEach(c => c.checked = false); byConta();
+  const r = await api().iniciar(pedidoBaixar(urls));
+  if (r && r.ok) { status(r.somado ? "Adicionado à fila." : "Começando…", "", r.somado ? undefined : null); $("#filaBloco").hidden = false; aviso(`${urls.length} na fila.`); }
+  else if (r && r.erro) { status("! " + r.erro); aviso(r.erro); }
+};
 
 /* ---- pôr letra nas músicas (ferramenta de arquivos) */
 const lt50 = { arqs: [], sobrescrever: false };

@@ -1389,6 +1389,7 @@ class Api:
             os.makedirs(pasta, exist_ok=True)
         except OSError as e:
             return {"erro": f"Pasta inválida: {e}"}
+        escolhida = pasta
         tipo = p.get("tipo") if p.get("tipo") in FORMATOS else "Vídeo"
         formato = p.get("formato") if p.get("formato") in FORMATOS[tipo] else next(iter(FORMATOS[tipo]))
         pasta_musica = pasta
@@ -1489,6 +1490,15 @@ class Api:
             self._produtores += 1
             threading.Thread(target=self._produzir, args=(trabalhos, lote), daemon=True).start()
             self._garantir_trabalhadores(paralelos)
+        # 0.54: "vídeo e música": os mesmos itens também em áudio (na pasta de Músicas)
+        # (nomes e Spotify já saem em áudio: só os links de vídeo ganham a cópia em música)
+        so_videos = [l for l in linhas if l.startswith("#") or (re.match(r"https?://", l, re.I) and not spotify_id(l))]
+        if p.get("junto") and tipo == "Vídeo" and not lote["gif"] and any(not l.startswith("#") for l in so_videos):
+            guardado = (self._cfg.get("tipo"), self._cfg.get("formato"))
+            self.iniciar({**p, "linhas": so_videos, "tipo": "Áudio", "formato": FORMATO_MUSICA_PADRAO, "junto": False, "enquadrar": None,
+                          "legendas": False, "pasta": escolhida, "_agendado": True})
+            self._cfg["tipo"], self._cfg["formato"] = guardado
+            salvar_config(self._cfg)
         return {"ok": True, "somado": somando}
 
     # ---------------------------------------------------------------- arquivos (PDF e conversor)
