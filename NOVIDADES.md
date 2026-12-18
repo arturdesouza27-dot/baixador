@@ -1,7 +1,6 @@
 ## Novidades
 
-- **Celular, muito mais:** veja a fila de downloads, ouça as músicas do PC, assine com o dedo e use as ferramentas (converter, diminuir, tirar fundo…) direto do celular
-- **Passar fotos e vídeos** do celular para o PC, separadas por mês e sem repetir
-- **Cabo USB:** conecte o celular pelo cabo, sem precisar de Wi-Fi
+- **Usar fora de casa:** use o celular com o PC de qualquer lugar (4G ou outro Wi-Fi), por um endereço seguro do Cloudflare
+- Só entra quem tem o código longo do QR; o código de 4 números não vale pela internet
 
 Seus arquivos, histórico e configurações continuam do jeito que estão.

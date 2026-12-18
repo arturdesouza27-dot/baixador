@@ -3346,7 +3346,7 @@ $c = $tm.GetCurrentAccessPointConfiguration()
             pasta = os.path.join(self._cfg.get("pasta") or os.path.join(os.path.expanduser("~"), "Downloads"),
                                  "Do celular")
             self._celular = celular.Ponte(pasta, aviso=self._emitir, porta=dados.get("porta"), token=dados.get("token"),
-                                          pin=dados.get("pin"), ip=dados.get("ip"))
+                                          pin=dados.get("pin"), ip=dados.get("ip"), token_remoto=dados.get("token_remoto"))
             self._celular.ao_pedir = self._pedido_celular
             self._celular.ao_texto = self._texto_celular
             self._celular.ao_fila = self._fila_celular
@@ -3366,10 +3366,10 @@ $c = $tm.GetCurrentAccessPointConfiguration()
         info["qr"] = self._qr_svg(info["url"])
         info["auto"] = bool(self._cfg.get("celular_auto"))
         info["pasta"] = p.pasta_recebidos
-        return info
+        return self._com_fora(p, info)
 
     def _guardar_celular(self, p):
-        novo = {"porta": p.porta, "token": p.token, "pin": p.pin, "ip": p.ip_pedido}
+        novo = {"porta": p.porta, "token": p.token, "pin": p.pin, "ip": p.ip_pedido, "token_remoto": p.token_remoto}
         if self._cfg.get("celular") != novo:
             self._cfg["celular"] = novo
             salvar_config(self._cfg)
@@ -3397,9 +3397,55 @@ $c = $tm.GetCurrentAccessPointConfiguration()
         info = p.info()
         info["auto"] = bool(self._cfg.get("celular_auto"))
         info["pasta"] = p.pasta_recebidos
+        return self._com_fora(p, info)
+
+    def _com_fora(self, p, info):
+        t = getattr(self, "_tunel", None)
+        info["fora"] = ""
+        if p.tunel and t and t.ligado:
+            info["fora"] = f"{p.tunel}/c/{p.token_remoto}/"
+            info["qr_fora"] = self._qr_svg(info["fora"])
         return info
 
+    def celular_remoto(self, ligar=True):
+        """Acesso de fora de casa: liga/desliga o túnel do Cloudflare para o servidor do celular."""
+        import remoto
+        t = getattr(self, "_tunel", None)
+        p = getattr(self, "_celular", None)
+        if not ligar:
+            if t:
+                t.desligar()
+            if p:
+                p.tunel = None
+            diagnostico.passo("celular: fora de casa desligado")
+            return {"ok": True}
+        info = self.celular_ligar()
+        if info.get("erro"):
+            return info
+        p = self._celular
+        if not t:
+            t = self._tunel = remoto.Tunel(os.path.join(_dir_config(), "ferramentas"), aviso=self._aviso_tunel)
+            import atexit
+            atexit.register(t.desligar)
+        self._emitir("remoto", fase="ligando", pct=0)
+        try:
+            url = t.ligar(p.porta, progresso=lambda pct: self._emitir("remoto", fase="baixando", pct=pct))
+        except Exception as e:  # noqa: BLE001
+            p.tunel = None
+            return {"erro": str(e)[:200]}
+        p.tunel = url
+        diagnostico.passo("celular: fora de casa ligado")
+        self._guardar_celular(p)
+        return self._com_fora(p, {"ok": True})
+
+    def _aviso_tunel(self, tipo, **dados):
+        p = getattr(self, "_celular", None)
+        if p:
+            p.tunel = None
+        self._emitir(tipo, **dados)
+
     def celular_desligar(self):
+        self.celular_remoto(False)
         p = getattr(self, "_celular", None)
         if p:
             p.desligar()
@@ -3407,6 +3453,7 @@ $c = $tm.GetCurrentAccessPointConfiguration()
 
     def celular_novo_codigo(self):
         """Troca o código secreto: o celular antigo deixa de entrar e é preciso ler o QR de novo."""
+        self.celular_remoto(False)
         p = getattr(self, "_celular", None)
         if p:
             p.desligar()

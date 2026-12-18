@@ -2540,6 +2540,13 @@
               <p class="dica" style="margin:.35rem 0 0">Sem Wi-Fi em casa ou na rua: o PC cria uma rede só para o celular.</p>
               <button type="button" class="btn" id="celUsb" style="margin-top:.6rem" title="Ligue o celular no PC pelo cabo">Conectar pelo cabo USB</button>
               <p class="dica" style="margin:.35rem 0 0">Ligue o cabo e ative no celular: <b>Android</b> → Configurações → Rede → Ponto de acesso → <b>Ancoragem USB</b>; <b>iPhone</b> → Ajustes → <b>Acesso Pessoal</b>. Depois clique no botão e leia o código de novo. Mais rápido e não depende do Wi-Fi.</p>
+              <button type="button" class="btn" id="celFora" style="margin-top:.6rem" title="Usar o celular com o PC mesmo longe de casa">Usar fora de casa</button>
+              <p class="dica" style="margin:.35rem 0 0">Liga um endereço seguro pela internet (Cloudflare, grátis). O PC precisa ficar ligado e com internet. O endereço muda cada vez que você liga.</p>
+              <div id="celForaCaixa" hidden>
+                <div class="cel-qr-img"><img id="celQrFora" alt="QR Code para usar fora de casa"></div>
+                <p class="dica">Leia este código no celular <b>enquanto está em casa</b> e adicione a página à tela inicial. Depois funciona de qualquer lugar. Não mande este código para ninguém: quem tiver ele entra no seu PC.</p>
+                <div class="links-mini"><button type="button" id="celForaCopiar">Copiar o endereço</button><button type="button" id="celForaDesligar">Desligar fora de casa</button></div>
+              </div>
               <div id="celRotCaixa" hidden>
                 <div class="cel-qr-img cel-qr-wifi"><img id="celQrWifi" alt="QR Code da rede Wi-Fi do PC"></div>
                 <p class="dica"><b>1.</b> No celular, aponte a câmera para este código para entrar na rede <b id="celSsid"></b> (senha <b id="celSenha" style="user-select:all"></b>).<br><b>2.</b> Depois leia o código grande acima.</p>
@@ -4975,6 +4982,10 @@ window.app = {
     else if (e.tipo === "design_status") { $("#acharStatus").textContent = e.texto; barra($("#acharBarra"), e.pct); }
     else if (e.tipo === "pdf_status") pdfStatus(e.texto, e.pct);
     else if (e.tipo === "celular") celEvento(e);
+    else if (e.tipo === "remoto") {
+      if (e.fase === "baixando") $("#celFora").textContent = `Baixando o programa do túnel… ${e.pct}%`;
+      else if (e.fase === "caiu") { celMostrarFora({}); aviso("O acesso de fora de casa caiu. Clique em “Usar fora de casa” de novo."); log("Fora de casa: a conexão caiu.", "aviso"); }
+    }
     else if (e.tipo === "vigiada") vgEvento(e);
     else if (e.tipo === "agendado") { aviso(e.ok ? `Começou o download agendado: ${e.resumo}` : `O download agendado não começou: ${e.erro}`); avisarSeLonge("Download agendado", e.ok ? `Começou: ${e.resumo}` : e.erro); agendaCarregar(); }
     else if (e.tipo === "arq_prog") { const el = $("#arqProg"); if (el) el.textContent = e.pct != null ? `Trabalhando… ${e.pct}%` : `Lendo… ${e.arquivos.toLocaleString("pt-BR")} arquivos (${e.segundos} s)`; }
@@ -6010,6 +6021,7 @@ function celInfo(r) {
   $("#celEstadoTxt").textContent = !r.ligado ? "Desligado" : cel.conectado ? `Celular conectado${r.aparelho && r.aparelho !== "celular" ? " (" + r.aparelho + ")" : ""}` : "Esperando o celular abrir a página";
   $("#r-celular").textContent = !r.ligado ? "pelo Wi-Fi de casa" : cel.conectado ? "celular conectado" : "esperando o celular";
   $("#navCelPonto").hidden = !cel.conectado;
+  if ("fora" in r) celMostrarFora(r); else if (!r.ligado) celMostrarFora({});
   if (r.enviados) {
     $("#celEnviadosVazio").hidden = r.enviados.length > 0;
     $("#celEnviados").innerHTML = r.enviados.map(a => `<li><span class="cel-nb"><span class="nome" title="${esc(a.caminho)}">${esc(a.nome)}</span>
@@ -6088,6 +6100,19 @@ $("#celUsb").onclick = async () => {
   if (r.erro) { aviso(r.erro); return; }
   celInfo(r); aviso("Cabo encontrado. Leia o código de novo no celular."); log(`Celular pelo cabo USB: ${r.usb}`, "ok");
 };
+function celMostrarFora(r) {
+  $("#celForaCaixa").hidden = !r.fora; cel.fora = r.fora || "";
+  if (r.qr_fora && $("#celQrFora").src !== r.qr_fora) $("#celQrFora").src = r.qr_fora;
+}
+$("#celFora").onclick = async () => {
+  const b = $("#celFora"); b.disabled = true; b.textContent = "Ligando… (a primeira vez demora um pouco)";
+  const r = await api().celular_remoto(true);
+  b.disabled = false; b.textContent = "Usar fora de casa";
+  if (r.erro) { aviso(r.erro); log("Fora de casa: " + r.erro, "aviso"); return; }
+  celMostrarFora(r); aviso("Pronto! Leia o código novo no celular."); log("Celular: acesso de fora de casa ligado.", "ok");
+};
+$("#celForaCopiar").onclick = () => { navigator.clipboard.writeText(cel.fora || "").then(() => aviso("Endereço copiado. Abra só no seu celular.")); };
+$("#celForaDesligar").onclick = async () => { await api().celular_remoto(false); celMostrarFora({}); aviso("Acesso de fora de casa desligado."); };
 $("#celRotDesligar").onclick = async () => { await api().celular_roteador(false); $("#celRotCaixa").hidden = true; aviso("Rede do PC desligada."); };
 $("#cfgPerguntar").onchange = e => api().perguntar_pasta(e.target.checked);
 $("#cfgLetras").onchange = e => api().definir_opcao("letras", e.target.checked);

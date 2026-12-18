@@ -340,6 +340,21 @@ Ligue o celular no PC com o cabo e ative no celular a **Ancoragem USB** (Android
 Rede → Hotspot e ancoragem) ou o **Acesso Pessoal** (iPhone). Depois clique em **Conectar pelo cabo USB**
 no app: aparece um QR Code novo, que funciona pelo cabo, sem Wi-Fi.
 
+### Usar fora de casa
+
+Clique em **Usar fora de casa** (em Celular). O app liga um endereço seguro pela internet, pelo
+Cloudflare (grátis, sem cadastro). Na primeira vez ele baixa o programa do túnel (uns 40 MB) do site
+oficial do Cloudflare no GitHub.
+
+- Leia o QR Code novo com o celular **ainda em casa** e adicione a página à tela inicial. Depois
+  funciona de qualquer lugar, no 4G ou em outro Wi-Fi.
+- O PC precisa ficar ligado, com o Baixador aberto e com internet.
+- O endereço muda cada vez que você liga: é preciso ler o QR Code de novo.
+- **Segurança:** de fora só entra quem tem o código longo do QR. O código de 4 números não funciona
+  pela internet. Não mande o QR nem o endereço para ninguém. **Desligar fora de casa** fecha na hora,
+  e **Gerar código novo** troca o código.
+- Arquivos muito grandes (mais de 100 MB) podem não passar pelo endereço de fora; em casa não há limite.
+
 ## Design (em teste)
 
 O Design tem três áreas, escolhidas no topo: **Design gráfico**, **Ambientes (SketchUp, 3D)** e

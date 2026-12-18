@@ -71,10 +71,13 @@ def _livre(caminho):
 class Ponte:
     """O servidor. `aviso(tipo, **dados)` é chamado quando algo muda (para a tela do PC)."""
 
-    def __init__(self, pasta_recebidos, aviso=None, porta=None, token=None, pin=None, ip=None):
+    def __init__(self, pasta_recebidos, aviso=None, porta=None, token=None, pin=None, ip=None, token_remoto=None):
         self.pasta_recebidos = pasta_recebidos
         self.aviso = aviso or (lambda *a, **k: None)
         self.token = token or secrets.token_urlsafe(9)
+        # 0.52: código longo, só para o endereço de fora de casa (o túnel)
+        self.token_remoto = token_remoto if token_remoto and len(token_remoto) >= 32 else secrets.token_urlsafe(32)
+        self.tunel = None         # endereço https do túnel, quando ligado
         self.pin = pin if pin and re.fullmatch(r"\d{4}", str(pin)) else novo_pin()
         self.porta_pedida = porta or PORTA_PADRAO
         self.porta = None
@@ -231,9 +234,16 @@ class Ponte:
             def _rota(self):
                 partes = urllib.parse.urlsplit(self.path)
                 pedacos = [p for p in partes.path.split("/") if p]
+                # de fora de casa (pelo túnel) só vale o código longo; o PIN e o código curto, não
+                remoto = bool(self.headers.get("Cf-Connecting-Ip") or self.headers.get("Cf-Ray")) or (
+                    bool(ponte.tunel) and self.client_address[0] in ("127.0.0.1", "::1"))
                 if not pedacos or pedacos == ["pin"]:
-                    return "#" + "/".join(pedacos), {}
-                if len(pedacos) < 2 or pedacos[0] != "c" or not secrets.compare_digest(pedacos[1], ponte.token):
+                    return ("#fora" if remoto else "#" + "/".join(pedacos)), {}
+                if len(pedacos) < 2 or pedacos[0] != "c":
+                    return None, {}
+                certo = secrets.compare_digest(pedacos[1].encode(), ponte.token_remoto.encode()) or (
+                    not remoto and secrets.compare_digest(pedacos[1].encode(), ponte.token.encode()))
+                if not certo:
                     return None, {}
                 return "/".join(pedacos[2:]), urllib.parse.parse_qs(partes.query)
 
@@ -266,6 +276,8 @@ class Ponte:
                 rota, q = self._rota()
                 if rota is None:
                     return self._resp(404, "Endereço não encontrado. Leia o QR Code de novo no Baixador.")
+                if rota == "#fora":
+                    return self._resp(200, PAGINA_FORA, "text/html; charset=utf-8")
                 if rota.startswith("#"):
                     return self._resp(200, PAGINA_PIN, "text/html; charset=utf-8")
                 if rota == "":
@@ -358,6 +370,8 @@ class Ponte:
                 rota, q = self._rota()
                 if rota is None:
                     return self._resp(404, "Endereço não encontrado.")
+                if rota == "#fora":
+                    return self._resp(403, json.dumps({"erro": "De fora de casa, leia o QR Code no PC."}), "application/json")
                 if rota == "#pin":
                     try:
                         tam = min(int(self.headers.get("Content-Length", "0")), 200)
@@ -542,6 +556,13 @@ def novo_pin():
 
 
 # ---------------------------------------------------------------------- página do código (endereço curto)
+PAGINA_FORA = """<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Baixador</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#000;color:#f2f2f2;
+font:16px/1.45 system-ui,sans-serif}main{width:min(22rem,88vw);text-align:center}h1{font:italic 600 2rem Georgia,serif}
+p{color:#9a9a9a}</style></head><body><main><h1>Baixador</h1>
+<p>Para entrar de fora de casa, leia o QR Code de <b>Usar fora de casa</b> no PC, em “Celular”.</p></main></body></html>"""
+
 PAGINA_PIN = r"""<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
