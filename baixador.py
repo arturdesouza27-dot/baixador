@@ -2491,6 +2491,34 @@ class Api:
             return {"erro": str(e)[:300]}
         return {"erro": "Ação desconhecida."}
 
+    def texturas_net(self, busca="", site="todos", pagina=1):
+        import grafico
+        try:
+            return grafico.texturas_net(busca, site, pagina)
+        except grafico.ErroGrafico as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui buscar: {str(e)[:150]}"}
+
+    def textura_net_baixar(self, site, ident, nome=""):
+        """Baixa a imagem da textura (só a cor, para design) para Design → Texturas → <site>."""
+        import design
+        import grafico
+        nomes = {"textureninja": "Texture Ninja", "ambientcg": "ambientCG", "polyhaven": "Poly Haven"}
+        if site not in nomes:
+            return {"erro": "Site desconhecido."}
+        pasta = os.path.join(design.pasta_downloads(), "Texturas", nomes[site])
+        try:
+            if site == "textureninja":
+                c = grafico.tn_baixar(ident, pasta)
+            else:
+                c = design.baixar_textura(site, ident, "4K", pasta, False)[0]
+            return {"caminho": c, "tamanho": os.path.getsize(c)}
+        except (grafico.ErroGrafico, design.ErroDesign) as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui baixar: {str(e)[:150]}"}
+
     def textureholic_lista(self):
         import grafico
         try:

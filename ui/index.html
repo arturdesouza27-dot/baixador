@@ -826,7 +826,9 @@
   .pc-entrar:hover { text-decoration: underline; }
   .th-ordem { display: flex; align-items: center; gap: .5rem; margin-top: .6rem; }
   .th-ordem select { width: auto; }
-  #thLista .tex-info small { display: block; color: var(--suave); font-size: .8rem; }
+  #tbLista .tex-info { flex-direction: column; align-items: flex-start; gap: .1rem; }
+  #tbLista .tex-img img { aspect-ratio: 1; object-fit: cover; }
+  #thLista .tex-info small, #tbLista .tex-info small { display: block; color: var(--suave); font-size: .8rem; }
   .cel-qr-wifi { width: min(100%, 11rem); margin-top: .7rem; }
   .cel-texto-veio { white-space: pre-wrap; word-break: break-word; max-height: 8rem; overflow: auto; background: var(--fundo); border: 1px solid var(--linha); border-radius: 8px; padding: .5rem .7rem; margin-top: .3rem; }
   .cel-pode { grid-column: 1 / -1; }
@@ -1951,11 +1953,29 @@
       <!-- ---------- Texturas de design gráfico ---------- -->
       <div role="tabpanel" id="dz-texgraf" aria-labelledby="dzb-texgraf" hidden>
         <h2>Texturas para design gráfico</h2>
-        <p class="sub">Papel, papel amassado, kraft, granulado, ruído, retícula, poeira, grunge… feitas aqui no seu PC, em alta resolução e sem emenda (repetem sem aparecer a junta). Ou baixe as do Textureholic, em até 6000 px.</p>
+        <p class="sub">Papel, papel amassado, kraft, granulado, ruído, retícula, poeira, grunge… feitas aqui no seu PC, em alta resolução e sem emenda (repetem sem aparecer a junta). Ou baixe da internet: Textureholic, Texture Ninja, ambientCG e Poly Haven, direto no app.</p>
         <div class="segmentos" role="radiogroup" aria-label="De onde" id="tgModo" style="margin-bottom:1rem">
           <button type="button" role="radio" aria-checked="true" data-v="criar">Criar aqui</button>
           <button type="button" role="radio" aria-checked="false" data-v="th" tabindex="-1">Textureholic</button>
-          <button type="button" role="radio" aria-checked="false" data-v="net" tabindex="-1">Da internet (Unblast)</button>
+          <button type="button" role="radio" aria-checked="false" data-v="busca" tabindex="-1">Buscar em sites</button>
+          <button type="button" role="radio" aria-checked="false" data-v="net" tabindex="-1">Unblast</button>
+        </div>
+        <div id="tgBusca" hidden>
+          <div class="cartao fontes-filtros">
+            <fieldset class="radios fonte-cat" id="tbSite" aria-label="Site">
+              <label><input type="radio" name="tbsite" value="todos" checked><span>Todos</span></label>
+              <label><input type="radio" name="tbsite" value="textureninja"><span>Texture Ninja</span></label>
+              <label><input type="radio" name="tbsite" value="ambientcg"><span>ambientCG</span></label>
+              <label><input type="radio" name="tbsite" value="polyhaven"><span>Poly Haven</span></label>
+            </fieldset>
+            <input type="search" id="tbBusca" placeholder="Procurar (papel, concreto, ferrugem, madeira, tecido…)" autocomplete="off">
+            <div class="links-mini" id="tbAtalhos" style="margin-top:.5rem"></div>
+          </div>
+          <p class="dica" id="tbInfo" role="status" aria-live="polite"></p>
+          <ul class="tex-lista galeria" id="tbLista" aria-label="Texturas encontradas"></ul>
+          <div class="acoes" style="justify-content:center"><button class="btn" id="tbMais" hidden>Mostrar mais</button></div>
+          <p class="dica">Esses três sites são de domínio público (CC0): pode usar de graça, até em trabalho pago, sem dar crédito. “Baixar” salva a imagem em Design → Texturas.
+            Outros sites bons (abrem no navegador, o download é por lá): <a href="#" data-link="https://www.lostandtaken.com/" data-fora>Lost and Taken</a> · <a href="#" data-link="https://www.rawpixel.com/category/53/public-domain" data-fora>rawpixel (domínio público)</a></p>
         </div>
         <div id="tgTh" hidden>
           <div class="cartao fontes-filtros">
@@ -6166,7 +6186,44 @@ $("#tgSalvar").onclick = async () => {
   $("#tgStatus [data-mostrar]").onclick = () => api().mostrar_arquivo(r.caminho);
   log("Textura salva: " + r.caminho, "ok");
 };
-segmento("#tgModo", v => { $("#tgCriar").hidden = v !== "criar"; $("#tgNet").hidden = v !== "net"; $("#tgTh").hidden = v !== "th"; if (v === "th") thMostrar(); if (v === "net" && !gr.net.tg.feito) { gr.net.tg.feito = true; galeria("tg"); } });
+segmento("#tgModo", v => { $("#tgCriar").hidden = v !== "criar"; $("#tgNet").hidden = v !== "net"; $("#tgTh").hidden = v !== "th"; if (v === "th") thMostrar(); $("#tgBusca").hidden = v !== "busca"; if (v === "busca" && !tb.feito) { tb.feito = true; tbBuscar(); } if (v === "net" && !gr.net.tg.feito) { gr.net.tg.feito = true; galeria("tg"); } });
+/* buscar em vários sites de textura (só os que deixam baixar assim) */
+const tb = { feito: false, pagina: 1, pedido: 0, mostrados: 0 };
+const TB_ATALHOS = ["papel", "concreto", "ferrugem", "madeira", "metal", "tecido", "pedra", "tinta", "parede", "tijolo"];
+$("#tbAtalhos").innerHTML = TB_ATALHOS.map(t => `<button type="button" data-t="${t}">${t}</button>`).join("");
+$("#tbAtalhos").querySelectorAll("button").forEach(b => b.onclick = () => { $("#tbBusca").value = b.dataset.t; tbBuscar(); });
+const TB_NOMES = { textureninja: "Texture Ninja", ambientcg: "ambientCG", polyhaven: "Poly Haven" };
+async function tbBuscar(mais) {
+  if (!mais) { tb.pagina = 1; tb.mostrados = 0; $("#tbLista").innerHTML = ""; }
+  const meu = ++tb.pedido, site = (document.querySelector('input[name="tbsite"]:checked') || {}).value || "todos";
+  $("#tbInfo").textContent = "Procurando…"; $("#tbMais").hidden = true;
+  const r = await api().texturas_net($("#tbBusca").value.trim(), site, tb.pagina);
+  if (meu !== tb.pedido) return;
+  if (r.erro) { $("#tbInfo").textContent = r.erro; return; }
+  tb.mostrados += r.itens.length;
+  $("#tbInfo").textContent = (r.total ? `${r.total.toLocaleString("pt-BR")} textura(s) encontrada(s).` : "Nada encontrado. Tente outra palavra (dá para escrever em português).") + (r.avisos.length ? " " + r.avisos.join(" ") : "");
+  for (const it of r.itens) {
+    const li = document.createElement("li");
+    li.innerHTML = `<button type="button" class="tex-img" aria-label="Ver ${esc(it.nome)} no site"><img loading="lazy" alt="" src="${esc(it.miniatura)}"></button>
+      <div class="tex-info"><b title="${esc(it.nome)}">${esc(it.nome)}</b><small>${esc([TB_NOMES[it.site], it.info].filter(Boolean).join(" · "))}</small></div>
+      <div class="tex-acoes"><button class="btn" data-b>Baixar</button></div>`;
+    li.querySelector(".tex-img").onclick = () => api().abrir_link(it.pagina);
+    const b = li.querySelector("[data-b]");
+    b.onclick = async () => {
+      b.disabled = true; b.textContent = "Baixando…";
+      const z = await api().textura_net_baixar(it.site, it.id, it.nome);
+      b.disabled = false;
+      if (z.erro) { b.textContent = "Baixar"; aviso(z.erro); return; }
+      b.textContent = "✓ Abrir pasta"; b.onclick = () => api().mostrar_arquivo(z.caminho); aviso(`Textura salva (${tamanho(z.tamanho)}).`);
+    };
+    $("#tbLista").appendChild(li);
+  }
+  $("#tbMais").hidden = !r.itens.length || tb.mostrados >= r.total;
+}
+let tbEsp = 0;
+$("#tbBusca").addEventListener("input", () => { clearTimeout(tbEsp); tbEsp = setTimeout(() => tbBuscar(), 500); });
+$("#tbSite").addEventListener("change", () => tbBuscar());
+$("#tbMais").onclick = () => { tb.pagina++; tbBuscar(true); };
 /* Textureholic: baixa aqui mesmo (o site permite uso pessoal e comercial) */
 const th = { itens: null, cores: {} };
 async function thMostrar() {
@@ -7189,7 +7246,7 @@ document.addEventListener("error", e => {
   if (!(img instanceof HTMLImageElement) || !img.closest(".tex-img") || img.dataset.falhou) return;
   img.dataset.falhou = "1";
   const div = document.createElement("div"); div.className = "sem-previa";
-  div.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m4 18 5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Prévia só no site</span><small>clique para ver</small>`;
+  div.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m4 18 5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>O site não deixa mostrar a prévia aqui</span><small>clique para ver no site</small>`;
   img.replaceWith(div);
 }, true);
 

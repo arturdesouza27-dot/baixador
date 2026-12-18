@@ -340,7 +340,13 @@ O Design tem três áreas, escolhidas no topo: **Design gráfico**, **Ambientes 
   separadas por cor e com ordem por claridade ou tamanho; **Baixar** salva o arquivo original na
   pasta de Design → Texturas → Textureholic. Licença do site: grátis para uso pessoal e comercial,
   sem crédito; não pode revender nem redistribuir os arquivos originais.
-  **Da internet** tem as texturas grátis do **Unblast** (o botão abre o site numa janela do app).
+  **Buscar em sites** procura de uma vez no **Texture Ninja**, no **ambientCG** e no **Poly Haven**
+  (todos de domínio público, CC0: uso grátis, até comercial, sem crédito). Dá para escrever em
+  português (papel, concreto, ferrugem, madeira…) ou tocar nos atalhos; **Baixar** salva a imagem em
+  Design → Texturas → nome do site. **Lost and Taken** e **rawpixel** (domínio público) bloqueiam o
+  acesso automático, então ficam como links que abrem no navegador.
+  **Unblast** tem as texturas grátis do Unblast (o botão abre o site numa janela do app). O Unblast
+  não deixa mostrar as prévias fora do site, por isso aparece um quadro no lugar da imagem.
 - **Mockups:** escolha (ou arraste / cole) a sua arte e veja num **pôster na parede**, **quadro com
   moldura**, **cartões de visita**, **tela de celular**, **capa de livro** ou **post no feed**, com a
   cor de fundo que quiser. Salva em alta (3200 px) em Downloads\Mockups, sem Photoshop. Em

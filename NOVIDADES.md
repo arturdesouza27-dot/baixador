@@ -1,11 +1,9 @@
 ## Novidades
 
-- **Nova categoria Computador**, para cuidar do PC sem programas extras:
-  - **Check-up do PC:** espaço nos discos, memória, há quanto tempo não reinicia e o que dá para melhorar
-  - **Limpar temporários:** temporários antigos, miniaturas e Lixeira, você escolhe o quê
-  - **O que ocupa espaço:** as pastas e arquivos que mais pesam, do maior para o menor
-  - **Desinstalar programas:** todos os programas, com tamanho e data, e o botão para desinstalar
-  - **Iniciar com o Windows:** desligue o que abre sozinho quando o PC liga, para ele ligar mais rápido
-- **Texturas do Textureholic** em Design → Texturas: separadas por cor, em até 6000 px, baixadas direto no app
+- **Mais sites de texturas:** em Design → Texturas, **Buscar em sites** procura de uma vez no Texture Ninja, no ambientCG e no Poly Haven, com prévia e download direto no app
+- Pode escrever em português (papel, concreto, ferrugem…) ou tocar nos atalhos
+- Todos esses sites são de domínio público: pode usar até em trabalho pago, sem dar crédito
+- Links para o Lost and Taken e o rawpixel, que só deixam baixar pelo site deles
+- Unblast: o site não deixa mostrar as prévias fora dele, e agora o app explica isso no lugar da imagem
 
 Seus arquivos, histórico e configurações continuam do jeito que estão.

@@ -787,6 +787,121 @@ def textureholic_baixar(url, pasta, nome=""):
     return destino
 
 
+# ======================================================================= buscar texturas em vários sites
+# Só sites que deixam usar de graça e baixar assim: Texture Ninja (CC0), ambientCG (CC0) e Poly Haven (CC0).
+# Lost and Taken e rawpixel bloqueiam o acesso automático: ficam só com o botão que abre o site.
+TN_CAT = {"blood": 11, "brick": 1, "concrete": 3, "cracks": 6, "decorative": 21, "dirt": 5, "doors": 7, "fabric": 8,
+          "fingerprints": 12, "graffiti": 14, "grates": 32, "ground": 10, "leaves": 4, "metal": 41, "paint": 22,
+          "plaster": 45, "rock": 13, "rust": 35, "signs": 15, "stone": 17, "wood": 2, "bark": 23, "grass": 39,
+          "glass": 60, "roof": 51, "planks": 38}
+TN_IMG = "https://d1wumrtbuo797i.cloudfront.net/"
+
+
+def _json_url(url, tempo=30):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=tempo) as r:  # noqa: S310 (endereços fixos)
+        return json.loads(r.read(20 * 1024 * 1024))
+
+
+def _texture_ninja(termo_en, pagina, por):
+    base = "https://texture.ninja/api/textures"
+    if not termo_en:
+        lista = _json_url(base + "/latest")
+    else:
+        lista = []
+        palavras = [termo_en] + (termo_en.split() if " " in termo_en else [])
+        for w in palavras:
+            q = {"category_id": TN_CAT[w]} if w in TN_CAT else {"tag": w}
+            try:
+                lista = _json_url(base + "?" + urllib.parse.urlencode(q))
+            except Exception:  # noqa: BLE001
+                lista = []
+            if lista:
+                break
+    total = len(lista)
+    fatia = lista[(pagina - 1) * por: pagina * por]
+    itens = []
+    for t in fatia:
+        k = str(t.get("key") or "")
+        if not re.fullmatch(r"[A-Za-z0-9_\-.]+\.(jpe?g|png)", k):
+            continue
+        tags = ", ".join(x.get("tag", "") for x in (t.get("tags") or [])[:3])
+        itens.append({"site": "textureninja", "id": k, "nome": re.sub(r"\.\w+$", "", k).replace("_", " ").replace("-", " "),
+                      "info": tags, "miniatura": TN_IMG + "thumb-" + k, "grande": TN_IMG + "thumb-large-" + k,
+                      "pagina": "https://texture.ninja/?texture=" + urllib.parse.quote(k), "baixa": True})
+    return total, itens
+
+
+SITES_NET = {"textureninja": "Texture Ninja", "ambientcg": "ambientCG", "polyhaven": "Poly Haven"}
+
+
+def texturas_net(busca="", site="todos", pagina=1):
+    """Uma busca em vários sites. Devolve {total, itens, avisos} (cada item diz o site)."""
+    import design
+    from concurrent.futures import ThreadPoolExecutor
+    pagina = max(1, int(pagina or 1))
+    sites = list(SITES_NET) if site == "todos" else [site]
+    if any(x not in SITES_NET for x in sites):
+        raise ErroGrafico("Site desconhecido.")
+    por = 24 if len(sites) == 1 else 12
+    en = design._en(busca)
+
+    def um(x):
+        try:
+            if x == "textureninja":
+                return _texture_ninja(en, pagina, por)
+            r = design.texturas(x, busca, "", pagina)
+            itens = r["itens"][:por]
+            for it in itens:
+                it.update({"info": it.get("max") and f"até {it['max']}", "baixa": True})
+            return r["total"], itens
+        except Exception as e:  # noqa: BLE001
+            return e, []
+    with ThreadPoolExecutor(max_workers=len(sites)) as ex:
+        res = dict(zip(sites, ex.map(um, sites)))
+    total, partes, avisos = 0, [], []
+    for x in sites:
+        t, itens = res[x]
+        if isinstance(t, Exception):
+            avisos.append(f"O {SITES_NET[x]} não respondeu agora.")
+            continue
+        total += t
+        partes.append(itens)
+    itens, i = [], 0
+    while any(i < len(p) for p in partes):          # um de cada site, alternando
+        itens += [p[i] for p in partes if i < len(p)]
+        i += 1
+    return {"total": total, "itens": itens, "avisos": avisos}
+
+
+def tn_baixar(chave, pasta):
+    if not re.fullmatch(r"[A-Za-z0-9_\-.]+\.(jpe?g|png)", str(chave or "")):
+        raise ErroGrafico("Textura inválida.")
+    os.makedirs(pasta, exist_ok=True)
+    base, ext = os.path.splitext(chave)
+    destino, i = os.path.join(pasta, chave), 2
+    while os.path.exists(destino):
+        destino, i = os.path.join(pasta, f"{base} ({i}){ext}"), i + 1
+    req = urllib.request.Request(TN_IMG + urllib.parse.quote(chave), headers={"User-Agent": UA})
+    temp = destino + ".parcial"
+    try:
+        with urllib.request.urlopen(req, timeout=90) as r, open(temp, "wb") as f:  # noqa: S310
+            while True:
+                b = r.read(1 << 18)
+                if not b:
+                    break
+                f.write(b)
+        with open(temp, "rb") as f:
+            cab = f.read(4)
+        if not (cab.startswith(b"\xff\xd8") or cab.startswith(b"\x89PNG")):
+            raise ErroGrafico("O site não mandou uma imagem.")
+        os.replace(temp, destino)
+    finally:
+        if os.path.exists(temp):
+            os.remove(temp)
+    return destino
+
+
 # ======================================================================= material do SketchUp (.skm)
 def _xml(t):
     return (str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
