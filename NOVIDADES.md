@@ -1,6 +1,6 @@
 ## Novidades
 
-- **Sincronizar já ao baixar:** ao lado de “Vídeo e música juntos” há a opção **Sincronizar o clipe com a música**. Quando os dois terminam, o clipe sincronizado sai sozinho
-- Também funciona com o link do clipe e a música (nome ou Spotify) na mesma leva: o app reconhece a mesma faixa pelo nome
+- **Uma caixa só:** a pesquisa pelo nome agora fica dentro do campo dos links. Escreva o nome ali mesmo e os resultados aparecem logo embaixo; cole links como sempre
+- **Pôr na lista** troca o nome que você escreveu pelos links marcados. `Esc` ou **Fechar** esconde os resultados
 
 Seus arquivos, histórico e configurações continuam do jeito que estão.

@@ -1579,17 +1579,13 @@
     <section class="painel" id="p-links" role="tabpanel" aria-labelledby="aba-links" hidden>
       <h2>Baixar vídeos e músicas</h2>
       <p class="sub">YouTube, YouTube Music, Spotify ou o nome da música. Um por linha.</p>
-      <div class="cartao busca-yt" id="buscaYtCaixa">
-        <label for="buscaYt" class="rot">Pesquisar pelo nome</label>
-        <div class="linha"><input type="search" id="buscaYt" placeholder="Escreva o nome do vídeo ou da música…" autocomplete="off" spellcheck="false" aria-describedby="buscaYtMsg"></div>
-        <p class="dica" id="buscaYtMsg" role="status" style="margin:.45rem 0 0">Os resultados aparecem enquanto você escreve. Marque os que quiser.</p>
-        <ul class="esc-lista busca-res" id="buscaYtLista" hidden></ul>
-        <div class="busca-acoes" id="buscaYtAcoes" hidden><small id="buscaYtConta"></small>
-          <button type="button" class="btn" id="buscaYtPor">Pôr na lista</button><button type="button" class="btn-principal" id="buscaYtBaixar">Baixar os marcados</button></div>
-      </div>
       <div id="caixaLinks" class="cartao">
       <label for="links" class="sr">Links ou músicas, um por linha</label>
-      <textarea id="links" spellcheck="false" aria-describedby="dicaLinks" rows="2"></textarea>
+      <textarea id="links" spellcheck="false" aria-describedby="dicaLinks buscaYtMsg" rows="2" placeholder="Cole links ou escreva o nome do vídeo ou da música…"></textarea>
+      <p class="dica" id="buscaYtMsg" role="status" hidden style="margin:.45rem 0 0"></p>
+      <ul class="esc-lista busca-res" id="buscaYtLista" hidden></ul>
+      <div class="busca-acoes" id="buscaYtAcoes" hidden><small id="buscaYtConta"></small>
+        <button type="button" class="btn" id="buscaYtFechar">Fechar</button><button type="button" class="btn" id="buscaYtPor">Pôr na lista</button><button type="button" class="btn-principal" id="buscaYtBaixar">Baixar os marcados</button></div>
       <div class="botoes">
         <button class="btn" id="btnColar">Colar</button>
         <button class="btn" id="btnImportar" title="Importar CSV ou TXT com músicas">Importar lista</button>
@@ -2935,7 +2931,7 @@ function irAba(nome, focar = true) {
   if (BAIXAR.includes(nome)) conferirAreaTransferencia();
   $("#areaBaixar").hidden = !BAIXAR.includes(nome);
   if (nome === "links") {
-    $("#p-links .sub").after($("#buscaYtCaixa")); $("#buscaYtCaixa").after($("#caixaLinks"));
+    $("#p-links .sub").after($("#caixaLinks"));
     if ($("#telaCaixa").parentElement !== $("#lugarTelaLinks")) { $("#lugarTelaLinks").appendChild($("#telaCaixa")); $("#infoLinks").prepend($("#tituloPrevia")); }
   } else if (nome === "trecho") {
     $("#lugarLinksTrecho").appendChild($("#caixaLinks"));
@@ -5204,7 +5200,7 @@ $("#btnAjuda").onclick = () => $("#dlgAjuda").showModal();
 $("#btnSpotify").onclick = () => { $("#spRes").textContent = ""; $("#dlgSpotify").showModal(); };
 $("#btnColar").onclick = colar;
 $("#btnImportar").onclick = importar;
-$("#btnLimpar").onclick = () => { $("#links").value = ""; $("#avisoSpotify").hidden = true; detectar(); $("#links").focus(); };
+$("#btnLimpar").onclick = () => { $("#links").value = ""; byFechar(); $("#avisoSpotify").hidden = true; detectar(); $("#links").focus(); };
 $("#btnPasta").onclick = () => pastaEscolher("videos");
 $("#btnAbrir").onclick = () => api().abrir_pasta($("#pasta").value);
 $("#btnBaixar").onclick = baixar;
@@ -5259,7 +5255,20 @@ $("#dlgEscolher").addEventListener("cancel", e => { e.preventDefault(); $("#escC
 
 /* 0.54: caixinha de pesquisa: busca enquanto escreve, marca vários e baixa ou põe na lista */
 const by = { seq: 0, timer: 0, itens: [], termo: "" };
-function byMsg(t, carregando) { $("#buscaYtMsg").textContent = t; $("#buscaYtMsg").classList.toggle("carregando", !!carregando); }
+function byMsg(t, carregando) { $("#buscaYtMsg").hidden = !t; $("#buscaYtMsg").textContent = t || ""; $("#buscaYtMsg").classList.toggle("carregando", !!carregando); }
+/* 0.57: uma caixa só: a linha onde está o cursor, se não for link, é a pesquisa */
+function byLinha() {
+  const t = $("#links"), v = t.value, c = t.selectionStart == null ? v.length : t.selectionStart;
+  const ini = v.lastIndexOf("\n", c - 1) + 1, fim = v.indexOf("\n", c);
+  return v.slice(ini, fim < 0 ? v.length : fim).trim();
+}
+function byFechar() { by.seq++; by.termo = ""; $("#buscaYtLista").hidden = $("#buscaYtAcoes").hidden = true; byMsg(""); }
+/* troca a linha pesquisada (by.termo) pelas linhas dadas; sem linhas, só tira a linha */
+function byTrocarLinha(novas) {
+  const ls = $("#links").value.split("\n"), k = ls.findIndex(l => l.trim() === by.termo);
+  if (k >= 0) ls.splice(k, 1, ...novas); else ls.push(...novas);
+  $("#links").value = ls.filter(l => l.trim()).join("\n"); detectar(); juntoSincMostrar();
+}
 function byConta() {
   const n = $("#buscaYtLista").querySelectorAll("input:checked").length;
   $("#buscaYtConta").textContent = n ? `${n} marcado${n > 1 ? "s" : ""}` : "Marque os que quiser";
@@ -5267,9 +5276,9 @@ function byConta() {
   $("#buscaYtBaixar").textContent = n > 1 ? `Baixar os ${n}` : "Baixar o marcado";
 }
 async function byBuscar() {
-  const termo = $("#buscaYt").value.trim(), seq = ++by.seq;
-  if (termo.length < 2) { $("#buscaYtLista").hidden = $("#buscaYtAcoes").hidden = true; byMsg("Os resultados aparecem enquanto você escreve. Marque os que quiser."); return; }
-  if (/^https?:\/\/|^spotify:/i.test(termo)) { byMsg("Isso é um link: aperte Enter para pôr na lista."); $("#buscaYtLista").hidden = $("#buscaYtAcoes").hidden = true; return; }
+  const termo = byLinha();
+  if (termo.length < 2 || termo.startsWith("#") || /^https?:\/\/|^spotify:|^www\./i.test(termo)) { byFechar(); return; }
+  const seq = ++by.seq;
   byMsg(`Procurando “${termo}”…`, true);
   let r; try { r = await api().pesquisar(termo, estado.tipo); } catch (e) { r = { erro: String(e) }; }
   if (seq !== by.seq) return;            // a pessoa continuou escrevendo: vale a busca mais nova
@@ -5285,10 +5294,9 @@ async function byBuscar() {
 function byMarcados() { return [...$("#buscaYtLista").querySelectorAll("input:checked")].map(c => by.itens[+c.dataset.k].url); }
 function byPor() {
   const urls = byMarcados(); if (!urls.length) return [];
-  const a = $("#links").value.trim(), ja = new Set(a.split("\n").map(l => l.trim()));
+  const ja = new Set($("#links").value.split("\n").map(l => l.trim()));
   const novos = urls.filter(u => !ja.has(u));
-  $("#links").value = (a ? a + "\n" : "") + novos.join("\n"); detectar();
-  $("#buscaYtLista").querySelectorAll("input:checked").forEach(c => c.checked = false); byConta();
+  byTrocarLinha(novos); byFechar();
   return novos;
 }
 $("#junto").checked = localStorage.getItem("bx_junto") === "1";
@@ -5305,18 +5313,17 @@ function juntoSincMostrar() {
 }
 $("#links").addEventListener("input", juntoSincMostrar);
 juntoSincMostrar();
-$("#buscaYt").addEventListener("input", () => { clearTimeout(by.timer); by.timer = setTimeout(byBuscar, 450); });
-$("#buscaYt").addEventListener("keydown", e => {
-  if (e.key !== "Enter") return;
-  e.preventDefault(); clearTimeout(by.timer);
-  const t = $("#buscaYt").value.trim();
-  if (/^https?:\/\/|^spotify:/i.test(t)) { const a = $("#links").value.trim(); $("#links").value = (a ? a + "\n" : "") + t; detectar(); $("#buscaYt").value = ""; byBuscar(); aviso("Link posto na lista."); return; }
-  byBuscar();
+$("#links").addEventListener("input", e => {
+  clearTimeout(by.timer);
+  if (e.inputType === "insertFromPaste" || e.inputType === "insertFromDrop") { byFechar(); return; }  // lista colada: não pesquisa
+  by.timer = setTimeout(byBuscar, 450);
 });
+$("#links").addEventListener("keydown", e => { if (e.key === "Escape" && !$("#buscaYtLista").hidden) { e.preventDefault(); e.stopPropagation(); byFechar(); } });
+$("#buscaYtFechar").onclick = byFechar;
 $("#buscaYtPor").onclick = () => { const n = byPor(); aviso(n.length ? `${n.length} posto(s) na lista.` : "Já estavam na lista."); };
 $("#buscaYtBaixar").onclick = async () => {
   const urls = byMarcados(); if (!urls.length) return;
-  $("#buscaYtLista").querySelectorAll("input:checked").forEach(c => c.checked = false); byConta();
+  byTrocarLinha([]); byFechar();
   const r = await api().iniciar(pedidoBaixar(urls));
   if (r && r.ok) { status(r.somado ? "Adicionado à fila." : "Começando…", "", r.somado ? undefined : null); $("#filaBloco").hidden = false; aviso(`${urls.length} na fila.`); }
   else if (r && r.erro) { status("! " + r.erro); aviso(r.erro); }

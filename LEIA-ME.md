@@ -572,9 +572,10 @@ o som.
   aparecem os resultados com miniatura, canal e duração. Marque um ou mais e clique em **Usar**,
   **Pule** ou deixe o app escolher. O que o app escolheria aparece primeiro e já vem marcado. As
   listas do Spotify e as importadas continuam automáticas.
-- **Pesquisar pelo nome:** em Baixar, escreva na caixa **Pesquisar pelo nome**. Os resultados
-  aparecem enquanto você escreve, sem apertar nada. Marque os que quiser e clique em **Baixar os
-  marcados** ou **Pôr na lista**. Se escrever um link ali, aperte `Enter` para pô-lo na lista.
+- **Pesquisar pelo nome:** em Baixar, é uma caixa só: escreva o nome do vídeo ou da música no
+  mesmo campo dos links. Os resultados aparecem logo embaixo enquanto você escreve. Marque os que
+  quiser e clique em **Baixar os marcados** ou **Pôr na lista** (o nome é trocado pelos links).
+  `Esc` ou **Fechar** esconde os resultados. Links e listas coladas não abrem a pesquisa.
 - **Vídeo e música juntos:** com **Vídeo** escolhido, ligue **Vídeo e música juntos**. Cada link sai
   como vídeo (na pasta de Vídeos) e também como MP3 (na pasta de Músicas, com capa e dados).
 
