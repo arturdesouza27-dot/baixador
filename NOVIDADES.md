@@ -1,13 +1,9 @@
 ## Novidades
 
-- **Arrastar uma foto para a janela não trava mais o app.** Dá para arrastar até uma imagem direto de um site
-- **O app lembra das suas escolhas** ao fechar e abrir de novo: favoritas, cor, tema, seu nome e o resto
-- **O tour não aparece mais sozinho** (continua em Configurações → Ver o tour)
-- **Onde salvar:** em Configurações, uma pasta para vídeos, outra para músicas, design e ferramentas. O app não pergunta mais onde salvar a cada download
-- **Tirar só uma música da lista** de downloads, com o "×" (o arquivo continua salvo)
-- **Menos memória:** quando o app fica parado, ele solta as partes de inteligência artificial que não está usando
-- Saiu a previsão do tempo do Início
-- Acentos que apareciam errados nas descrições foram corrigidos
-- Embaixo da barra lateral agora aparece "Versão 0.41", e só diz "Atualizar" quando tem versão nova
+- **Músicas organizadas por álbum:** cada música do Spotify vai para a pasta do seu álbum (ex.: Fresno - Infinito). Outras músicas do mesmo álbum caem na mesma pasta
+- **Capa do álbum junto:** a capa vem dentro do arquivo e como `cover.jpg` na pasta
+- **Dados completos na música:** título, artista, álbum, artista do álbum, número da faixa e ano, como nas músicas compradas
+- **Baixar capas:** nova aba ao lado de Cortar um trecho. Digite o nome de um álbum, filme, série, livro ou jogo (ou cole o link) e baixe a capa bem grande
+- **GIF de verdade:** novo botão **GIF** em Formato. Baixa GIFs do Twitter/X, Giphy e Tenor em .gif, ou transforma um trecho de vídeo em GIF
 
 Seus arquivos, histórico e configurações continuam do jeito que estão.

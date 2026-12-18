@@ -1225,6 +1225,15 @@
   #p-design:has(> .trilha:not([hidden])) .dz-divisao, #p-design:has(> .trilha:not([hidden])) #abasDesign { display: none; }
   .relatorio { margin-top: 1rem; display: flex; order: 7; flex-direction: column; gap: .45rem; }
   .relatorio h4 { margin: .6rem 0 .1rem; font-size: .9rem; }
+  .capas-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .7rem; }
+  .capa-it { display: flex; flex-direction: column; gap: .25rem; text-align: left; padding: .45rem; border-radius: 12px;
+    background: transparent; border: 1px solid var(--linha); color: inherit; cursor: pointer; font: inherit; }
+  .capa-it:hover, .capa-it:focus-visible { border-color: var(--foco); }
+  .capa-it img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: rgba(127,127,127,.15); }
+  .capa-it b { font-size: .85rem; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .capa-it small { font-size: .75rem; color: var(--suave); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .capa-it.baixando { opacity: .6; cursor: progress; }
+  .capa-it.feita small { opacity: 1; color: var(--ok, #5fd08a); }
   .rel-it { display: flex; gap: .6rem; align-items: flex-start; line-height: 1.45; }
   .rel-it > b { flex: none; width: 1.35rem; height: 1.35rem; border-radius: 50%; display: grid; place-items: center; font-size: .78rem; font-style: normal; margin-top: .05rem; }
   .rel-ok > b { background: #1f9d55; color: #fff; } .rel-erro > b { background: #e5484d; color: #fff; }
@@ -1560,6 +1569,7 @@
             <div class="segmentos" role="radiogroup" aria-labelledby="rotFormato" id="seg">
               <button role="radio" aria-checked="true" data-tipo="Vídeo">Vídeo</button>
               <button role="radio" aria-checked="false" data-tipo="Áudio" tabindex="-1">Música</button>
+              <button role="radio" aria-checked="false" data-tipo="GIF" tabindex="-1" title="GIFs do Twitter/X, Giphy, Tenor ou um trecho de qualquer vídeo">GIF</button>
             </div>
             <label for="formato" class="sr">Qualidade</label>
             <select id="formato" class="cresce" title="Spotify e nomes de músicas saem sempre em áudio."></select>
@@ -2901,10 +2911,12 @@ function preencherFormatos(tipo, escolhido) {
   estado.tipo = tipo;
   const sel = $("#formato");
   sel.innerHTML = "";
+  if (!FORMATOS[tipo]) tipo = estado.tipo = "Vídeo";
   for (const f of FORMATOS[tipo]) sel.add(new Option(f, f));
   if (escolhido && FORMATOS[tipo].includes(escolhido)) sel.value = escolhido;
   $("#campoTela").hidden = tipo !== "Vídeo";
   $("#dicaGif").hidden = !/^GIF/.test(sel.value);
+  $("#dicaGif").textContent = tipo === "GIF" ? "GIFs do Twitter/X, Giphy e Tenor saem como .gif. De um vídeo comum, escolha um trecho curto (até uns 10 segundos)." : "O GIF sai sem som e fica pesado: escolha um trecho curto (até uns 10 segundos).";
   atualizarMoldura();
   document.querySelectorAll("#seg button").forEach(b => {
     const on = b.dataset.tipo === tipo;
@@ -3591,6 +3603,10 @@ const FERRAMENTAS_EXTRA = [
              { id: "plano", tipo: "numero", mais: true, rotulo: "Altura do plano de trabalho (m)", padrao: 0.75, min: 0 },
              { id: "lux", tipo: "numero", mais: true, rotulo: "Outra iluminância (lux, 0 = do tipo)", padrao: 0, min: 0 },
              { id: "projeto", tipo: "texto", mais: true, rotulo: "Nome do projeto (no memorial)", ex: "Apto Lima · sala" }] },
+  { id: "f_capas", nome: "Baixar capas", titulo: "Baixar capas", semArquivos: true, botao: "Buscar",
+    d: "Capa de álbum, filme, série, livro ou jogo no maior tamanho que existir. Digite o nome ou cole o link (Spotify, Apple Music, YouTube, Steam, IMDb…).",
+    campos: [{ id: "termo", tipo: "texto", rotulo: "Nome ou link", ex: "Infinito Fresno · Interstellar · Dom Casmurro" },
+             { id: "tipo", tipo: "radio", rotulo: "O que é", padrao: "tudo", opcoes: [["tudo", "Tudo"], ["album", "Álbum"], ["filme", "Filme"], ["serie", "Série"], ["livro", "Livro"], ["jogo", "Jogo"]] }] },
   { id: "f_medidas", nome: "Medidas de referência", titulo: "Medidas de referência", semArquivos: true, botao: "Ver",
     d: "Alturas e distâncias que funcionam no dia a dia: cozinha, banheiro, quarto, sala, circulação e escada (com a conta da fórmula de Blondel).",
     campos: [{ id: "parte", tipo: "select", rotulo: "Ambiente", padrao: "cozinha", opcoes: [["cozinha", "Cozinha"], ["banheiro", "Banheiro"], ["quarto", "Quarto"], ["sala", "Sala"], ["circulacao", "Circulação e portas"], ["escada", "Escada (calcular)"]] },
@@ -3730,7 +3746,7 @@ const NAV_FG = { "Vídeo": ["vi", "legendar, GIF, vídeo para redes"], "Imagem":
   "Impressão": ["ds", "conferir para a gráfica"], "Redes e recursos": ["ds", "tamanhos, mockups, ícones, fotos"],
   "Projeto e cliente": ["am", "painel, apresentação, caderno"], "Cálculos": ["am", "luz, medidas"], "Fotos do ambiente": ["am", "pintar parede"] };
 function grupoDe(id) { const g = GRUPOS_FERR.ferr.find(([, ids]) => ids.includes(id)); return g ? g[0] : ""; }
-const CURTA = { f_painel: "Fotos de referência + paleta num painel.", f_pintar: "Clique na parede e troque a cor.",
+const CURTA = { f_capas: "Capa de álbum, filme, livro ou jogo, bem grande.", f_painel: "Fotos de referência + paleta num painel.", f_pintar: "Clique na parede e troque a cor.",
   f_lumi: "Quantas luminárias e o memorial em PDF.", f_medidas: "Alturas e distâncias que funcionam.",
   f_caderno: "Materiais por ambiente, em PDF e Word.", f_apresentar: "Renders viram uma apresentação em PDF.",
   f_kit: "Versões do logo, ícones, favicon e foto de perfil num .zip.",
@@ -4146,6 +4162,36 @@ const EXTRA_OP = {
   f_pintar: () => { if (pp.x == null) { pdfStatus("Clique na parede, na foto, para marcar onde pintar."); return null; } return { px: pp.x, py: pp.y }; },
 };
 LOCAL.f_medidas = medidasMostrar;
+/* baixar capas: busca enquanto digita, clique na capa para baixar */
+const cap = { t: 0, n: 0, itens: [] };
+function capasMostrar() {
+  clearTimeout(cap.t);
+  const termo = String(opAtual("termo") || "").trim(), tipo = opAtual("tipo") || "tudo";
+  if (!termo) { relatorioMostrar([{ estado: "info", texto: "Digite o nome (ex.: Infinito Fresno) ou cole o link. As capas aparecem aqui; clique numa para baixar." }]); return; }
+  cap.t = setTimeout(async () => {
+    const n = ++cap.n;
+    relatorioMostrar([{ estado: "info", texto: "Procurando capas…" }]);
+    const r = await api().capas_buscar(termo, tipo);
+    if (n !== cap.n || !pdf.atual || pdf.atual.id !== "f_capas") return;
+    if (!r || r.erro) { relatorioMostrar([{ estado: "erro", texto: (r && r.erro) || "Não deu para buscar agora." }]); return; }
+    cap.itens = r.itens || [];
+    if (!cap.itens.length) { relatorioMostrar([{ estado: "aviso", texto: "Nada encontrado. Tente outro nome, escolha o tipo ou cole o link." }]); return; }
+    relatorioMostrar(null, `<p class="dica" style="margin:0 0 .5rem">Clique numa capa para baixar no maior tamanho. Vai para a pasta de Design → Capas.</p>
+      <div class="capas-grade">${cap.itens.map((x, i) => `<button type="button" class="capa-it" data-i="${i}" title="Baixar ${esc(x.titulo)}">
+        <img src="${esc(x.mini)}" alt="" loading="lazy"><b>${esc(x.titulo)}</b><small>${esc([x.tipo, x.sub].filter(Boolean).join(" · "))}</small></button>`).join("")}</div>`);
+    document.querySelectorAll(".capa-it img").forEach(im => im.onerror = () => { const x = cap.itens[+im.parentNode.dataset.i]; if (x.reserva && im.src !== x.reserva) im.src = x.reserva; else im.parentNode.remove(); });
+    document.querySelectorAll(".capa-it").forEach(b => b.onclick = async () => {
+      if (b.classList.contains("baixando")) return;
+      b.classList.add("baixando"); const sm = b.querySelector("small"), antes = sm.textContent; sm.textContent = "Baixando…";
+      const z = await api().capa_baixar(cap.itens[+b.dataset.i]);
+      b.classList.remove("baixando");
+      if (z && z.caminho) { sm.textContent = "✓ Baixada" + (z.lado ? " · " + z.lado : ""); b.classList.add("feita");
+        aviso("Capa salva" + (z.lado ? ` (${z.lado})` : "") + ". Clique de novo no ✓ para ver a pasta."); b.onclick = () => api().mostrar_arquivo(z.caminho); }
+      else { sm.textContent = antes; aviso((z && z.erro) || "Não consegui baixar essa capa."); }
+    });
+  }, 450);
+}
+LOCAL.f_capas = capasMostrar;
 /* =================================================================== CONVERTER */
 var conv = { itens: [], ocupado: false, mapa: [] };
 function convStatus(texto, pct) { if (texto != null) $("#convStatus").textContent = texto; barra($("#convBarra"), pct); }
@@ -4427,7 +4473,8 @@ document.querySelectorAll("#seg button").forEach(b => b.onclick = () => { preenc
 $("#seg").addEventListener("keydown", e => {
   if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
     e.preventDefault();
-    const novo = estado.tipo === "Vídeo" ? "Áudio" : "Vídeo";
+    const ord = ["Vídeo", "Áudio", "GIF"], d = ["ArrowLeft", "ArrowUp"].includes(e.key) ? -1 : 1;
+    const novo = ord[(ord.indexOf(estado.tipo) + d + ord.length) % ord.length];
     preencherFormatos(novo); salvarPrefs();
     document.querySelector(`#seg button[data-tipo="${novo}"]`).focus();
   }
@@ -5004,7 +5051,7 @@ const IC = {
 };
 const ICONE_FERR = { f_kit: "marca", f_manual: "pdf", f_vetorizar: "vetor", f_redes: "redes", f_grafica: "grafica", f_cmyk: "paleta",
   f_contraste: "contraste", f_fundos: "imagem", f_combinar: "fontes",
-  f_painel: "imagem", f_pintar: "paleta", f_lumi: "luz", f_medidas: "regua", f_caderno: "texto", f_apresentar: "pdf" };
+  f_capas: "imagem", f_painel: "imagem", f_pintar: "paleta", f_lumi: "luz", f_medidas: "regua", f_caderno: "texto", f_apresentar: "pdf" };
 const DZ_CURTA = { fontes: "Baixe e instale fontes grátis.", achar: "Descobre a fonte de um print.", cores: "Paleta tirada de uma imagem.",
   mockups: "Sua arte aplicada em mockups.", icones: "Ícones grátis em SVG ou PNG.", fotos: "Fotos grátis para usar.", texgraf: "Papel, grão, concreto e mais.",
   texturas: "Texturas realistas em até 8K.", skp: "Cores e acabamentos prontos.", pisos: "Pisos sem emenda, no tamanho real.",
@@ -7377,7 +7424,7 @@ function catMontar() {
   const dzs = div => [...document.querySelectorAll(`[id^=dzb-][data-div="${div}"]`)].map(b => "d:" + b.dataset.dz);
   const fg1 = g => ((GRUPOS_FERR.ferr.find(([n]) => n === g) || [, []])[1]).filter(id => FERR[id]).map(id => "f:" + id);
   CATS = {
-    vi: [["Baixar", ["links", "trecho"]], ...fg("vi").map(([g, l]) => [g, g === "Vídeo" ? ["formato", ...l.filter(x => x !== "formato")] : l])],
+    vi: [["Baixar", ["links", "trecho", ...(FERR.f_capas ? ["f:f_capas"] : [])]], ...fg("vi").map(([g, l]) => [g, g === "Vídeo" ? ["formato", ...l.filter(x => x !== "formato")] : l])],
     arq: [["Converter e mandar", ["conv", "celular"]], ...fg("arq"),
           ...GRUPOS_FERR.pdf.map(([g, ids]) => ["PDF: " + g.toLowerCase(), ids.filter(id => FERR[id]).map(id => "f:" + id)])],
     tx: fg("tx"),

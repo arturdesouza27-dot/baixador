@@ -82,6 +82,17 @@ O visual é em **blocos**: em tela larga, o conteúdo fica à esquerda e o cart�
 - **Spotify:** cole o link de uma playlist ou de um álbum e ele **vira a lista de músicas na
   hora** (com uma linha `# Nome da playlist` em cima, que vira o nome da pasta). O app e baixa cada música do **YouTube Music** (áudio oficial), com nome, artista e álbum
   gravados no arquivo. Músicas que já estão na pasta são puladas.
+- **Músicas organizadas por álbum:** cada música do Spotify (álbum ou música avulsa) vai para a
+  pasta `Artista - Álbum` (ex.: "pt2" da Fresno vai para `Fresno - Infinito`, e as outras desse
+  álbum caem na mesma pasta). Vai junto a **capa do álbum** (`cover.jpg` na pasta e dentro do
+  arquivo) e os **dados completos**: título, artista, artista do álbum, álbum, número da faixa e
+  ano. Em playlists, as músicas ficam todas na pasta da playlist, também com capa e dados.
+- **GIF:** escolha **GIF** em Formato. GIFs do **Twitter/X**, **Giphy** e **Tenor** saem como
+  arquivo `.gif` de verdade; de outros vídeos, o app baixa e transforma em GIF (escolha um trecho
+  curto). Duas opções: boa qualidade ou leve.
+- **Baixar capas** (ao lado de Cortar um trecho): digite o nome de um álbum, filme, série, livro ou
+  jogo, ou cole o link (Spotify, Apple Music, YouTube, Steam…). As capas aparecem numa grade;
+  clique numa para baixar no maior tamanho que existir. Ficam na pasta de Design, em `Capas`.
 - **Lista de nomes:** escreva `Artista - Música`, uma por linha, ou importe um **CSV/TXT**
   pelo botão **Importar lista**. Funciona com CSVs do Exportify, TuneMyMusic e outros.
 

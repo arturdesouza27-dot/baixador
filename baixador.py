@@ -337,6 +337,10 @@ FORMATOS = {
         "FLAC (sem perdas)": _audio("flac"),
         "WAV (sem compressão)": _audio("wav"),
     },
+    "GIF": {
+        "GIF • boa qualidade": _video(720, "mp4"),
+        "GIF • leve": _video(480, "mp4"),
+    },
 }
 FORMATO_MUSICA_PADRAO = "MP3 • 320 kbps"
 FORMATO_GIF = "GIF animado (sem som)"
@@ -508,11 +512,13 @@ def spotify_embed(ydl, tipo, sid):
     if tipo == "track":
         artistas = ", ".join(a["name"] for a in ent.get("artists") or [])
         return nome, [{"titulo": ent.get("title") or ent.get("name"), "artista": artistas,
-                       "duracao": (ent.get("duration") or 0) / 1000, "album": ""}]
+                       "duracao": (ent.get("duration") or 0) / 1000, "album": "", "sid": ent.get("id") or sid}]
     return nome, [{"titulo": t.get("title"),
                    "artista": (t.get("subtitle") or "").replace("\xa0", " "),
-                   "duracao": (t.get("duration") or 0) / 1000, "album": album}
-                  for t in ent.get("trackList") or [] if t.get("title")]
+                   "duracao": (t.get("duration") or 0) / 1000, "album": album,
+                   "sid": (t.get("uri") or "").rsplit(":", 1)[-1] if (t.get("uri") or "").startswith("spotify:track:") else "",
+                   "faixa_n": i + 1 if tipo == "album" else None}
+                  for i, t in enumerate(ent.get("trackList") or []) if t.get("title")]
 
 
 class SpotifyAPI:
@@ -541,11 +547,16 @@ class SpotifyAPI:
                 t = it.get("track") or it.get("item")
                 if not t or t.get("type", "track") != "track" or t.get("is_local"):
                     continue
+                alb = t.get("album") or {}
+                imgs = sorted(alb.get("images") or [], key=lambda i: -(i.get("width") or 0))
                 faixas.append({
                     "titulo": t.get("name"),
                     "artista": ", ".join(a["name"] for a in t.get("artists") or []),
                     "duracao": (t.get("duration_ms") or 0) / 1000,
-                    "album": (t.get("album") or {}).get("name") or ""})
+                    "album": alb.get("name") or "", "sid": t.get("id") or "",
+                    "album_artista": ", ".join(a["name"] for a in alb.get("artists") or []),
+                    "faixa_n": t.get("track_number"), "total": alb.get("total_tracks"),
+                    "data": (alb.get("release_date") or "")[:10], "capa": imgs[0]["url"] if imgs else ""})
             if progresso:
                 progresso(len(faixas), pg.get("total"))
             url = pg.get("next")
@@ -1125,6 +1136,28 @@ class Api:
         except Exception as e:  # noqa: BLE001
             return {"erro": f"Não consegui baixar a imagem: {str(e)[:120]}"}
 
+    def capas_buscar(self, termo, tipo="tudo"):
+        """Baixar capas: procura pelo nome ou lê o link."""
+        import capas
+        try:
+            return capas.buscar(termo, tipo)
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não deu para buscar agora: {str(e)[:100]}"}
+
+    def capa_baixar(self, item):
+        """Baixa a capa escolhida para Design → Capas."""
+        import capas
+        import design
+        try:
+            if not isinstance(item, dict):
+                return {"erro": "Capa inválida."}
+            for k in ("grande", "reserva", "mini"):
+                if item.get(k) and not re.match(r"https://", str(item[k])):
+                    item[k] = None
+            return capas.baixar(item, os.path.join(design.pasta_downloads(), "Capas"))
+        except Exception as e:  # noqa: BLE001
+            return {"erro": str(e)[:150]}
+
     def tirar_item(self, iid):
         """Tira um item que já terminou da lista (o arquivo baixado continua onde está)."""
         with self._lock:
@@ -1425,7 +1458,8 @@ class Api:
             enq = None
         lote = {"opts": opts, "opts_musica": opts_musica, "pasta": pasta, "pasta_musica": pasta_musica, "corte": corte,
                 "tipo": tipo, "playlist": bool(p.get("playlist")),
-                "enquadrar": enq, "gif": tipo == "Vídeo" and formato == FORMATO_GIF}
+                "enquadrar": enq, "gif": tipo == "GIF" or (tipo == "Vídeo" and formato == FORMATO_GIF),
+                "gif_leve": tipo == "GIF" and "leve" in formato}
         with self._lock:
             somando = self._baixando
             if not self._baixando:
@@ -3053,11 +3087,12 @@ class Api:
                             if tipo_sp == "playlist" and len(faixas) >= 100:
                                 nome, faixas = self._playlist_grande(busca, sid, nome, faixas)
                             destino = os.path.join(pasta, yt_dlp.utils.sanitize_filename(nome))
-                            itens = [{"faixa": f} for f in faixas]
+                            # 0.42: música avulsa e álbum vão para a pasta do álbum; playlist fica na pasta dela
+                            itens = [{"faixa": f, "por_album": tipo_sp != "playlist"} for f in faixas]
                         elif kind == "spotify_faixas":
                             nome = "Músicas do Spotify"
-                            destino = os.path.join(pasta, nome)
-                            itens = [{"spotify": sid} for sid in valor]
+                            destino = pasta
+                            itens = [{"spotify": sid, "por_album": True} for sid in valor]
                         else:
                             grupo, linhas = valor
                             nome = grupo or "Músicas"
@@ -3210,8 +3245,96 @@ class Api:
             m = (info["thumbnails"][-1] or {}).get("url")
         return m or ""
 
+    GIF_DIRETO = re.compile(r"https?://(?:[\w-]+\.)?(?:giphy\.com|tenor\.com|gfycat\.com)/|\.gif(?:\?|$)", re.I)
+
+    def _gif_direto(self, it):
+        """Giphy, Tenor ou link .gif: baixa o GIF original (melhor que converter o vídeo deles)."""
+        url = it["url"]
+        self._atualizar(it, estado="baixando", pct=None, detalhe="Procurando o GIF…")
+        with yt_dlp.YoutubeDL({"quiet": True, "logger": _LoggerMudo()}) as ydl:
+            def ler(u):
+                return ydl.urlopen(Request(u, headers={"User-Agent": "Mozilla/5.0"})).read(60 * 1024 * 1024)
+            alvo, nome = None, "gif"
+            m = re.search(r"giphy\.com/(?:gifs|stickers|media)/(?:[\w-]*-)?([A-Za-z0-9]{6,})", url)
+            if m:
+                alvo, nome = f"https://i.giphy.com/media/{m.group(1)}/giphy.gif", "giphy " + m.group(1)
+            elif re.search(r"\.gif(?:\?|$)", url, re.I):
+                alvo = url
+                nome = os.path.splitext(os.path.basename(urllib.parse.urlparse(url).path))[0] or "gif"
+            else:
+                h = ler(url).decode("utf-8", "replace")
+                g = re.search(r'https://media\d*\.tenor\.com/[^"\s<>]+?\.gif', h) or \
+                    re.search(r'<meta[^>]+property="og:image"[^>]+content="([^"]+\.gif[^"]*)"', h)
+                if g:
+                    alvo = g.group(1) if g.lastindex else g.group(0)
+                t = re.search(r"<title>([^<]{1,120})", h)
+                nome = t.group(1).split("|")[0].strip() if t else "gif"
+            if not alvo:
+                return False
+            dados = ler(alvo)
+        if dados[:4] != b"GIF8":
+            return False
+        pasta = it["lote"]["pasta"]
+        os.makedirs(pasta, exist_ok=True)
+        base = yt_dlp.utils.sanitize_filename(nome)[:100] or "gif"
+        destino, n = os.path.join(pasta, base + ".gif"), 2
+        while os.path.exists(destino):
+            destino, n = os.path.join(pasta, f"{base} ({n}).gif"), n + 1
+        with open(destino, "wb") as f:
+            f.write(dados)
+        self._atualizar(it, titulo=base)
+        self._final(it, "pronto", arquivo=destino, pasta=pasta)
+        return True
+
+    def _tags_audio(self, it, info, arquivo):
+        """Música baixada por link (YouTube Music…): capa e informações dentro do arquivo; com álbum, vai para a pasta dele."""
+        import io
+
+        import musica
+        f = {"titulo": info.get("track") or info.get("title") or "", "artista": info.get("artist") or (info.get("uploader") or "").replace(" - Topic", ""),
+             "album": info.get("album") or "", "album_artista": info.get("album_artist") or "",
+             "faixa_n": info.get("track_number"), "ano": str(info.get("release_year") or "") or (info.get("upload_date") or "")[:4]}
+        capa = None
+        mini = self._mini(info)
+        if mini:
+            with yt_dlp.YoutubeDL({"quiet": True, "logger": _LoggerMudo()}) as ydl:
+                bruto = musica.baixar_capa(ydl, mini) or None
+            if bruto:
+                try:       # miniatura do YouTube é deitada: corta o quadrado do meio (capa de música)
+                    from PIL import Image
+                    im = Image.open(io.BytesIO(bruto)).convert("RGB")
+                    w, h = im.size
+                    if abs(w - h) > 4:
+                        lado = min(w, h)
+                        im = im.crop(((w - lado) // 2, (h - lado) // 2, (w + lado) // 2, (h + lado) // 2))
+                    b = io.BytesIO()
+                    im.save(b, "JPEG", quality=92)
+                    capa = b.getvalue()
+                except Exception:  # noqa: BLE001
+                    capa = None
+        musica.gravar_tags(arquivo, f, capa)
+        if f["album"] and it.get("lote", {}).get("tipo") == "Áudio" and not it.get("lote", {}).get("playlist"):
+            pasta = musica.pasta_do_album(it["lote"].get("pasta_musica") or os.path.dirname(arquivo),
+                                          f["album_artista"] or f["artista"].split(",")[0].strip(), f["album"])
+            try:
+                os.makedirs(pasta, exist_ok=True)
+                novo = os.path.join(pasta, os.path.basename(arquivo))
+                if not os.path.exists(novo):
+                    os.replace(arquivo, novo)
+                    arquivo = novo
+                musica.salvar_capa_na_pasta(pasta, capa)
+            except OSError:
+                pass
+        return arquivo
+
     def _baixar_video(self, it):
         lote = it["lote"]
+        if lote.get("gif") and self.GIF_DIRETO.search(it.get("url") or ""):
+            try:
+                if self._gif_direto(it):
+                    return
+            except Exception as e:  # noqa: BLE001
+                diagnostico.passo(f"gif direto: {e}")
         opts = dict(lote["opts"])
         prog, pos = self._ganchos(it)
         opts["progress_hooks"], opts["postprocessor_hooks"] = [prog], [pos]
@@ -3227,6 +3350,12 @@ class Api:
         arquivo = "" if info.get("_type") == "playlist" else self._arquivo_final(it, info)
         if arquivo and os.path.isfile(arquivo) and (lote.get("enquadrar") or lote.get("gif")):
             arquivo = self._depois_do_video(it, arquivo)
+        if arquivo and os.path.isfile(arquivo) and lote.get("tipo") == "Áudio":
+            try:
+                self._atualizar(it, estado="processando", pct=None, detalhe="Pondo a capa e as informações…")
+                arquivo = self._tags_audio(it, info, arquivo)
+            except Exception as e:  # noqa: BLE001
+                diagnostico.passo(f"capa da música: {e}")
         pasta = os.path.dirname(arquivo) if arquivo else lote["pasta"]
         self._final(it, "pronto", arquivo=arquivo, pasta=pasta)
 
@@ -3254,7 +3383,7 @@ class Api:
                 arquivo = novo
             if lote.get("gif"):
                 saida = os.path.splitext(arquivo)[0] + ".gif"
-                ferramentas_extra.video_para_gif(arquivo, saida, prog, cancelado)
+                ferramentas_extra.video_para_gif(arquivo, saida, prog, cancelado, **({"largura": 360, "fps": 12} if lote.get("gif_leve") else {"largura": 640}))
                 self._apagar(arquivo)
                 arquivo = saida
         except ferramentas_extra.ErroConversao as e:
@@ -3271,14 +3400,25 @@ class Api:
             pass
 
     def _baixar_musica(self, it, busca):
+        import musica
         lote = it["lote"]
         destino = it["destino"]
-        os.makedirs(destino, exist_ok=True)
         f = it.get("faixa")
         if f is None:
             self._atualizar(it, estado="baixando", pct=None, detalhe="Lendo a música no Spotify…")
             f = spotify_embed(busca, "track", it["spotify"])[1][0]
             it["faixa"] = f
+        if f.get("sid") and not f.get("_meta"):           # 0.42: álbum, nº da faixa, ano e capa
+            self._atualizar(it, estado="baixando", pct=None, detalhe="Lendo o álbum…")
+            m = musica.spotify_meta(busca, f["sid"])
+            for k, v in m.items():
+                if v and (not f.get(k) or k in ("capa", "album_artista", "total")):
+                    f[k] = v
+            f["_meta"] = True
+        if it.get("por_album"):
+            destino = it["destino"] = musica.pasta_do_album(it.setdefault("destino_base", destino), f.get("album_artista") or f.get("artista", "").split(",")[0].strip(),
+                                                             f.get("album"))
+        os.makedirs(destino, exist_ok=True)
         rotulo = f"{f['artista']} - {f['titulo']}" if f["artista"] else f["titulo"]
         it["refazer"] = rotulo
         alvo = yt_dlp.utils.sanitize_filename(rotulo).lower()
@@ -3302,10 +3442,19 @@ class Api:
             info.update({"title": f["titulo"], "track": f["titulo"],
                          "artist": f["artista"] or "Desconhecido",
                          "artists": (f["artista"] or "Desconhecido").split(", "),
-                         "creators": None, "album": f["album"] or None})
+                         "creators": None, "album": f["album"] or None,
+                         "album_artist": f.get("album_artista") or None, "track_number": f.get("faixa_n"),
+                         "meta_date": f.get("data") or None, "description": None, "synopsis": None,
+                         "genre": None, "genres": None, "categories": None, "tags": None})
             self._atualizar(it, miniatura=self._mini(info), url=link, detalhe=f"Encontrada no {fonte}")
             info = ydl.process_ie_result(info, download=True)
         arquivo = self._arquivo_final(it, info)
+        if arquivo and os.path.isfile(arquivo):
+            self._atualizar(it, estado="processando", pct=None, detalhe="Pondo a capa e as informações…")
+            capa = musica.baixar_capa(busca, f["capa"]) if f.get("capa") else None
+            musica.gravar_tags(arquivo, f, capa)
+            if it.get("por_album") and f.get("album"):
+                musica.salvar_capa_na_pasta(destino, capa)
         self._final(it, "pronto", arquivo=arquivo, pasta=os.path.dirname(arquivo) if arquivo else destino)
 
     def _playlist_grande(self, ydl_busca, sid, nome, faixas):
