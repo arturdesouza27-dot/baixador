@@ -2458,6 +2458,59 @@ class Api:
         except Exception as e:  # noqa: BLE001
             return {"erro": f"Não consegui carregar: {str(e)[:150]}"}
 
+    # ---------------------------------------------------------------- computador
+    def pc(self, acao, *args):
+        """Ferramentas da categoria Computador: checkup, temporarios, limpar, espaco, cancelar, programas,
+        desinstalar, inicio, definir_inicio, discos."""
+        import computador as c
+        try:
+            if acao == "checkup":
+                return {"itens": c.checkup()}
+            if acao == "discos":
+                return {"itens": c.discos()}
+            if acao == "temporarios":
+                return {"itens": c.temporarios()}
+            if acao == "limpar":
+                return c.limpar(list(args[0] or []))
+            if acao == "cancelar":
+                self._pc_cancelar = True
+                return True
+            if acao == "espaco":
+                self._pc_cancelar = False
+                return c.espaco(args[0], cancelado=lambda: self._pc_cancelar,
+                                progresso=lambda n, t: self._emitir("pc_espaco", arquivos=n, segundos=round(t)))
+            if acao == "programas":
+                return {"itens": c.programas(), "windows": c.WIN}
+            if acao == "desinstalar":
+                return {"ok": c.desinstalar(args[0])}
+            if acao == "inicio":
+                return {"itens": c.inicializacao(), "windows": c.WIN}
+            if acao == "definir_inicio":
+                return {"ok": c.definir_inicio(args[0], bool(args[1]))}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": str(e)[:300]}
+        return {"erro": "Ação desconhecida."}
+
+    def textureholic_lista(self):
+        import grafico
+        try:
+            return {"itens": grafico.textureholic(), "cores": grafico.TH_CORES}
+        except grafico.ErroGrafico as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui carregar: {str(e)[:150]}"}
+
+    def textureholic_baixar(self, url, nome=""):
+        import design
+        import grafico
+        try:
+            c = grafico.textureholic_baixar(url, os.path.join(design.pasta_downloads(), "Texturas", "Textureholic"), nome)
+            return {"caminho": c, "tamanho": os.path.getsize(c)}
+        except grafico.ErroGrafico as e:
+            return {"erro": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui salvar: {str(e)[:150]}"}
+
     # ---------------------------------------------------------------- ambientes (arquitetura)
     def amb_opcoes(self):
         import ambientes as a

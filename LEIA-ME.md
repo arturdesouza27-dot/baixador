@@ -336,6 +336,10 @@ O Design tem três áreas, escolhidas no topo: **Design gráfico**, **Ambientes 
   4000 px, sem emenda (repetem sem aparecer a junta), com cor, intensidade e tamanho dos detalhes.
   Granulado, retícula, poeira e grunge saem em PNG com fundo transparente, para pôr por cima da
   arte. "Outra variação" gera outra versão. Ficam em Downloads\Texturas\Design gráfico. Em
+  **Textureholic** mostra as texturas do textureholic.com (papel, grão, grunge, em até 6000 px),
+  separadas por cor e com ordem por claridade ou tamanho; **Baixar** salva o arquivo original na
+  pasta de Design → Texturas → Textureholic. Licença do site: grátis para uso pessoal e comercial,
+  sem crédito; não pode revender nem redistribuir os arquivos originais.
   **Da internet** tem as texturas grátis do **Unblast** (o botão abre o site numa janela do app).
 - **Mockups:** escolha (ou arraste / cole) a sua arte e veja num **pôster na parede**, **quadro com
   moldura**, **cartões de visita**, **tela de celular**, **capa de livro** ou **post no feed**, com a
@@ -459,6 +463,28 @@ O Design tem três áreas, escolhidas no topo: **Design gráfico**, **Ambientes 
   Alliance, 34 MB) e abre a instalação; o Windows pede permissão. Sem ele, sai em DXF.
 - **Converter DXF ↔ DWG:** jogue arquivos .dxf (ou .dwg) em **Converter arquivos** e escolha DWG
   (ou DXF).
+
+## Computador
+
+Categoria nova na barra lateral, para cuidar do PC sem programas extras. Tudo roda no seu PC.
+
+- **Check-up do PC:** espaço livre em cada disco, memória em uso, há quantos dias o PC não reinicia,
+  quanto dá para limpar e quantos programas abrem sozinhos. O que está bem aparece com ✓; o que dá
+  para melhorar, com uma dica.
+- **Limpar temporários:** mostra o tamanho de cada coisa e você marca o que limpar: arquivos
+  temporários seus e do Windows (só os com mais de um dia), miniaturas antigas de fotos (o Windows
+  refaz sozinho) e a Lixeira (pergunta antes). Arquivos em uso são pulados. Documentos, fotos e
+  downloads não são mexidos.
+- **O que ocupa espaço:** escolha um disco ou uma pasta e veja o que mais pesa, do maior para o
+  menor, com barras. Clique numa pasta para entrar nela (**← Voltar** sobe) e veja os maiores
+  arquivos lá dentro. **↗** mostra no Explorador, onde você decide o que apagar.
+- **Desinstalar programas:** todos os programas instalados, com editor, versão, tamanho e data.
+  Procure pelo nome ou ordene pelos maiores ou mais novos; **Desinstalar** abre o desinstalador do
+  próprio programa.
+- **Iniciar com o Windows:** os programas que abrem sozinhos quando o PC liga, com um interruptor
+  para cada um, do mesmo jeito que o Gerenciador de Tarefas (dá para ligar de novo quando quiser).
+  Os que valem para todos os usuários do PC precisam de administrador: o app avisa e indica o
+  Gerenciador de Tarefas.
 
 ## Botão direito do Explorador (sem abrir o app)
 

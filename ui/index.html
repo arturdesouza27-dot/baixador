@@ -516,6 +516,8 @@
   /* ---- Ferramentas, PDF e Formato: arquivos e prévia à esquerda, opções e botão à direita */
   .ferr-grade { display: flex; flex-direction: column; }
   .ferr-esq, .ferr-dir { display: contents; }
+  .ferr-grade.sem-op .ferr-dir { display: none !important; }
+  .ferr-grade.sem-op { grid-template-columns: minmax(0, 1fr) !important; }
   .ferr-grade.so-texto { grid-template-columns: minmax(0, 1fr); }
   .ft-topo { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-bottom: .5rem; }
   .ft-topo label { font-weight: 600; }
@@ -810,6 +812,21 @@
   .cel-ip { display: flex; flex-direction: column; gap: .25rem; font-size: .9rem; margin-top: .4rem; }
   #celRecebendo { margin: .6rem 0; }
   .cel-semwifi { margin: .9rem 0 .4rem; }
+  .pc-lista { display: flex; flex-direction: column; gap: .15rem; }
+  .pc-linha { display: flex; align-items: center; gap: .8rem; padding: .5rem .2rem; border-top: 1px solid var(--linha); text-align: left; background: none; color: inherit; font: inherit; width: 100%; }
+  .pc-lista > .pc-linha:first-child { border-top: 0; }
+  .pc-btn { border-left: 0; border-right: 0; border-bottom: 0; cursor: pointer; }
+  .pc-btn:hover { background: var(--fraco); }
+  .pc-n { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .pc-n small { color: var(--suave); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pc-t { flex: none; font-variant-numeric: tabular-nums; color: var(--suave); min-width: 5.5rem; text-align: right; }
+  .pc-barra { flex: 0 0 30%; height: 8px; background: var(--linha); border-radius: 99px; overflow: hidden; }
+  .pc-barra i { display: block; height: 100%; background: var(--forte); border-radius: 99px; }
+  .pc-entrar { background: none; border: 0; color: inherit; font: inherit; font-weight: 600; text-align: left; padding: 0; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pc-entrar:hover { text-decoration: underline; }
+  .th-ordem { display: flex; align-items: center; gap: .5rem; margin-top: .6rem; }
+  .th-ordem select { width: auto; }
+  #thLista .tex-info small { display: block; color: var(--suave); font-size: .8rem; }
   .cel-qr-wifi { width: min(100%, 11rem); margin-top: .7rem; }
   .cel-texto-veio { white-space: pre-wrap; word-break: break-word; max-height: 8rem; overflow: auto; background: var(--fundo); border: 1px solid var(--linha); border-radius: 8px; padding: .5rem .7rem; margin-top: .3rem; }
   .cel-pode { grid-column: 1 / -1; }
@@ -1934,10 +1951,20 @@
       <!-- ---------- Texturas de design gráfico ---------- -->
       <div role="tabpanel" id="dz-texgraf" aria-labelledby="dzb-texgraf" hidden>
         <h2>Texturas para design gráfico</h2>
-        <p class="sub">Papel, papel amassado, kraft, granulado, ruído, retícula, poeira, grunge… feitas aqui no seu PC, em alta resolução e sem emenda (repetem sem aparecer a junta). Ou veja as da internet.</p>
+        <p class="sub">Papel, papel amassado, kraft, granulado, ruído, retícula, poeira, grunge… feitas aqui no seu PC, em alta resolução e sem emenda (repetem sem aparecer a junta). Ou baixe as do Textureholic, em até 6000 px.</p>
         <div class="segmentos" role="radiogroup" aria-label="De onde" id="tgModo" style="margin-bottom:1rem">
           <button type="button" role="radio" aria-checked="true" data-v="criar">Criar aqui</button>
+          <button type="button" role="radio" aria-checked="false" data-v="th" tabindex="-1">Textureholic</button>
           <button type="button" role="radio" aria-checked="false" data-v="net" tabindex="-1">Da internet (Unblast)</button>
+        </div>
+        <div id="tgTh" hidden>
+          <div class="cartao fontes-filtros">
+            <fieldset class="radios fonte-cat" id="thCor" aria-label="Cor"><label><input type="radio" name="thcor" value="" checked><span>Todas</span></label></fieldset>
+            <label class="th-ordem">Ordem <select id="thOrdem"><option value="site">Como no site</option><option value="claras">Claras primeiro</option><option value="escuras">Escuras primeiro</option><option value="grandes">Maiores primeiro</option></select></label>
+          </div>
+          <p class="dica" id="thInfo" role="status" aria-live="polite"></p>
+          <ul class="tex-lista galeria" id="thLista" aria-label="Texturas do Textureholic"></ul>
+          <p class="dica">Licença do Textureholic: grátis para uso pessoal e comercial, sem precisar dar crédito. Não é permitido revender nem redistribuir os arquivos originais. <a href="#" data-link="https://textureholic.com/">Abrir o site</a></p>
         </div>
         <div id="tgCriar" class="gera-grade">
           <div class="gera-esq">
@@ -3642,6 +3669,16 @@ const FERRAMENTAS_EXTRA = [
     d: "Capa de álbum, filme, série, livro ou jogo no maior tamanho que existir. Digite o nome ou cole o link (Spotify, Apple Music, YouTube, Steam, IMDb…).",
     campos: [{ id: "termo", tipo: "texto", rotulo: "Nome ou link", ex: "Infinito Fresno · Interstellar · Dom Casmurro" },
              { id: "tipo", tipo: "radio", rotulo: "O que é", padrao: "tudo", opcoes: [["tudo", "Tudo"], ["album", "Álbum"], ["filme", "Filme"], ["serie", "Série"], ["livro", "Livro"], ["jogo", "Jogo"]] }] },
+  { id: "f_pc_checkup", nome: "Check-up do PC", titulo: "Check-up do PC", semArquivos: true, botao: "Verificar",
+    d: "Espaço nos discos, memória, há quanto tempo o PC não reinicia, temporários e programas que abrem com o Windows: o que está bem e o que dá para melhorar.", campos: [] },
+  { id: "f_pc_limpar", nome: "Limpar temporários", titulo: "Limpar temporários", semArquivos: true, botao: "Limpar",
+    d: "Apaga arquivos temporários com mais de um dia, miniaturas antigas e esvazia a Lixeira. Você escolhe o quê; arquivos em uso são pulados.", campos: [] },
+  { id: "f_pc_espaco", nome: "O que ocupa espaço", titulo: "O que ocupa espaço", semArquivos: true, botao: "Medir",
+    d: "Mostra o que mais ocupa espaço num disco ou pasta, do maior para o menor, e os maiores arquivos. Clique numa pasta para entrar nela.", campos: [] },
+  { id: "f_pc_programas", nome: "Desinstalar programas", titulo: "Desinstalar programas", semArquivos: true, botao: "Ver",
+    d: "Lista os programas instalados, com tamanho e data. Procure pelo nome e desinstale: o próprio desinstalador do programa confirma.", campos: [] },
+  { id: "f_pc_inicio", nome: "Iniciar com o Windows", titulo: "Iniciar com o Windows", semArquivos: true, botao: "Ver",
+    d: "Os programas que abrem sozinhos quando o PC liga. Desligue os que não precisa para o PC ligar mais rápido (dá para ligar de novo quando quiser).", campos: [] },
   { id: "f_medidas", nome: "Medidas de referência", titulo: "Medidas de referência", semArquivos: true, botao: "Ver",
     d: "Alturas e distâncias que funcionam no dia a dia: cozinha, banheiro, quarto, sala, circulação e escada (com a conta da fórmula de Blondel).",
     campos: [{ id: "parte", tipo: "select", rotulo: "Ambiente", padrao: "cozinha", opcoes: [["cozinha", "Cozinha"], ["banheiro", "Banheiro"], ["quarto", "Quarto"], ["sala", "Sala"], ["circulacao", "Circulação e portas"], ["escada", "Escada (calcular)"]] },
@@ -3771,7 +3808,8 @@ const GRUPOS_FERR = {
          ["Redes e recursos", ["f_redes"]],
          ["Projeto e cliente", ["f_painel", "f_apresentar", "f_caderno"]],
          ["Cálculos", ["f_lumi", "f_medidas"]],
-         ["Fotos do ambiente", ["f_pintar"]]],
+         ["Fotos do ambiente", ["f_pintar"]],
+         ["Computador", ["f_pc_checkup", "f_pc_limpar", "f_pc_espaco", "f_pc_programas", "f_pc_inicio"]]],
 };
 /* na barra lateral, cada grupo de "ferramentas" fica junto do que é parecido */
 const NAV_FG = { "Vídeo": ["vi", "legendar, GIF, vídeo para redes"], "Imagem": ["vi", "tirar o fundo, aumentar, diminuir"],
@@ -3779,9 +3817,12 @@ const NAV_FG = { "Vídeo": ["vi", "legendar, GIF, vídeo para redes"], "Imagem":
   "Comprimir e QR Code": ["arq", "deixar leve, criar QR Code"],
   "Marca": ["ds", "kit, manual, vetorizar"], "Cores": ["ds", "paleta, contraste, CMYK, fundos"], "Fontes": ["ds", "achar, baixar, combinar"],
   "Impressão": ["ds", "conferir para a gráfica"], "Redes e recursos": ["ds", "tamanhos, mockups, ícones, fotos"],
-  "Projeto e cliente": ["am", "painel, apresentação, caderno"], "Cálculos": ["am", "luz, medidas"], "Fotos do ambiente": ["am", "pintar parede"] };
+  "Projeto e cliente": ["am", "painel, apresentação, caderno"], "Cálculos": ["am", "luz, medidas"], "Fotos do ambiente": ["am", "pintar parede"],
+  "Computador": ["pc", "check-up, limpar, espaço, programas"] };
 function grupoDe(id) { const g = GRUPOS_FERR.ferr.find(([, ids]) => ids.includes(id)); return g ? g[0] : ""; }
-const CURTA = { f_capas: "Capa de álbum, filme, livro ou jogo, bem grande.", f_painel: "Fotos de referência + paleta num painel.", f_pintar: "Clique na parede e troque a cor.",
+const CURTA = { f_pc_checkup: "O que está bem e o que melhorar.", f_pc_limpar: "Temporários e Lixeira.",
+  f_pc_espaco: "Pastas e arquivos que mais pesam.", f_pc_programas: "Ver e tirar programas.", f_pc_inicio: "O que abre sozinho quando o PC liga.",
+  f_capas: "Capa de álbum, filme, livro ou jogo, bem grande.", f_painel: "Fotos de referência + paleta num painel.", f_pintar: "Clique na parede e troque a cor.",
   f_lumi: "Quantas luminárias e o memorial em PDF.", f_medidas: "Alturas e distâncias que funcionam.",
   f_caderno: "Materiais por ambiente, em PDF e Word.", f_apresentar: "Renders viram uma apresentação em PDF.",
   f_kit: "Versões do logo, ícones, favicon e foto de perfil num .zip.",
@@ -3848,6 +3889,7 @@ function abrirFerramenta(id) {
   $("#pdfResultados").innerHTML = ""; relatorioMostrar(null);
   if (!pdf.ocupado) pdfStatus(f.semArquivos ? "Escolha as opções e aperte o botão." : "Escolha os arquivos e aperte o botão.", 0);
   $("#pdfPainel .ferr-dir .barra-acao").hidden = !!LOCAL[f.id];
+  $("#pdfPainel .ferr-grade").classList.toggle("sem-op", !!LOCAL[f.id] && !(f.campos || []).length);
   if (LOCAL[f.id] || AO_VIVO[f.id]) setTimeout(LOCAL[f.id] || AO_VIVO[f.id], 0);
   desenharLista();
   marcarSubNav();
@@ -4227,6 +4269,123 @@ function capasMostrar() {
   }, 450);
 }
 LOCAL.f_capas = capasMostrar;
+/* =================================================================== Computador */
+const pcEst = { espaco: null, pilha: [], progs: null, busca: "", ordem: "nome" };
+async function pcCheckup() {
+  relatorioMostrar([{ estado: "info", texto: "Verificando o PC…" }]);
+  const r = await api().pc("checkup");
+  if (r.erro) { relatorioMostrar([{ estado: "erro", texto: r.erro }]); return; }
+  relatorioMostrar(r.itens, `<div class="links-mini"><button type="button" id="pcDeNovo">Verificar de novo</button></div>`);
+  $("#pcDeNovo").onclick = pcCheckup;
+}
+async function pcLimpar() {
+  relatorioMostrar([{ estado: "info", texto: "Medindo os temporários…" }]);
+  const r = await api().pc("temporarios");
+  if (r.erro) { relatorioMostrar([{ estado: "erro", texto: r.erro }]); return; }
+  const tot = r.itens.reduce((a, i) => a + i.tamanho, 0);
+  relatorioMostrar(null, `<p style="margin:0 0 .6rem">Dá para liberar até <b>${tamanho(tot)}</b>. Escolha o que limpar:</p>
+    <div class="pc-lista">${r.itens.map(i => `<label class="pc-linha"><input type="checkbox" data-c="${esc(i.chave)}"${i.tamanho ? " checked" : ""}>
+      <span class="pc-n"><b>${esc(i.nome)}</b><small>${i.arquivos.toLocaleString("pt-BR")} arquivo(s)${i.chave === "lixeira" ? "" : " · só os com mais de 1 dia"}</small></span><span class="pc-t">${tamanho(i.tamanho)}</span></label>`).join("")}</div>
+    <div class="acoes" style="margin-top:.8rem"><button type="button" class="btn btn-principal" id="pcLimparJa">Limpar agora</button></div>
+    <p class="dica">Seus documentos, fotos e downloads não são mexidos. Arquivos em uso por algum programa ficam onde estão.</p>`);
+  $("#pcLimparJa").onclick = async () => {
+    const ch = [...document.querySelectorAll(".pc-lista input:checked")].map(i => i.dataset.c);
+    if (!ch.length) { aviso("Marque pelo menos uma coisa."); return; }
+    if (ch.includes("lixeira") && !confirm("Esvaziar a Lixeira? O que está nela não volta mais.")) return;
+    $("#pcLimparJa").disabled = true; $("#pcLimparJa").textContent = "Limpando…";
+    const z = await api().pc("limpar", ch);
+    if (z.erro) { relatorioMostrar([{ estado: "erro", texto: z.erro }]); return; }
+    relatorioMostrar([{ estado: "ok", texto: `Pronto: ${tamanho(z.livre)} liberados (${z.apagados.toLocaleString("pt-BR")} arquivo(s)).` },
+      ...(z.pulados ? [{ estado: "info", texto: `${z.pulados.toLocaleString("pt-BR")} arquivo(s) estavam em uso e ficaram.` }] : [])],
+      `<div class="links-mini"><button type="button" id="pcLimparDeNovo">Medir de novo</button></div>`);
+    $("#pcLimparDeNovo").onclick = pcLimpar;
+  };
+}
+async function pcEspaco() {
+  if (pcEst.espaco) { pcEspacoDesenhar(); return; }
+  const r = await api().pc("discos");
+  if (r.erro) { relatorioMostrar([{ estado: "erro", texto: r.erro }]); return; }
+  relatorioMostrar(null, `<p style="margin:0 0 .6rem">Escolha um disco ou uma pasta para medir:</p><div class="pc-lista">${r.itens.map(d => `<button type="button" class="pc-linha pc-btn" data-raiz="${esc(d.raiz)}">
+    <span class="pc-n"><b>Disco ${esc(d.raiz.replace(/\\$/, ""))}</b><small>${tamanho(d.livre)} livres de ${tamanho(d.total)}</small></span>
+    <span class="pc-barra"><i style="width:${d.pct}%"></i></span></button>`).join("")}</div>
+    <div class="links-mini"><button type="button" id="pcPasta">Escolher uma pasta…</button></div>`);
+  document.querySelectorAll("[data-raiz]").forEach(b => b.onclick = () => pcMedir(b.dataset.raiz));
+  $("#pcPasta").onclick = async () => { const p = await api().escolher_pasta(""); if (p) pcMedir(p); };
+}
+async function pcMedir(pasta, voltar) {
+  if (!voltar && pcEst.espaco) pcEst.pilha.push(pcEst.espaco.pasta);
+  relatorioMostrar(null, `<p id="pcProg" role="status">Medindo ${esc(pasta)}… (um disco inteiro pode levar alguns minutos)</p><div class="links-mini"><button type="button" id="pcParar">Parar</button></div>`);
+  $("#pcParar").onclick = () => api().pc("cancelar");
+  const r = await api().pc("espaco", pasta);
+  if (!pdf.atual || pdf.atual.id !== "f_pc_espaco") return;
+  if (r.erro) { relatorioMostrar([{ estado: "erro", texto: r.erro }], `<div class="links-mini"><button type="button" id="pcInicio">Escolher outro</button></div>`); $("#pcInicio").onclick = () => { pcEst.espaco = null; pcEst.pilha = []; pcEspaco(); }; return; }
+  pcEst.espaco = r; pcEspacoDesenhar();
+}
+function pcEspacoDesenhar() {
+  const r = pcEst.espaco, max = Math.max(1, ...r.itens.map(i => i.tamanho));
+  relatorioMostrar(null, `<p style="margin:0 0 .3rem"><b>${esc(r.pasta)}</b> · ${tamanho(r.total)} · ${r.arquivos.toLocaleString("pt-BR")} arquivos${r.cancelado ? " (parou no meio)" : ""}</p>
+    <div class="links-mini" style="margin:0 0 .6rem">${pcEst.pilha.length ? '<button type="button" id="pcVoltar">← Voltar</button>' : ""}<button type="button" id="pcOutro">Outro disco ou pasta</button><button type="button" id="pcAbrirAqui">Abrir no Explorador</button></div>
+    <div class="pc-lista">${r.itens.map((i, k) => `<div class="pc-linha"><span class="pc-n">${i.pasta ? `<button type="button" class="pc-entrar" data-k="${k}">📁 ${esc(i.nome)}</button>` : `<b>${esc(i.nome)}</b>`}</span>
+      <span class="pc-barra"><i style="width:${Math.max(1, i.tamanho * 100 / max)}%"></i></span><span class="pc-t">${tamanho(i.tamanho)}</span>
+      <button type="button" class="mini" data-ver="${k}" title="Mostrar no Explorador" aria-label="Mostrar ${esc(i.nome)} no Explorador">↗</button></div>`).join("") || '<p class="vazio">Pasta vazia.</p>'}</div>
+    ${r.maiores.length ? `<h4>Maiores arquivos aqui dentro</h4><div class="pc-lista">${r.maiores.map((m, k) => `<div class="pc-linha"><span class="pc-n"><b>${esc(m.nome)}</b><small>${esc(m.caminho)}</small></span><span class="pc-t">${tamanho(m.tamanho)}</span>
+      <button type="button" class="mini" data-maior="${k}" title="Mostrar no Explorador" aria-label="Mostrar ${esc(m.nome)}">↗</button></div>`).join("")}</div>` : ""}
+    <p class="dica">Para apagar, use “↗” e apague pelo Explorador (vai para a Lixeira).</p>`);
+  document.querySelectorAll(".pc-entrar").forEach(b => b.onclick = () => pcMedir(r.itens[+b.dataset.k].caminho));
+  document.querySelectorAll("[data-ver]").forEach(b => b.onclick = () => api().mostrar_arquivo(r.itens[+b.dataset.ver].caminho));
+  document.querySelectorAll("[data-maior]").forEach(b => b.onclick = () => api().mostrar_arquivo(r.maiores[+b.dataset.maior].caminho));
+  $("#pcAbrirAqui").onclick = () => api().abrir_pasta(r.pasta);
+  $("#pcOutro").onclick = () => { pcEst.espaco = null; pcEst.pilha = []; pcEspaco(); };
+  if ($("#pcVoltar")) $("#pcVoltar").onclick = () => pcMedir(pcEst.pilha.pop(), true);
+}
+async function pcProgramas() {
+  if (!pcEst.progs) {
+    relatorioMostrar([{ estado: "info", texto: "Lendo os programas instalados…" }]);
+    const r = await api().pc("programas");
+    if (r.erro) { relatorioMostrar([{ estado: "erro", texto: r.erro }]); return; }
+    if (!r.windows) { relatorioMostrar([{ estado: "info", texto: "Isso só funciona no Windows." }]); return; }
+    pcEst.progs = r.itens;
+  }
+  if (!$("#pcBusca")) {
+    relatorioMostrar(null, `<div class="linha" style="gap:.6rem;margin-bottom:.6rem"><input type="search" id="pcBusca" class="cresce" placeholder="Procurar programa…" autocomplete="off">
+      <select id="pcOrdem" style="width:auto"><option value="nome">A–Z</option><option value="tam">Maiores primeiro</option><option value="data">Mais novos primeiro</option></select></div>
+      <p class="dica" id="pcProgInfo" style="margin:0 0 .5rem"></p><div class="pc-lista" id="pcProgLista"></div>`);
+    $("#pcBusca").value = pcEst.busca; $("#pcOrdem").value = pcEst.ordem;
+    $("#pcBusca").oninput = e => { pcEst.busca = e.target.value; pcProgLista(); };
+    $("#pcOrdem").onchange = e => { pcEst.ordem = e.target.value; pcProgLista(); };
+  }
+  pcProgLista();
+}
+function pcProgLista() {
+  const q = pcEst.busca.trim().toLowerCase(), dt = d => d ? d.split("/").reverse().join("") : "";
+  let l = pcEst.progs.filter(p => !q || (p.nome + " " + p.editor).toLowerCase().includes(q));
+  if (pcEst.ordem === "tam") l = l.slice().sort((a, b) => b.tamanho - a.tamanho);
+  if (pcEst.ordem === "data") l = l.slice().sort((a, b) => dt(b.data).localeCompare(dt(a.data)));
+  $("#pcProgInfo").textContent = `${l.length} de ${pcEst.progs.length} programa(s).`;
+  $("#pcProgLista").innerHTML = l.slice(0, 300).map(p => `<div class="pc-linha"><span class="pc-n"><b>${esc(p.nome)}</b><small>${esc([p.editor, p.versao && "versão " + p.versao, p.data && "instalado em " + p.data].filter(Boolean).join(" · "))}</small></span>
+    <span class="pc-t">${p.tamanho ? tamanho(p.tamanho) : ""}</span><button type="button" class="btn" data-id="${esc(p.id)}">Desinstalar</button></div>`).join("");
+  $("#pcProgLista").querySelectorAll("[data-id]").forEach(b => b.onclick = async () => {
+    const p = pcEst.progs.find(x => x.id === b.dataset.id);
+    if (!confirm(`Abrir o desinstalador de “${p.nome}”?`)) return;
+    const r = await api().pc("desinstalar", p.id);
+    if (r.erro) aviso(r.erro); else { aviso("Siga o desinstalador que abriu. Depois, clique em Atualizar a lista."); b.textContent = "Atualizar a lista"; b.onclick = () => { pcEst.progs = null; $("#pdfRelatorio").innerHTML = ""; pcProgramas(); }; }
+  });
+}
+async function pcInicio() {
+  relatorioMostrar([{ estado: "info", texto: "Lendo o que abre com o Windows…" }]);
+  const r = await api().pc("inicio");
+  if (r.erro) { relatorioMostrar([{ estado: "erro", texto: r.erro }]); return; }
+  if (!r.windows) { relatorioMostrar([{ estado: "info", texto: "Isso só funciona no Windows." }]); return; }
+  const lig = r.itens.filter(i => i.ligado).length;
+  relatorioMostrar(null, `<p style="margin:0 0 .6rem">${lig} de ${r.itens.length} abrem sozinhos quando o PC liga. Desligar não desinstala nada: o programa só deixa de abrir sozinho.</p>
+    <div class="pc-lista">${r.itens.map((i, k) => `<div class="pc-linha"><span class="pc-n"><b>${esc(i.nome)}</b><small title="${esc(i.comando)}">${esc(i.comando)}</small></span>
+      <label class="interruptor"><input type="checkbox" role="switch" data-k="${k}"${i.ligado ? " checked" : ""}><span class="trilho" aria-hidden="true"></span><span class="sr">Abrir ${esc(i.nome)} com o Windows</span></label></div>`).join("") || '<p class="vazio">Nenhum programa abre sozinho.</p>'}</div>`);
+  document.querySelectorAll(".pc-lista [data-k]").forEach(c => c.onchange = async () => {
+    const i = r.itens[+c.dataset.k], z = await api().pc("definir_inicio", i.id, c.checked);
+    if (z.erro) { c.checked = !c.checked; aviso(z.erro); } else aviso(c.checked ? `${i.nome} volta a abrir com o Windows.` : `${i.nome} não abre mais sozinho.`);
+  });
+}
+Object.assign(LOCAL, { f_pc_checkup: pcCheckup, f_pc_limpar: pcLimpar, f_pc_espaco: pcEspaco, f_pc_programas: pcProgramas, f_pc_inicio: pcInicio });
 /* =================================================================== CONVERTER */
 var conv = { itens: [], ocupado: false, mapa: [] };
 function convStatus(texto, pct) { if (texto != null) $("#convStatus").textContent = texto; barra($("#convBarra"), pct); }
@@ -4379,6 +4538,7 @@ window.app = {
     else if (e.tipo === "design_status") { $("#acharStatus").textContent = e.texto; barra($("#acharBarra"), e.pct); }
     else if (e.tipo === "pdf_status") pdfStatus(e.texto, e.pct);
     else if (e.tipo === "celular") celEvento(e);
+    else if (e.tipo === "pc_espaco") { const el = $("#pcProg"); if (el) el.textContent = `Medindo… ${e.arquivos.toLocaleString("pt-BR")} arquivos (${e.segundos} s)`; }
     else if (e.tipo === "pdf_fim") { pdfFim(e); avisarSeLonge(e.ok ? "Pronto" : "Não deu certo", e.ok ? `${(pdf.atual || {}).titulo || "Tarefa"}: ${e.arquivos.length} arquivo(s) criado(s)` : e.erro); }
     else if (e.tipo.startsWith("conv_")) { convEvento(e); if (e.tipo === "conv_fim") avisarSeLonge("Conversão terminada", "Os arquivos convertidos estão prontos."); }
   }
@@ -5068,6 +5228,10 @@ const IC = {
   tesoura: '<circle cx="6.5" cy="7" r="2.6"/><circle cx="6.5" cy="17" r="2.6"/><path d="M8.6 8.6 19 17M8.6 15.4 19 7"/>',
   redes: '<rect x="7.5" y="3" width="9" height="18" rx="2"/><path d="M11 18h2"/>',
   conv: '<path d="M5 9h12l-3.5-3.5M19 15H7l3.5 3.5"/>',
+  pc: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M9 20h6M12 16v4"/>',
+  lixo: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/>',
+  disco: '<circle cx="12" cy="12" r="8.5"/><path d="M12 12 12 3.5A8.5 8.5 0 0 1 20.5 12z"/>',
+  raio: '<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/>',
   juntar: '<path d="M6 3.5h7l4 4V20.5H6z"/><path d="M13 3.5v4h4M9 13h6M12 10v6"/>',
   assinar: '<path d="M4 18c3-6 5-9 6.5-9S11 15 13 15s2.5-4 4-4 1.5 3 3 3M4 21h16"/>',
   comprimir: '<path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5"/>',
@@ -5086,9 +5250,10 @@ const IC = {
 };
 const ICONE_FERR = { f_kit: "marca", f_manual: "pdf", f_vetorizar: "vetor", f_redes: "redes", f_grafica: "grafica", f_cmyk: "paleta",
   f_contraste: "contraste", f_fundos: "imagem", f_combinar: "fontes",
+  f_pc_checkup: "pc", f_pc_limpar: "lixo", f_pc_espaco: "disco", f_pc_programas: "pasta", f_pc_inicio: "raio",
   f_capas: "imagem", f_painel: "imagem", f_pintar: "paleta", f_lumi: "luz", f_medidas: "regua", f_caderno: "texto", f_apresentar: "pdf" };
 const DZ_CURTA = { fontes: "Baixe e instale fontes grátis.", achar: "Descobre a fonte de um print.", cores: "Paleta tirada de uma imagem.",
-  mockups: "Sua arte aplicada em mockups.", icones: "Ícones grátis em SVG ou PNG.", fotos: "Fotos grátis para usar.", texgraf: "Papel, grão, concreto e mais.",
+  mockups: "Sua arte aplicada em mockups.", icones: "Ícones grátis em SVG ou PNG.", fotos: "Fotos grátis para usar.", texgraf: "Papel, grão, Textureholic e mais.",
   texturas: "Texturas realistas em até 8K.", skp: "Cores e acabamentos prontos.", pisos: "Pisos sem emenda, no tamanho real.",
   fotomat: "Uma foto vira material.", ceus: "Céus HDRI para render.", calc: "Tinta, piso, área e mais.", prancha: "Monte a prancha de apresentação.",
   render: "Melhora renders com IA.", cadblocos: "Blocos CAD grátis.", cadimg: "Imagem ou planta vira DXF." };
@@ -6001,7 +6166,37 @@ $("#tgSalvar").onclick = async () => {
   $("#tgStatus [data-mostrar]").onclick = () => api().mostrar_arquivo(r.caminho);
   log("Textura salva: " + r.caminho, "ok");
 };
-segmento("#tgModo", v => { $("#tgCriar").hidden = v !== "criar"; $("#tgNet").hidden = v !== "net"; if (v === "net" && !gr.net.tg.feito) { gr.net.tg.feito = true; galeria("tg"); } });
+segmento("#tgModo", v => { $("#tgCriar").hidden = v !== "criar"; $("#tgNet").hidden = v !== "net"; $("#tgTh").hidden = v !== "th"; if (v === "th") thMostrar(); if (v === "net" && !gr.net.tg.feito) { gr.net.tg.feito = true; galeria("tg"); } });
+/* Textureholic: baixa aqui mesmo (o site permite uso pessoal e comercial) */
+const th = { itens: null, cores: {} };
+async function thMostrar() {
+  if (!th.itens) {
+    $("#thInfo").textContent = "Carregando…";
+    const r = await api().textureholic_lista();
+    if (r.erro) { $("#thInfo").textContent = r.erro; return; }
+    th.itens = r.itens; th.cores = r.cores || {};
+    $("#thCor").insertAdjacentHTML("beforeend", Object.entries(th.cores).filter(([k]) => th.itens.some(i => i.cor === k))
+      .map(([k, n]) => `<label><input type="radio" name="thcor" value="${esc(k)}"><span>${esc(n)}</span></label>`).join(""));
+  }
+  const cor = (document.querySelector('input[name="thcor"]:checked') || {}).value || "", ordem = $("#thOrdem").value;
+  let l = th.itens.filter(i => !cor || i.cor === cor);
+  l = l.slice().sort(ordem === "claras" ? (a, b) => b.luz - a.luz : ordem === "escuras" ? (a, b) => a.luz - b.luz : ordem === "grandes" ? (a, b) => b.largura * b.altura - a.largura * a.altura : (a, b) => a.pos - b.pos);
+  $("#thInfo").textContent = `${l.length} textura(s) em alta resolução. “Baixar” salva o arquivo original na pasta de Design → Texturas → Textureholic.`;
+  $("#thLista").innerHTML = l.map(i => `<li><button type="button" class="tex-img" data-ver="${esc(i.id)}" aria-label="Ver maior"><img loading="lazy" alt="" src="${esc(i.mini)}"></button>
+    <div class="tex-info"><b>${i.largura} × ${i.altura}</b><small>${esc(i.formato)} · ${tamanho(i.bytes)}</small></div>
+    <div class="tex-acoes"><button class="btn" data-th="${esc(i.id)}">Baixar</button></div></li>`).join("");
+  const ach = id => th.itens.find(i => i.id === id);
+  $("#thLista").querySelectorAll("[data-ver]").forEach(b => b.onclick = () => api().abrir_link(ach(b.dataset.ver).grande));
+  $("#thLista").querySelectorAll("[data-th]").forEach(b => b.onclick = async () => {
+    const i = ach(b.dataset.th); b.disabled = true; b.textContent = "Baixando…";
+    const r = await api().textureholic_baixar(i.original, `Textureholic ${i.id.slice(0, 8)}`);
+    if (r.erro) { b.disabled = false; b.textContent = "Baixar"; aviso(r.erro); return; }
+    b.disabled = false; b.textContent = "✓ Abrir pasta"; b.onclick = () => api().mostrar_arquivo(r.caminho);
+    aviso(`Textura salva (${i.largura} × ${i.altura}).`);
+  });
+}
+$("#thCor").addEventListener("change", thMostrar);
+$("#thOrdem").addEventListener("change", thMostrar);
 /* galerias (abrem no site para baixar) */
 async function galeria(qual, mais) {
   const g = gr.net[qual], lista = $(qual === "tg" ? "#tgNetLista" : "#mkNetLista"), info = $(qual === "tg" ? "#tgNetInfo" : "#mkNetInfo");
@@ -7476,6 +7671,7 @@ const CAT_INFO = {
   tx: { n: "Texto", d: "Corrigir, resumir, ABNT, transcrever…", i: "texto" },
   ds: { n: "Design", d: "Marca, cores, fontes, gráfica, redes…", i: "paleta" },
   am: { n: "Ambientes", d: "SketchUp, texturas, CAD, cálculos…", i: "casa" },
+  pc: { n: "Computador", d: "Check-up, limpar, espaço, programas…", i: "pc" },
 };
 const DIV_NOMES = { grafico: "Design gráfico", ambientes: "Ambientes e SketchUp", cad: "CAD (DWG/DXF)" };
 let CATS = null;
@@ -7492,6 +7688,8 @@ function catMontar() {
     ds: [["Marca", [...fg1("Marca")]], ["Cores", ["d:cores", ...fg1("Cores")]], ["Fontes", ["d:fontes", "d:achar", ...fg1("Fontes")]],
          ["Impressão", fg1("Impressão")], ["Redes e recursos", [...fg1("Redes e recursos"), "d:mockups", "d:icones", "d:fotos", "d:texgraf"]]]
       .map(([g, l]) => [g, l.filter(x => !x.startsWith("d:") || $("#dzb-" + x.slice(2)))]).filter(([, l]) => l.length),
+    pc: [["Cuidar do PC", fg1("Computador").filter(x => x !== "f:f_pc_programas" && x !== "f:f_pc_inicio")],
+         ["Programas", fg1("Computador").filter(x => x === "f:f_pc_programas" || x === "f:f_pc_inicio")]].filter(([, l]) => l.length),
     am: [["Projeto e cliente", fg1("Projeto e cliente")], ["Cálculos", [...fg1("Cálculos"), "d:calc"]],
          ["Fotos e render", [...fg1("Fotos do ambiente"), "d:render", "d:fotomat"]],
          ["SketchUp e 3D", dzs("ambientes").filter(x => !["d:calc", "d:render", "d:fotomat"].includes(x))], ["CAD (DWG/DXF)", dzs("cad")]]

@@ -709,6 +709,84 @@ def galeria(site, tipo="mockup", categoria="", busca="", pagina=1):
 
 
 
+# ======================================================================= Textureholic (baixa aqui mesmo)
+# Licença do site: grátis para uso pessoal e comercial, sem crédito. Proibido revender ou redistribuir os
+# arquivos originais. O app só baixa do próprio site, a pedido da pessoa, para o PC dela.
+_TH = {"quando": 0, "itens": []}
+TH_CORES = {"neutral": "Neutras", "amber": "Amarelas e terrosas", "red": "Vermelhas", "blue": "Azuis", "green": "Verdes"}
+
+
+def textureholic():
+    """Lista de texturas do Textureholic (miniatura, cor, claridade, tamanho e o link do arquivo original)."""
+    import time
+    if _TH["itens"] and time.time() - _TH["quando"] < 6 * 3600:
+        return _TH["itens"]
+    req = urllib.request.Request("https://textureholic.com/", headers={"User-Agent": UA})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:  # noqa: S310 (endereço fixo)
+            h = r.read(5 * 1024 * 1024).decode("utf-8", "replace")
+    except Exception as e:  # noqa: BLE001
+        raise ErroGrafico("Sem internet para falar com o Textureholic.") from e
+    itens = []
+    for m in re.finditer(r'<a class="tile"([^>]*)>\s*<img[^>]*src="([^"]+)"', h):
+        at = dict(re.findall(r'data-([a-z]+)="([^"]*)"', m.group(1)))
+        orig = at.get("original", "")
+        if not re.fullmatch(r"originals/[0-9a-f]{64}\.(png|jpe?g|webp)", orig):
+            continue
+        mini = urllib.parse.urljoin("https://textureholic.com/", m.group(2))
+        try:
+            luz = float(at.get("light") or 0.5)
+        except ValueError:
+            luz = 0.5
+        itens.append({"id": orig.split("/")[1].split(".")[0][:16], "original": "https://files.textureholic.com/" + orig,
+                      "mini": mini, "grande": mini.replace("-480.webp", "-960.webp"),
+                      "largura": int(at.get("width") or 0), "altura": int(at.get("height") or 0),
+                      "bytes": int(at.get("bytes") or 0), "formato": at.get("format") or "",
+                      "cor": at.get("family") or "neutral", "luz": luz, "pos": int(at.get("position") or 0)})
+    if not itens:
+        raise ErroGrafico("O Textureholic mudou o site: não consegui ler a lista. Abra o site pelo botão.")
+    _TH.update(quando=time.time(), itens=itens)
+    return itens
+
+
+def textureholic_baixar(url, pasta, nome=""):
+    """Baixa o arquivo original (só de files.textureholic.com) para a pasta."""
+    if not re.fullmatch(r"https://files\.textureholic\.com/originals/[0-9a-f]{64}\.(png|jpe?g|webp)", str(url or "")):
+        raise ErroGrafico("Endereço inválido.")
+    ext = url.rsplit(".", 1)[1].replace("jpeg", "jpg")
+    os.makedirs(pasta, exist_ok=True)
+    base = re.sub(r'[<>:"/\\|?*]', "_", nome or "textureholic " + url.rsplit("/", 1)[1][:8]).strip() or "textureholic"
+    destino, i = os.path.join(pasta, f"{base}.{ext}"), 2
+    while os.path.exists(destino):
+        destino, i = os.path.join(pasta, f"{base} ({i}).{ext}"), i + 1
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    temp = destino + ".parcial"
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r, open(temp, "wb") as f:  # noqa: S310
+            total = 0
+            while True:
+                b = r.read(1 << 18)
+                if not b:
+                    break
+                total += len(b)
+                if total > 300 * 1024 * 1024:
+                    raise ErroGrafico("Arquivo grande demais.")
+                f.write(b)
+        with open(temp, "rb") as f:
+            cab = f.read(8)
+        if not (cab.startswith(b"\x89PNG") or cab.startswith(b"\xff\xd8") or cab[:4] == b"RIFF"):
+            raise ErroGrafico("O site não mandou uma imagem.")
+        os.replace(temp, destino)
+    except ErroGrafico:
+        raise
+    except Exception as e:  # noqa: BLE001
+        raise ErroGrafico(f"Não consegui baixar: {str(e)[:120]}") from e
+    finally:
+        if os.path.exists(temp):
+            os.remove(temp)
+    return destino
+
+
 # ======================================================================= material do SketchUp (.skm)
 def _xml(t):
     return (str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
