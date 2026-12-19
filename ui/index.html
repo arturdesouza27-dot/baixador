@@ -1500,6 +1500,7 @@
         <label class="interruptor"><input type="checkbox" id="cfgPerguntar" role="switch"><span class="trilho" aria-hidden="true"></span>Perguntar onde salvar a cada download</label>
         <label class="interruptor"><input type="checkbox" id="cfgLetras" role="switch" checked><span class="trilho" aria-hidden="true"></span>Baixar a letra das músicas (dentro do arquivo e em .lrc)</label>
         <label class="interruptor"><input type="checkbox" id="cfgSincAuto" role="switch"><span class="trilho" aria-hidden="true"></span>Com “vídeo e música juntos”, já fazer o clipe sincronizado com a música</label>
+        <label class="interruptor"><input type="checkbox" id="cfgLoginNav" role="switch" checked><span class="trilho" aria-hidden="true"></span>Se o YouTube pedir verificação, usar o login do seu navegador (Firefox, Edge, Chrome…)</label>
       </div>
       <div class="cfg-lista">
         <div class="cartao cfg-linha"><div><b>Cor de destaque</b><small>A cor dos botões principais e do que está selecionado.</small></div>
@@ -5157,6 +5158,7 @@ async function iniciarApp() {
   $("#cfgPerguntar").checked = ini.cfg.perguntar_pasta === true;
   $("#cfgLetras").checked = ini.cfg.letras !== false;
   $("#cfgSincAuto").checked = !!ini.cfg.sincronizar_auto;
+  $("#cfgLoginNav").checked = ini.cfg.login_navegador !== false;
   if (ini.cfg.celular_auto) api().celular_ligar().then(r => { if (r && !r.erro) celInfo(r); });
   const abrir = ini.abrir || [];
   if (abrir.length && abrir.every(a => a.tipo === "pdf")) {
@@ -6344,6 +6346,7 @@ $("#celRotDesligar").onclick = async () => { await api().celular_roteador(false)
 $("#cfgPerguntar").onchange = e => api().perguntar_pasta(e.target.checked);
 $("#cfgLetras").onchange = e => api().definir_opcao("letras", e.target.checked);
 $("#cfgSincAuto").onchange = e => api().definir_opcao("sincronizar_auto", e.target.checked);
+$("#cfgLoginNav").onchange = e => api().definir_opcao("login_navegador", e.target.checked);
 $("#celIp").onchange = async e => { const r = await api().celular_trocar_ip(e.target.value); if (!r.erro) { celInfo(r); log("Endereço trocado: leia o QR Code de novo no celular.", "ok"); } };
 $("#celDesligar").onclick = async () => { await api().celular_desligar(); celParar(); celInfo(await api().celular_estado()); };
 $("#celNovo").onclick = async () => { celInfo(await api().celular_novo_codigo()); log("Código novo criado: leia o QR Code de novo no celular.", "ok"); };

@@ -651,7 +651,8 @@ ERROS_COMUNS = [
     (r"Private video|privado", "Vídeo privado: só o dono consegue ver."),
     (r"Video unavailable|This video is not available", "Vídeo indisponível (apagado ou bloqueado no seu país)."),
     (r"Sign in to confirm your age|age-restricted", "Vídeo com restrição de idade: o YouTube exige login."),
-    (r"Sign in to confirm you.re not a bot", "O YouTube pediu uma verificação. Espere uns minutos e use “Tentar de novo”."),
+    (r"Sign in to confirm you.re not a bot", "O YouTube pediu uma verificação. Entre na sua conta do YouTube no Firefox "
+     "(ou no Edge/Chrome e feche ele) e use “Tentar de novo”: o app usa esse login. Ou espere uns minutos."),
     (r"members-only|Join this channel", "Vídeo só para membros do canal."),
     (r"Unsupported URL", "Este site não é suportado."),
     (r"timed out|Read timed out|Connection reset", "A internet caiu ou ficou lenta. Use “Tentar de novo”."),
@@ -692,6 +693,7 @@ class Api:
         self._cancelar = False
         self._ffmpeg = achar_binario("ffmpeg", "ffmpeg")
         self._deno = achar_binario("deno", "deno")
+        self._yt_jeito = None   # o plano B que funcionou quando o YouTube pediu verificação
         # Partes do yt-dlp (ex.: baixar só um trecho) ignoram "ffmpeg_location" e procuram
         # o ffmpeg só no PATH: a pasta dos binários embutidos vai para o PATH.
         for b in (self._ffmpeg, self._deno):
@@ -790,6 +792,7 @@ class Api:
                 "perguntar_pasta": bool(self._cfg.get("perguntar_pasta", False)),
                 "letras": bool(self._cfg.get("letras", True)),
                 "sincronizar_auto": bool(self._cfg.get("sincronizar_auto", False)),
+                "login_navegador": bool(self._cfg.get("login_navegador", True)),
                 "pastas": self.pastas(),
             },
             "atualizado": "--atualizado" in sys.argv,
@@ -904,7 +907,7 @@ class Api:
 
     def definir_opcao(self, chave, valor):
         """Opções simples guardadas no config.json (só as da lista)."""
-        if chave not in ("letras", "sincronizar_auto"):
+        if chave not in ("letras", "sincronizar_auto", "login_navegador"):
             return False
         self._cfg[chave] = bool(valor)
         salvar_config(self._cfg)
@@ -4016,6 +4019,69 @@ $c = $tm.GetCurrentAccessPointConfiguration()
         self._salvar_lrc(arquivo, f)
         return arquivo
 
+    BOT_YT = re.compile(r"confirm you.re not a bot|Sign in to confirm", re.I)
+
+    def _jeitos_yt(self):
+        """Planos para quando o YouTube pede "confirme que não é um robô":
+        outro tipo de acesso e, se a pessoa deixar, o login que ela já tem no navegador."""
+        jeitos = [({"extractor_args": {"youtube": {"player_client": ["tv_simply", "web_embedded", "android_vr"]}}},
+                   "outro tipo de acesso")]
+        if self._cfg.get("login_navegador", True):
+            loc, roam = os.environ.get("LOCALAPPDATA", ""), os.environ.get("APPDATA", "")
+            casa = os.path.expanduser("~")
+            nav = [("firefox", "Firefox", [os.path.join(roam, "Mozilla", "Firefox", "Profiles"),
+                                           os.path.join(casa, ".mozilla", "firefox")]),
+                   ("edge", "Edge", [os.path.join(loc, "Microsoft", "Edge", "User Data")]),
+                   ("chrome", "Chrome", [os.path.join(loc, "Google", "Chrome", "User Data"),
+                                         os.path.join(casa, ".config", "google-chrome")]),
+                   ("brave", "Brave", [os.path.join(loc, "BraveSoftware", "Brave-Browser", "User Data")]),
+                   ("opera", "Opera", [os.path.join(roam, "Opera Software", "Opera Stable")])]
+            for chave, nome, pastas in nav:
+                if any(p and os.path.isdir(p) for p in pastas):
+                    jeitos.append(({"cookiesfrombrowser": (chave,)}, f"login do {nome}"))
+        if self._yt_jeito:   # o que funcionou da última vez vai primeiro
+            jeitos.sort(key=lambda j: j[1] != self._yt_jeito)
+        return jeitos
+
+    def _ler_link(self, opts, url, it):
+        """extract_info com plano B. Devolve (ydl, info); quem chama usa `with ydl:`."""
+        def tentar(extra):
+            o = dict(opts)
+            o.update(extra)
+            y = yt_dlp.YoutubeDL(o)
+            try:
+                return y, y.extract_info(url, download=False)
+            except BaseException:
+                y.close()
+                raise
+        jeitos = self._jeitos_yt()
+        if self._yt_jeito:   # já sabemos que o normal está bloqueado: começa pelo que deu certo
+            for extra, rotulo in jeitos:
+                if rotulo == self._yt_jeito:
+                    try:
+                        return tentar(extra)
+                    except Exception:  # noqa: BLE001
+                        self._yt_jeito = None
+                    break
+        try:
+            return tentar({})
+        except Exception as e:  # noqa: BLE001
+            if not self.BOT_YT.search(str(e)):
+                raise
+            primeiro = e
+        for extra, rotulo in jeitos:
+            if self._cancelar or it["id"] in self._cancelados:
+                raise Cancelado()
+            self._atualizar(it, detalhe=f"O YouTube pediu verificação: tentando com {rotulo}…")
+            try:
+                r = tentar(extra)
+                self._yt_jeito = rotulo
+                diagnostico.passo(f"youtube: verificação contornada com {rotulo}")
+                return r
+            except Exception as e:  # noqa: BLE001
+                diagnostico.passo(f"youtube: {rotulo} não serviu: {limpar_erro(e)[:120]}")
+        raise primeiro
+
     def _baixar_video(self, it):
         lote = it["lote"]
         if lote.get("gif") and self.GIF_DIRETO.search(it.get("url") or ""):
@@ -4028,8 +4094,8 @@ $c = $tm.GetCurrentAccessPointConfiguration()
         prog, pos = self._ganchos(it)
         opts["progress_hooks"], opts["postprocessor_hooks"] = [prog], [pos]
         self._atualizar(it, estado="baixando", pct=None, detalhe="Lendo o link…")
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(it["url"], download=False)
+        ydl, info = self._ler_link(opts, it["url"], it)
+        with ydl:
             if not info:
                 raise RuntimeError("Não consegui ler este link.")
             self._atualizar(it, titulo=info.get("title") or it["titulo"],
@@ -4124,8 +4190,8 @@ $c = $tm.GetCurrentAccessPointConfiguration()
         opts["outtmpl"] = os.path.join(destino, "%(artist)s - %(track)s.%(ext)s")
         prog, pos = self._ganchos(it)
         opts["progress_hooks"], opts["postprocessor_hooks"] = [prog], [pos]
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(link, download=False)
+        ydl, info = self._ler_link(opts, link, it)
+        with ydl:
             if not f["artista"]:
                 f["artista"] = (info.get("artist") or info.get("uploader") or "").replace(" - Topic", "")
             info.update({"title": f["titulo"], "track": f["titulo"],
