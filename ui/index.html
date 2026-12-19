@@ -3897,16 +3897,6 @@ const FERRAMENTAS_EXTRA = [
     d: "Capa de álbum, filme, série, livro ou jogo no maior tamanho que existir. Digite o nome ou cole o link (Spotify, Apple Music, YouTube, Steam, IMDb…).",
     campos: [{ id: "termo", tipo: "texto", rotulo: "Nome ou link", ex: "Infinito Fresno · Interstellar · Dom Casmurro" },
              { id: "tipo", tipo: "radio", rotulo: "O que é", padrao: "tudo", opcoes: [["tudo", "Tudo"], ["album", "Álbum"], ["filme", "Filme"], ["serie", "Série"], ["livro", "Livro"], ["jogo", "Jogo"]] }] },
-  { id: "f_pc_checkup", nome: "Check-up do PC", titulo: "Check-up do PC", semArquivos: true, botao: "Verificar",
-    d: "Espaço nos discos, memória, há quanto tempo o PC não reinicia, temporários e programas que abrem com o Windows: o que está bem e o que dá para melhorar.", campos: [] },
-  { id: "f_pc_limpar", nome: "Limpar temporários", titulo: "Limpar temporários", semArquivos: true, botao: "Limpar",
-    d: "Apaga arquivos temporários com mais de um dia, miniaturas antigas e esvazia a Lixeira. Você escolhe o quê; arquivos em uso são pulados.", campos: [] },
-  { id: "f_pc_espaco", nome: "O que ocupa espaço", titulo: "O que ocupa espaço", semArquivos: true, botao: "Medir",
-    d: "Mostra o que mais ocupa espaço num disco ou pasta, do maior para o menor, e os maiores arquivos. Clique numa pasta para entrar nela.", campos: [] },
-  { id: "f_pc_programas", nome: "Desinstalar programas", titulo: "Desinstalar programas", semArquivos: true, botao: "Ver",
-    d: "Lista os programas instalados, com tamanho e data. Procure pelo nome e desinstale: o próprio desinstalador do programa confirma.", campos: [] },
-  { id: "f_pc_inicio", nome: "Iniciar com o Windows", titulo: "Iniciar com o Windows", semArquivos: true, botao: "Ver",
-    d: "Os programas que abrem sozinhos quando o PC liga. Desligue os que não precisa para o PC ligar mais rápido (dá para ligar de novo quando quiser).", campos: [] },
   { id: "f_receitas", nome: "Receitas", titulo: "Receitas: vários passos de uma vez", arquivo: "receita", botao: "Fazer a receita",
     d: "Junta vários passos num clique só: por exemplo, converter as fotos para JPG, diminuir e comprimir; ou deixar o vídeo em pé e mais leve. Use uma receita pronta ou monte e salve a sua.", campos: [] },
   { id: "f_vigiada", nome: "Pasta vigiada", titulo: "Pasta vigiada", semArquivos: true, botao: "Vigiar",
@@ -4055,8 +4045,7 @@ const GRUPOS_FERR = {
          ["Cálculos", ["f_lumi", "f_medidas"]],
          ["Fotos do ambiente", ["f_pintar"]],
          ["Automático", ["f_receitas", "f_vigiada"]],
-         ["Organizar arquivos", ["f_arrumar", "f_repetidos", "f_renomear", "f_arrumar_musicas", "f_letras", "f_zip"]],
-         ["Computador", ["f_pc_checkup", "f_pc_limpar", "f_pc_espaco", "f_pc_programas", "f_pc_inicio"]]],
+         ["Organizar arquivos", ["f_arrumar", "f_repetidos", "f_renomear", "f_arrumar_musicas", "f_letras", "f_zip"]]],
 };
 /* na barra lateral, cada grupo de "ferramentas" fica junto do que é parecido */
 const NAV_FG = { "Vídeo": ["vi", "legendar, GIF, vídeo para redes"], "Imagem": ["vi", "tirar o fundo, aumentar, diminuir"],
@@ -4066,8 +4055,7 @@ const NAV_FG = { "Vídeo": ["vi", "legendar, GIF, vídeo para redes"], "Imagem":
   "Impressão": ["ds", "conferir para a gráfica"], "Redes e recursos": ["ds", "tamanhos, mockups, ícones, fotos"],
   "Projeto e cliente": ["am", "painel, apresentação, caderno"], "Cálculos": ["am", "luz, medidas"], "Fotos do ambiente": ["am", "pintar parede"],
   "Automático": ["arq", "receitas, pasta vigiada"],
-  "Organizar arquivos": ["arq", "arrumar pasta, repetidos, renomear, ZIP"],
-  "Computador": ["pc", "check-up, limpar, espaço, programas"] };
+  "Organizar arquivos": ["arq", "arrumar pasta, repetidos, renomear, ZIP"] };
 function grupoDe(id) { const g = GRUPOS_FERR.ferr.find(([, ids]) => ids.includes(id)); return g ? g[0] : ""; }
 const CURTA = { f_sincronizar: "Clipe + música: corta o que sobra e a boca bate com o som.", f_receitas: "Vários passos com um clique só.", f_vigiada: "O que cair na pasta é feito sozinho.",
   f_arrumar: "Separa por tipo ou por data.", f_repetidos: "Arquivos iguais que ocupam espaço.",
@@ -8586,7 +8574,6 @@ const CAT_INFO = {
   tx: { n: "Texto", d: "Corrigir, resumir, ABNT, transcrever…", i: "texto" },
   ds: { n: "Design", d: "Marca, cores, fontes, gráfica, redes…", i: "paleta" },
   am: { n: "Ambientes", d: "SketchUp, texturas, CAD, cálculos…", i: "casa" },
-  pc: { n: "Computador", d: "Check-up, limpar, espaço, programas…", i: "pc" },
 };
 const DIV_NOMES = { grafico: "Design gráfico", ambientes: "Ambientes e SketchUp", cad: "CAD (DWG/DXF)" };
 let CATS = null;
@@ -8603,8 +8590,6 @@ function catMontar() {
     ds: [["Marca", [...fg1("Marca")]], ["Cores", ["d:cores", ...fg1("Cores")]], ["Fontes", ["d:fontes", "d:achar", ...fg1("Fontes")]],
          ["Impressão", fg1("Impressão")], ["Redes e recursos", [...fg1("Redes e recursos"), "d:mockups", "d:icones", "d:fotos", "d:texgraf"]]]
       .map(([g, l]) => [g, l.filter(x => !x.startsWith("d:") || $("#dzb-" + x.slice(2)))]).filter(([, l]) => l.length),
-    pc: [["Cuidar do PC", fg1("Computador").filter(x => x !== "f:f_pc_programas" && x !== "f:f_pc_inicio")],
-         ["Programas", fg1("Computador").filter(x => x === "f:f_pc_programas" || x === "f:f_pc_inicio")]].filter(([, l]) => l.length),
     am: [["Projeto e cliente", fg1("Projeto e cliente")], ["Cálculos", [...fg1("Cálculos"), "d:calc"]],
          ["Fotos e render", [...fg1("Fotos do ambiente"), "d:render", "d:fotomat"]],
          ["SketchUp e 3D", dzs("ambientes").filter(x => !["d:calc", "d:render", "d:fotomat"].includes(x))], ["CAD (DWG/DXF)", dzs("cad")]]
@@ -8656,12 +8641,14 @@ $("#navCelular").onclick = () => irAba("celular", false);
 /* página da categoria */
 function abrirCat(k, secao, focar) {
   if (!CATS) catMontar();
+  if (!CAT_INFO[k]) k = "vi";
   estado.cat = k; estado.catFiltro = secao || null;
   irAba("cat", false);
   catDesenhar();
   if (focar) setTimeout(() => { const c = $("#catCorpo .cat-card"); if (c) c.focus(); }, 30);
 }
 function catDesenhar() {
+  if (!CAT_INFO[estado.cat]) estado.cat = "vi";
   const k = estado.cat, c = CAT_INFO[k], secs = CATS[k], filtro = estado.catFiltro;
   $("#catTitulo").textContent = c.n;
   $("#catSub").textContent = `${catTodos(k).length} ferramentas · ${c.d}`;

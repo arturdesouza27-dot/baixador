@@ -502,28 +502,6 @@ O Design tem três áreas, escolhidas no topo: **Design gráfico**, **Ambientes 
 - **Converter DXF ↔ DWG:** jogue arquivos .dxf (ou .dwg) em **Converter arquivos** e escolha DWG
   (ou DXF).
 
-## Computador
-
-Categoria nova na barra lateral, para cuidar do PC sem programas extras. Tudo roda no seu PC.
-
-- **Check-up do PC:** espaço livre em cada disco, memória em uso, há quantos dias o PC não reinicia,
-  quanto dá para limpar e quantos programas abrem sozinhos. O que está bem aparece com ✓; o que dá
-  para melhorar, com uma dica.
-- **Limpar temporários:** mostra o tamanho de cada coisa e você marca o que limpar: arquivos
-  temporários seus e do Windows (só os com mais de um dia), miniaturas antigas de fotos (o Windows
-  refaz sozinho) e a Lixeira (pergunta antes). Arquivos em uso são pulados. Documentos, fotos e
-  downloads não são mexidos.
-- **O que ocupa espaço:** escolha um disco ou uma pasta e veja o que mais pesa, do maior para o
-  menor, com barras. Clique numa pasta para entrar nela (**← Voltar** sobe) e veja os maiores
-  arquivos lá dentro. **↗** mostra no Explorador, onde você decide o que apagar.
-- **Desinstalar programas:** todos os programas instalados, com editor, versão, tamanho e data.
-  Procure pelo nome ou ordene pelos maiores ou mais novos; **Desinstalar** abre o desinstalador do
-  próprio programa.
-- **Iniciar com o Windows:** os programas que abrem sozinhos quando o PC liga, com um interruptor
-  para cada um, do mesmo jeito que o Gerenciador de Tarefas (dá para ligar de novo quando quiser).
-  Os que valem para todos os usuários do PC precisam de administrador: o app avisa e indica o
-  Gerenciador de Tarefas.
-
 ## Sincronizar clipe com a música
 
 Em **Vídeo e imagem → Vídeo → Sincronizar clipe com a música**. Junta o clipe oficial com o áudio
