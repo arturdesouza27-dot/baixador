@@ -125,6 +125,30 @@ def recurso(*partes):
     return None
 
 
+def limpar_cache_tela(guardar):
+    """Depois de atualizar, a janela (WebView2) podia mostrar a tela antiga guardada no cache.
+    Quando o número da versão muda, apaga só o cache (favoritas e escolhas ficam)."""
+    import shutil
+    marca = os.path.join(guardar, "versao_tela.txt")
+    atual = str(numero_build())
+    try:
+        with open(marca, encoding="utf-8") as f:
+            if f.read().strip() == atual:
+                return
+    except OSError:
+        pass
+    for raiz, dirs, _ in os.walk(guardar):
+        for d in list(dirs):
+            if d in ("Cache", "Code Cache", "GPUCache", "CacheStorage", "ScriptCache"):
+                shutil.rmtree(os.path.join(raiz, d), ignore_errors=True)
+                dirs.remove(d)
+    try:
+        with open(marca, "w", encoding="utf-8") as f:
+            f.write(atual)
+    except OSError:
+        pass
+
+
 REPO_ATUALIZACAO = "arturdesouza27-dot/baixador"   # de onde vêm as versões novas (GitHub Releases)
 
 
@@ -4289,6 +4313,8 @@ def main():
         os.makedirs(guardar, exist_ok=True)
     except OSError:
         guardar = None
+    if guardar:
+        limpar_cache_tela(guardar)
     webview.start(ligar_soltar, (janela, api), debug=bool(os.environ.get("BAIXADOR_DEBUG")),
                   icon=icone_janela(), private_mode=False, storage_path=guardar)
     diagnostico.passo("janela fechada, fim.")
