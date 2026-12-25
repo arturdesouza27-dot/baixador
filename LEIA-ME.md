@@ -204,7 +204,8 @@ recorte andando; Imagens → PDF mostra as páginas.
 - **Aumentar imagem:** aumenta 2 ou 4 vezes recriando os detalhes com IA (Real-ESRGAN), com um
   modo para **Foto** e outro para **Desenho** (ilustração, anime, logo). A IA usa a placa de
   vídeo (quase todas dos últimos anos servem, inclusive as integradas Intel/AMD); se não der,
-  o app faz no modo simples e avisa.
+  o app faz no modo simples e avisa. A IA (45 MB) não vem mais no instalador: é baixada do GitHub
+  oficial do Real-ESRGAN na primeira vez que você aumenta uma imagem, e fica guardada.
 - **Formato do vídeo** (também em **Vídeo para redes**, na parte Baixar da internet da barra lateral): aceita
   arquivos do PC ou um **link** — cole o link (ou copie e abra a aba, que ele já aparece) e aperte
   **Baixar e usar**; "Usar os links que estão em Baixar" baixa todos de uma vez. Deixa o vídeo em **9:16** (Reels, TikTok, Shorts), **16:9**, **1:1** ou
@@ -716,14 +717,34 @@ sendo testadas e podem mudar:
 
 ## Se parar de funcionar
 
-O YouTube muda com frequência. Rode o `GERAR_EXE.bat` de novo para atualizar.
+O YouTube muda com frequência. O app se conserta sozinho: uma vez por dia (e na hora, quando um
+download do YouTube quebra) ele procura a versão nova do **motor do YouTube** (yt-dlp, da página
+oficial dele no GitHub, conferida antes de usar). A versão nova vale quando o app abrir de novo:
+em Configurações → Geral → **Motor do YouTube** aparece o botão **Reiniciar o app**, e lá também
+dá para procurar na hora. Se o motor novo der qualquer problema, o app volta sozinho para o que veio
+com ele.
 
-**“O YouTube pediu uma verificação”** (o YouTube acha que é um robô): o app tenta sozinho outro tipo
-de acesso e, depois, o login que você já tem no navegador (Firefox, Edge, Chrome, Brave ou Opera). O que
+**“O YouTube pediu uma verificação”** (o YouTube acha que é um robô): o mais garantido é entrar na sua
+conta em Configurações → Geral → **Contas** → YouTube → **Entrar** (veja abaixo). O app também tenta
+sozinho outro tipo de acesso e, depois, o login que você já tem no navegador (Firefox, Edge, Chrome, Brave ou Opera). O que
 funcionar fica valendo para os próximos downloads. Para isso dar certo, entre na sua conta do YouTube
 no **Firefox** (o mais garantido) ou no Edge/Chrome. Com Edge ou Chrome, feche o navegador antes de
 usar “Tentar de novo”, porque abertos eles travam o arquivo do login. O login só é usado para falar com o
 próprio YouTube e nunca sai do seu computador. Dá para desligar em Configurações → Geral.
+
+**Contas (login dentro do app):** em Configurações → Geral → **Contas**, clique em **Entrar** ao lado
+de YouTube, Instagram, X (Twitter) ou TikTok. Abre uma janela do próprio app com a página de login do
+site; quando você termina de entrar, ela fecha sozinha e aparece **✓ Conectado**. O login fica só neste
+computador (em `%APPDATA%\Baixador\contas`) e serve só para baixar. Com o YouTube, ele é usado
+quando o site pede verificação ou o vídeo tem restrição de idade. Com Instagram, X e TikTok, é usado
+sempre (esses sites costumam exigir login). **Sair** faz o app esquecer o login. Alguns sites (o
+Google principalmente) às vezes não aceitam login em janelas de apps: aí use o login do navegador.
+
+**Instagram, TikTok e X:** cole o link do post, do reel ou do vídeo na mesma caixa dos outros links.
+Post só com foto ou texto não tem vídeo para baixar.
+
+**Fila que continua:** se o Baixador fechar (ou o PC desligar) no meio dos downloads, na próxima vez
+ele pergunta se quer **Continuar**. Os que estavam pela metade continuam de onde pararam.
 
 ## Se não abrir
 

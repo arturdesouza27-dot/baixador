@@ -1377,6 +1377,9 @@
   .onde { display: grid; grid-template-columns: 9.5rem 1fr auto auto; gap: .5rem; align-items: center; }
   .onde-nome small { display: block; color: var(--fraco); font-size: .76rem; line-height: 1.2; }
   .onde input { min-width: 0; }
+  .onde.conta { grid-template-columns: 9.5rem 1fr auto; }
+  .conta-estado { color: var(--fraco); }
+  .conta-estado.ok { color: var(--texto); font-weight: 600; }
   @media (max-width: 760px) { .onde { grid-template-columns: 1fr auto auto; } .onde-nome { grid-column: 1 / -1; } }
   .in-atalho span, .item small, .sub-item[role="tab"] small { font-style: normal; }
   #toast { position: fixed; left: 50%; bottom: 1.4rem; transform: translate(-50%, 1rem); opacity: 0; pointer-events: none; z-index: 80;
@@ -1502,6 +1505,12 @@
         <label class="interruptor"><input type="checkbox" id="cfgSincAuto" role="switch"><span class="trilho" aria-hidden="true"></span>Com “vídeo e música juntos”, já fazer o clipe sincronizado com a música</label>
         <label class="interruptor"><input type="checkbox" id="cfgLoginNav" role="switch" checked><span class="trilho" aria-hidden="true"></span>Se o YouTube pedir verificação, usar o login do seu navegador (Firefox, Edge, Chrome…)</label>
       </div>
+      <div class="cartao cfg-pasta" id="cfgContas">
+        <b>Contas</b><small>Para quando um site pede login (YouTube pedindo verificação ou vídeo com restrição de idade, Instagram, X, TikTok). Você entra numa janela do próprio app; o login fica só neste computador e serve só para baixar.</small>
+        <div class="onde-lista" id="contasLista"></div>
+      </div>
+      <div class="cartao cfg-linha" id="cfgMotor"><div><b>Motor do YouTube</b><small id="motorInfo">Quando o YouTube muda, o app baixa sozinho a versão nova do motor (yt-dlp) e ela vale na próxima vez que abrir.</small></div>
+        <div class="linha"><button class="btn" id="btnMotor">Procurar agora</button><button class="btn-principal" id="btnReiniciar" hidden>Reiniciar o app</button></div></div>
       <div class="cfg-lista">
         <div class="cartao cfg-linha"><div><b>Cor de destaque</b><small>A cor dos botões principais e do que está selecionado.</small></div>
           <div class="cores-app" id="coresApp" role="radiogroup" aria-label="Cor de destaque"></div></div>
@@ -1582,7 +1591,7 @@
 
     <section class="painel" id="p-links" role="tabpanel" aria-labelledby="aba-links" hidden>
       <h2>Baixar vídeos e músicas</h2>
-      <p class="sub">YouTube, YouTube Music, Spotify ou o nome da música. Um por linha.</p>
+      <p class="sub">YouTube, Instagram, TikTok, X, Spotify ou o nome da música. Um por linha.</p>
       <div id="caixaLinks" class="cartao">
       <label for="links" class="sr">Links ou músicas, um por linha</label>
       <textarea id="links" spellcheck="false" aria-describedby="dicaLinks buscaYtMsg" rows="2" placeholder="Cole links ou escreva o nome do vídeo ou da música…"></textarea>
@@ -2697,6 +2706,14 @@
     <div class="acoes"><button type="button" class="btn-principal" id="plUsar" disabled>Usar os marcados</button><button type="button" class="btn" id="plFechar">Cancelar</button></div>
   </div>
 </dialog>
+<dialog id="dlgFila" aria-labelledby="flT">
+  <form method="dialog" class="dlg-corpo">
+    <h2 id="flT">Continuar os downloads?</h2>
+    <p id="flInfo"></p>
+    <ul class="dica" id="flLista" style="margin:.2rem 0 .8rem;padding-left:1.1rem"></ul>
+    <div class="acoes"><button type="button" class="btn-principal" id="flContinuar">Continuar</button><button type="button" class="btn" id="flDescartar">Descartar</button></div>
+  </form>
+</dialog>
 <dialog id="dlgAgendar" aria-labelledby="agT">
   <form method="dialog" class="dlg-corpo" id="agForm">
     <h2 id="agT">Baixar mais tarde</h2>
@@ -3141,6 +3158,7 @@ function detectar() {
   const linhas = $("#links").value.split("\n").map(l => l.trim()).filter(Boolean);
   const c = { "playlist/álbum do Spotify|playlists/álbuns do Spotify": 0, "música do Spotify|músicas do Spotify": 0,
               "link do YouTube Music|links do YouTube Music": 0, "link do YouTube|links do YouTube": 0,
+              "link do Instagram|links do Instagram": 0, "link do TikTok|links do TikTok": 0, "link do X|links do X": 0,
               "outro link|outros links": 0, "nome de música|nomes de músicas": 0 };
   const K = Object.keys(c);
   for (const l of linhas) {
@@ -3149,8 +3167,11 @@ function detectar() {
     else if (/spotify\.com\/.*track\/|spotify:track:/i.test(l)) c[K[1]]++;
     else if (/music\.youtube\.com/i.test(l)) c[K[2]]++;
     else if (/youtube\.com|youtu\.be/i.test(l)) c[K[3]]++;
-    else if (/^https?:\/\//i.test(l)) c[K[4]]++;
-    else c[K[5]]++;
+    else if (/instagram\.com|instagr\.am/i.test(l)) c[K[4]]++;
+    else if (/tiktok\.com/i.test(l)) c[K[5]]++;
+    else if (/\/\/(www\.|mobile\.)?(x|twitter)\.com\//i.test(l)) c[K[6]]++;
+    else if (/^https?:\/\//i.test(l)) c[K[7]]++;
+    else c[K[8]]++;
   }
   if (!linhas.some(l => l.startsWith("#"))) $("#avisoSpotify").hidden = true;
   if (window.juntoSincMostrar) juntoSincMostrar();
@@ -5118,6 +5139,8 @@ window.app = {
     else if (e.tipo === "pdf_status") pdfStatus(e.texto, e.pct);
     else if (e.tipo === "celular") celEvento(e);
     else if (e.tipo === "sinc") sincEvento(e);
+    else if (e.tipo === "motor") { motorNovo(e.novo); }
+    else if (e.tipo === "conta") { contasDesenhar(); aviso(e.ok ? `Pronto: login no ${e.nome} guardado.` : `Login no ${e.nome} não terminou.`); }
     else if (e.tipo === "remoto") {
       if (e.fase === "baixando") $("#celFora").textContent = `Baixando o programa do túnel… ${e.pct}%`;
       else if (e.fase === "caiu") { celMostrarFora({}); aviso("O acesso de fora de casa caiu. Clique em “Usar fora de casa” de novo."); log("Fora de casa: a conexão caiu.", "aviso"); }
@@ -5159,6 +5182,8 @@ async function iniciarApp() {
   $("#cfgLetras").checked = ini.cfg.letras !== false;
   $("#cfgSincAuto").checked = !!ini.cfg.sincronizar_auto;
   $("#cfgLoginNav").checked = ini.cfg.login_navegador !== false;
+  contasDesenhar(); motorMostrar();
+  setTimeout(filaPerguntar, 1200);
   if (ini.cfg.celular_auto) api().celular_ligar().then(r => { if (r && !r.erro) celInfo(r); });
   const abrir = ini.abrir || [];
   if (abrir.length && abrir.every(a => a.tipo === "pdf")) {
@@ -6347,6 +6372,59 @@ $("#cfgPerguntar").onchange = e => api().perguntar_pasta(e.target.checked);
 $("#cfgLetras").onchange = e => api().definir_opcao("letras", e.target.checked);
 $("#cfgSincAuto").onchange = e => api().definir_opcao("sincronizar_auto", e.target.checked);
 $("#cfgLoginNav").onchange = e => api().definir_opcao("login_navegador", e.target.checked);
+/* 0.64: contas (login dentro do app) */
+async function contasDesenhar() {
+  let r; try { r = await api().contas_estado(); } catch (e) { return; }
+  if (!r) return;
+  $("#contasLista").innerHTML = Object.entries(r).map(([k, c]) => `<div class="onde conta"><span class="onde-nome"><b>${esc(c.nome)}</b></span>
+    <span class="conta-estado${c.ok ? " ok" : ""}">${c.ok ? "✓ Conectado" : "Não conectado"}</span>
+    <button class="btn" data-conta="${k}" data-ok="${c.ok ? 1 : 0}">${c.ok ? "Sair" : "Entrar"}</button></div>`).join("");
+  $("#contasLista").querySelectorAll("[data-conta]").forEach(b => b.onclick = async () => {
+    if (b.dataset.ok === "1") { await api().conta_sair(b.dataset.conta); contasDesenhar(); aviso("O app esqueceu esse login."); return; }
+    const r = await api().conta_entrar(b.dataset.conta);
+    if (r && r.erro) aviso(r.erro); else aviso("Entre na sua conta na janela que abriu. Ela fecha sozinha quando terminar.");
+  });
+}
+/* 0.64: motor do YouTube */
+async function motorMostrar(extra) {
+  let m; try { m = await api().motor_estado(); } catch (e) { return; }
+  if (!m) return;
+  const quando = m.checado ? new Date(m.checado * 1000).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "";
+  let t = `Versão em uso: ${m.em_uso}${m.de === "baixado" ? " (baixada sozinha)" : ""}.`;
+  if (m.baixada && m.baixada !== m.em_uso) t += ` A ${m.baixada} já foi baixada e vale quando o app abrir de novo.`;
+  if (quando) t += ` Conferido em ${quando}.`;
+  if (extra) t += " " + extra;
+  $("#motorInfo").textContent = t;
+  $("#btnReiniciar").hidden = !(m.baixada && m.baixada !== m.em_uso);
+}
+function motorNovo(v) {
+  aviso(`O motor do YouTube foi atualizado (${v}). Reinicie o app para usar.`);
+  motorMostrar(); log(`Motor do YouTube novo baixado: ${v}. Vale quando o app abrir de novo (Configurações → Reiniciar o app).`, "ok");
+}
+$("#btnMotor").onclick = async () => {
+  const b = $("#btnMotor"); b.disabled = true; b.classList.add("carregando"); b.textContent = "Procurando…";
+  let r; try { r = await api().motor_atualizar(); } catch (e) { r = { erro: String(e) }; }
+  b.disabled = false; b.classList.remove("carregando"); b.textContent = "Procurar agora";
+  if (r.erro) { aviso(r.erro); motorMostrar(r.erro); }
+  else if (r.novo) motorNovo(r.novo);
+  else { aviso("O motor já é o mais novo."); motorMostrar(); }
+};
+$("#btnReiniciar").onclick = async () => { const r = await api().reiniciar_app(); if (r && r.erro) aviso(r.erro); };
+/* 0.64: fila que ficou de quando o app fechou */
+async function filaPerguntar() {
+  let r; try { r = await api().fila_guardada(); } catch (e) { return; }
+  if (!r || !r.n) return;
+  $("#flInfo").textContent = `Você tinha ${r.n} download${r.n > 1 ? "s" : ""} na fila quando o Baixador fechou. Os que estavam pela metade continuam de onde pararam.`;
+  $("#flLista").innerHTML = r.titulos.map(t => `<li>${esc(t)}</li>`).join("") + (r.n > r.titulos.length ? `<li>e mais ${r.n - r.titulos.length}…</li>` : "");
+  if (!$("#dlgFila").open) $("#dlgFila").showModal();
+}
+$("#flContinuar").onclick = async () => {
+  $("#dlgFila").close();
+  const r = await api().fila_retomar();
+  if (r && r.erro) aviso(r.erro); else { $("#filaBloco").hidden = false; aviso("Continuando os downloads."); }
+};
+$("#flDescartar").onclick = async () => { $("#dlgFila").close(); await api().fila_descartar(); aviso("Fila antiga descartada."); };
+$("#dlgFila").addEventListener("cancel", e => { e.preventDefault(); });
 $("#celIp").onchange = async e => { const r = await api().celular_trocar_ip(e.target.value); if (!r.erro) { celInfo(r); log("Endereço trocado: leia o QR Code de novo no celular.", "ok"); } };
 $("#celDesligar").onclick = async () => { await api().celular_desligar(); celParar(); celInfo(await api().celular_estado()); };
 $("#celNovo").onclick = async () => { celInfo(await api().celular_novo_codigo()); log("Código novo criado: leia o QR Code de novo no celular.", "ok"); };

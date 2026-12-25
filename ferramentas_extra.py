@@ -465,9 +465,78 @@ _realesrgan = None
 LADO_MAX_SAIDA = 16000
 
 
+REALESRGAN_URL = ("https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/"
+                  "realesrgan-ncnn-vulkan-20220424-windows.zip")
+REALESRGAN_SHA256 = "abc02804e17982a3be33675e4d471e91ea374e65b70167abc09e31acb412802d"
+REALESRGAN_ARQUIVOS = ("realesrgan-ncnn-vulkan.exe", "vcomp140.dll", "models/realesr-animevideov3-x2.bin",
+                       "models/realesr-animevideov3-x2.param", "models/realesrgan-x4plus-anime.bin",
+                       "models/realesrgan-x4plus-anime.param", "models/realesrgan-x4plus.bin",
+                       "models/realesrgan-x4plus.param")
+
+
+def pasta_realesrgan():
+    """Onde a IA de aumentar fica quando é baixada na primeira vez (não vem mais no instalador)."""
+    base = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or os.path.expanduser("~")
+    return os.path.join(base, "Baixador", "realesrgan")
+
+
 def usar_realesrgan(caminho):
     global _realesrgan
-    _realesrgan = caminho if caminho and os.path.isfile(caminho) else None
+    if not (caminho and os.path.isfile(caminho)):
+        c = os.path.join(pasta_realesrgan(), "realesrgan-ncnn-vulkan.exe")
+        caminho = c if os.path.isfile(c) else None
+    _realesrgan = caminho
+
+
+def baixar_realesrgan(progresso, cancelado=_nada):
+    """Baixa a IA (Real-ESRGAN, 45 MB, do GitHub oficial) na primeira vez que alguém aumenta uma
+    imagem. Confere o arquivo e guarda só o que o app usa. Devolve o caminho do .exe ou None."""
+    import hashlib
+    import tempfile
+    import urllib.request
+    import zipfile
+    if os.name != "nt":
+        return None
+    destino = pasta_realesrgan()
+    exe = os.path.join(destino, "realesrgan-ncnn-vulkan.exe")
+    if os.path.isfile(exe):
+        return exe
+    fd, tmp = tempfile.mkstemp(suffix=".zip")
+    os.close(fd)
+    try:
+        req = urllib.request.Request(REALESRGAN_URL, headers={"User-Agent": "Baixador"})
+        with urllib.request.urlopen(req, timeout=60) as r, open(tmp, "wb") as f:
+            total = int(r.headers.get("Content-Length") or 0) or 45474481
+            feito, h = 0, hashlib.sha256()
+            while True:
+                if cancelado():
+                    raise ErroFerramenta("Cancelado.")
+                b = r.read(1 << 16)
+                if not b:
+                    break
+                f.write(b)
+                h.update(b)
+                feito += len(b)
+                progresso(f"Baixando a IA de aumentar (só na primeira vez)… {feito * 100 // total}%", feito * 100 / total)
+        if h.hexdigest() != REALESRGAN_SHA256:
+            raise RuntimeError("o arquivo baixado não confere")
+        parcial = destino + ".parcial"
+        import shutil
+        shutil.rmtree(parcial, ignore_errors=True)
+        with zipfile.ZipFile(tmp) as z:
+            for nome in REALESRGAN_ARQUIVOS:
+                alvo = os.path.join(parcial, *nome.split("/"))
+                os.makedirs(os.path.dirname(alvo), exist_ok=True)
+                with z.open(nome) as a, open(alvo, "wb") as b:
+                    shutil.copyfileobj(a, b)
+        shutil.rmtree(destino, ignore_errors=True)
+        os.replace(parcial, destino)
+        return exe
+    finally:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
 
 
 def _upscale_ia(im, escala, tipo, progresso, cancelado, rotulo):
@@ -539,6 +608,13 @@ def aumentar(arquivos, op, destino, progresso, cancelado=_nada):
     tipo = op.get("tipo") or "foto"
     lista = _so(arquivos, {"imagem"}, "imagem")
     criados, avisos = [], []
+    if not _realesrgan and op.get("modo") != "simples":
+        try:
+            usar_realesrgan(baixar_realesrgan(progresso, cancelado))
+        except ErroFerramenta:
+            raise
+        except Exception as e:  # noqa: BLE001  sem internet etc.: segue no modo simples
+            avisos.append(f"não consegui baixar a IA agora ({str(e)[:80]}); usei o modo simples")
     for n, a in enumerate(lista, 1):
         if cancelado():
             raise ErroFerramenta("Cancelado.")
@@ -585,7 +661,7 @@ def aumentar(arquivos, op, destino, progresso, cancelado=_nada):
             out.save(saida, "PNG", compress_level=6)
         criados.append(saida)
         if modo == "simples" and not _realesrgan and n == 1:
-            avisos.insert(0, "Feito no modo simples: a IA (Real-ESRGAN) não está instalada — rode o GERAR_EXE.bat de novo")
+            avisos.insert(0, "Feito no modo simples: a IA (Real-ESRGAN) não pôde ser baixada agora; tente de novo com internet")
     if not criados:
         raise ErroFerramenta(" · ".join(avisos) or "Nada foi feito.")
     return {"criados": criados, "aviso": " · ".join(avisos)}

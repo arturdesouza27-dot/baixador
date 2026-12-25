@@ -24,7 +24,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install "yt-dlp[default]" mutagen pywebview pymupdf python-docx pillow pillow-heif segno opencv-python-headless numpy faster-whisper onnxruntime ezdxf pyinstaller
 
-      - name: ffmpeg, Deno e Real-ESRGAN
+      - name: ffmpeg e Deno
         shell: pwsh
         run: |
           $ProgressPreference = 'SilentlyContinue'
@@ -43,11 +43,7 @@ jobs:
           Get-ChildItem ffmpeg_tmp -Recurse -Include ffmpeg.exe,ffprobe.exe,*.dll | Copy-Item -Destination ffmpeg
           Baixar @('https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip') deno.zip
           Expand-Archive deno.zip deno
-          Baixar @('https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-windows.zip') re.zip
-          Expand-Archive re.zip re_tmp
-          New-Item -ItemType Directory -Force realesrgan\models | Out-Null
-          Get-ChildItem re_tmp -Recurse -Include *.exe,*.dll | Copy-Item -Destination realesrgan
-          Get-ChildItem re_tmp -Recurse -Include *.param,*.bin | Copy-Item -Destination realesrgan\models
+          # Real-ESRGAN (IA de aumentar imagem) não vem mais no instalador: o app baixa na primeira vez que usar
 
       - name: Gerar o programa (PyInstaller)
         run: >
@@ -56,7 +52,7 @@ jobs:
           --add-data "ui;ui" --add-data "icone.ico;." --add-data "icone.png;."
           --add-data "modelos;modelos"
           --collect-submodules yt_dlp --collect-all webview
-          --hidden-import ferramentas_pdf --hidden-import conversor --hidden-import office
+          --hidden-import motor --hidden-import ferramentas_pdf --hidden-import conversor --hidden-import office
           --hidden-import menu_contexto --hidden-import visualizador --hidden-import ferramentas_extra
           --hidden-import design --hidden-import grafico --hidden-import ambientes --hidden-import ambientes2 --hidden-import musica --hidden-import capas --hidden-import computador --hidden-import arquivos --hidden-import receitas --hidden-import letras --hidden-import remoto --hidden-import sincronizar --hidden-import mutagen --hidden-import marca --hidden-import PIL.ImageCms --hidden-import reenquadrar --hidden-import cv2 --hidden-import numpy
           --hidden-import segno --hidden-import tkinter --hidden-import tkinter.ttk --hidden-import pillow_heif
@@ -64,18 +60,17 @@ jobs:
           --collect-all faster_whisper --collect-all ctranslate2 --collect-all onnxruntime --hidden-import tokenizers
           --collect-data ezdxf --hidden-import ezdxf --hidden-import ezdxf.addons.odafc
           --collect-data docx
-          --exclude-module pdf2docx --exclude-module pymupdf.layout --exclude-module matplotlib
+          --exclude-module hf_xet --exclude-module pdf2docx --exclude-module pymupdf.layout --exclude-module matplotlib
           --hidden-import clr --collect-all pythonnet --collect-all clr_loader
           baixador.py
 
-      - name: Juntar ffmpeg, Deno e Real-ESRGAN e tirar o que não é usado
+      - name: Juntar ffmpeg e Deno e tirar o que não é usado
         shell: pwsh
         run: |
           # copiados depois do PyInstaller para ele não duplicar as DLLs do ffmpeg
           $int = 'dist\Baixador\_internal'
           Copy-Item ffmpeg "$int\ffmpeg" -Recurse -Force
           Copy-Item deno "$int\deno" -Recurse -Force
-          Copy-Item realesrgan "$int\realesrgan" -Recurse -Force
           # número desta versão: o app compara com a página de versões para saber se tem atualização
           Set-Content -Path "$int\versao_build.txt" -Value "${{ github.run_number }}" -Encoding ascii
           # o app usa o ffmpeg próprio (não o do OpenCV) e não usa o módulo "layout" do PyMuPDF
@@ -91,7 +86,7 @@ jobs:
           $t = Start-Process dist\Baixador\Baixador.exe -ArgumentList '--testar-partes', "$PWD\partes.txt" -PassThru -Wait
           Get-Content partes.txt
           if ($t.ExitCode -ne 0) { throw "faltou alguma parte no programa (veja acima)" }
-          foreach ($c in 'cv2\cv2.pyd', 'modelos\rosto_yunet.onnx', 'realesrgan\realesrgan-ncnn-vulkan.exe', 'realesrgan\models\realesrgan-x4plus.bin', 'deno\deno.exe', 'ui\index.html', 'versao_build.txt') {
+          foreach ($c in 'cv2\cv2.pyd', 'modelos\rosto_yunet.onnx', 'deno\deno.exe', 'ui\index.html', 'versao_build.txt') {
             if (-not (Test-Path "dist\Baixador\_internal\$c")) { throw "faltou $c" }
           }
           foreach ($b in 'ffmpeg', 'ffprobe') {

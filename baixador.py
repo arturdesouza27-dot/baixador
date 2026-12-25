@@ -102,6 +102,14 @@ if len(sys.argv) >= 2 and sys.argv[1] in ("--instalar-menu", "--remover-menu"):
         print("Não consegui mexer no menu do botão direito:", _e)
     sys.exit(0)
 
+# 0.64: motor do YouTube (yt-dlp) que se atualiza sozinho: usa o baixado, se for mais novo e carregar bem
+import motor  # noqa: E402
+try:
+    motor.limpar_antigos()
+    motor.carregar()
+except Exception as _e:  # noqa: BLE001
+    diagnostico.passo(f"motor: {_e}")
+
 import yt_dlp  # noqa: E402
 from yt_dlp.networking import Request  # noqa: E402
 from yt_dlp.networking.exceptions import HTTPError  # noqa: E402
@@ -650,10 +658,17 @@ ERROS_COMUNS = [
     (r"HTTP Error 403", "O site recusou o download (acesso proibido). Tente de novo mais tarde."),
     (r"Private video|privado", "Vídeo privado: só o dono consegue ver."),
     (r"Video unavailable|This video is not available", "Vídeo indisponível (apagado ou bloqueado no seu país)."),
-    (r"Sign in to confirm your age|age-restricted", "Vídeo com restrição de idade: o YouTube exige login."),
-    (r"Sign in to confirm you.re not a bot", "O YouTube pediu uma verificação. Entre na sua conta do YouTube no Firefox "
-     "(ou no Edge/Chrome e feche ele) e use “Tentar de novo”: o app usa esse login. Ou espere uns minutos."),
+    (r"Sign in to confirm your age|age-restricted", "Vídeo com restrição de idade: entre na sua conta do YouTube em "
+     "Configurações → Contas e use “Tentar de novo”."),
+    (r"Sign in to confirm you.re not a bot", "O YouTube pediu uma verificação. Entre na sua conta do YouTube em "
+     "Configurações → Contas e use “Tentar de novo”. Ou espere uns minutos."),
     (r"members-only|Join this channel", "Vídeo só para membros do canal."),
+    (r"No video could be found in this tweet|There.s no video in this post|No video formats found.*(instagram|tiktok|twitter)",
+     "Esse post não tem vídeo (só foto ou texto)."),
+    (r"\[instagram\].*(login|rate.limit|not available|empty media)|Requested content is not available|rate-limit reached",
+     "O Instagram pediu login. Entre na sua conta em Configurações → Contas e use “Tentar de novo”."),
+    (r"--cookies|account authentication|requires authentication|login required|log in to|NSFW",
+     "Esse site pediu login. Entre na sua conta em Configurações → Contas e use “Tentar de novo”."),
     (r"Unsupported URL", "Este site não é suportado."),
     (r"timed out|Read timed out|Connection reset", "A internet caiu ou ficou lenta. Use “Tentar de novo”."),
     (r"No space left", "O disco está cheio."),
@@ -694,6 +709,11 @@ class Api:
         self._ffmpeg = achar_binario("ffmpeg", "ffmpeg")
         self._deno = achar_binario("deno", "deno")
         self._yt_jeito = None   # o plano B que funcionou quando o YouTube pediu verificação
+        self._motor_forcado = 0.0
+        self._fila_antiga = self._fila_ler()       # 0.64: fila que ficou de quando o app fechou
+        self._fila_sujo = False
+        self._fila_timer = None
+        self._contas_janela = {}
         # Partes do yt-dlp (ex.: baixar só um trecho) ignoram "ffmpeg_location" e procuram
         # o ffmpeg só no PATH: a pasta dos binários embutidos vai para o PATH.
         for b in (self._ffmpeg, self._deno):
@@ -729,6 +749,7 @@ class Api:
             salvar_config(self._cfg)
         self._aplicar_pastas()
         threading.Thread(target=self._faxina, daemon=True).start()
+        threading.Timer(15, self._motor_checar).start()
         self._vigia = None
         if self._cfg.get("agendados"):
             threading.Timer(5, self._agenda_vigiar).start()
@@ -1593,7 +1614,12 @@ class Api:
                 "tipo": tipo, "playlist": bool(p.get("playlist")),
                 "enquadrar": enq, "gif": tipo == "GIF" or (tipo == "Vídeo" and formato == FORMATO_GIF),
                 "gif_leve": tipo == "GIF" and "leve" in formato, "celular": do_celular, "junto_id": junto_id,
-                "sincronizar": bool(p.get("sincronizar"))}
+                "sincronizar": bool(p.get("sincronizar")),
+                # 0.64: para continuar a fila se o app fechar no meio
+                "pedido": {**{k: p.get(k) for k in ("tipo", "formato", "legendas", "corte", "enquadrar", "sincronizar",
+                                                    "paralelos", "_junto_id")},
+                           "tipo": tipo, "formato": formato, "_junto_id": junto_id, "pasta": escolhida,
+                           "playlist": False, "junto": False, "_agendado": True}}
         with self._lock:
             somando = self._baixando
             if not self._baixando:
@@ -3684,6 +3710,8 @@ $c = $tm.GetCurrentAccessPointConfiguration()
         it.update(mud)
         it["_t"] = time.monotonic()
         self._emitir("item", **self._publico(it))
+        if "estado" in mud:
+            self._fila_marcar()
 
     def _novo_item(self, lote, tipo, **dados):
         with self._lock:
@@ -3693,6 +3721,7 @@ $c = $tm.GetCurrentAccessPointConfiguration()
                   "pasta": "", "erro": ""}
             it.update(dados)
             self._itens[it["id"]] = it
+            self._fila_marcar()
             self._resumo["total"] = self._resumo.get("total", 0) + 1
             self._emitir("item", **self._publico(it))
             if it["estado"] == "esperando":
@@ -3845,6 +3874,7 @@ $c = $tm.GetCurrentAccessPointConfiguration()
                         self._final(it, "cancelado")
                     else:
                         self._final(it, "erro", erro=erro_amigavel(e), detalhe="Não deu certo")
+                        self._talvez_motor(e, it.get("url") or "")
         except Exception:  # noqa: BLE001  (não deveria acontecer; não deixa a fila presa)
             with self._lock:
                 self._trabalhadores -= 1
@@ -4019,13 +4049,262 @@ $c = $tm.GetCurrentAccessPointConfiguration()
         self._salvar_lrc(arquivo, f)
         return arquivo
 
-    BOT_YT = re.compile(r"confirm you.re not a bot|Sign in to confirm", re.I)
+    # ---------------------------------------------------------------- 0.64: fila que continua
+    def _fila_arquivo(self):
+        return os.path.join(_dir_config(), "fila.json")
+
+    def _fila_ler(self):
+        try:
+            with open(self._fila_arquivo(), encoding="utf-8") as f:
+                d = json.load(f)
+            return [g for g in d.get("grupos", []) if g.get("linhas")]
+        except (OSError, ValueError, AttributeError):
+            return []
+
+    def _fila_marcar(self):
+        self._fila_sujo = True
+        if self._fila_timer is None:
+            self._fila_timer = threading.Timer(1.5, self._fila_salvar)
+            self._fila_timer.daemon = True
+            self._fila_timer.start()
+
+    def _fila_grupos(self):
+        """O que ainda falta baixar, agrupado por pedido, em linhas que o "iniciar" entende."""
+        grupos = {}
+        with self._lock:
+            for iid in sorted(self._itens):
+                it = self._itens[iid]
+                lote = it.get("lote") or {}
+                if it.get("estado") not in ("esperando", "baixando", "processando") or not lote.get("pedido"):
+                    continue
+                g = grupos.setdefault(id(lote), {"p": lote["pedido"], "linhas": [], "titulos": [], "_grupo": None})
+                if it["tipo"] == "musica":
+                    linha = it.get("refazer") or it.get("titulo")
+                    origem = it.get("origem") or ""
+                    if origem and origem != "Músicas do Spotify" and not re.match(r"https?://", linha or "") and origem != g["_grupo"]:
+                        g["linhas"].append("# " + origem)
+                        g["_grupo"] = origem
+                else:
+                    linha = it.get("url")
+                if linha:
+                    g["linhas"].append(linha)
+                    g["titulos"].append(it.get("titulo") or linha)
+        return [{k: v for k, v in g.items() if k != "_grupo"} for g in grupos.values() if g["linhas"]]
+
+    def _fila_salvar(self):
+        self._fila_timer = None
+        if not self._fila_sujo:
+            return
+        self._fila_sujo = False
+        grupos = self._fila_grupos() + list(self._fila_antiga)
+        try:
+            if grupos:
+                os.makedirs(_dir_config(), exist_ok=True)
+                tmp = self._fila_arquivo() + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as f:
+                    json.dump({"grupos": grupos, "quando": time.time()}, f, ensure_ascii=False)
+                os.replace(tmp, self._fila_arquivo())
+            elif os.path.exists(self._fila_arquivo()):
+                os.remove(self._fila_arquivo())
+        except OSError:
+            pass
+
+    def fila_guardada(self):
+        """Downloads que ficaram na fila quando o app fechou (para perguntar se continua)."""
+        tit = [t for g in self._fila_antiga for t in g.get("titulos", [])]
+        n = sum(len([l for l in g["linhas"] if not l.startswith("#")]) for g in self._fila_antiga)
+        return {"n": n, "titulos": tit[:5]}
+
+    def fila_retomar(self):
+        grupos, self._fila_antiga = self._fila_antiga, []
+        r = {"ok": True}
+        for g in grupos:
+            ped = dict(g["p"])
+            if not ped.get("pasta") or not os.path.isdir(ped["pasta"]):
+                ped["pasta"] = self._pastas()["musicas" if ped.get("tipo") == "Áudio" else "videos"]
+            res = self.iniciar({**ped, "linhas": g["linhas"]})
+            if res.get("erro"):
+                r = res
+        self._fila_marcar()
+        return r
+
+    def fila_descartar(self):
+        self._fila_antiga = []
+        self._fila_marcar()
+        return True
+
+    # ---------------------------------------------------------------- 0.64: motor do YouTube
+    def _motor_checar(self, forcar=False):
+        try:
+            from yt_dlp.version import __version__ as v
+            r = motor.atualizar(v, forcar=forcar)
+            if r.get("novo"):
+                self._emitir("motor", novo=r["novo"])
+            return r
+        except Exception as e:  # noqa: BLE001
+            return {"erro": str(e)[:150]}
+
+    def motor_estado(self):
+        from yt_dlp.version import __version__ as v
+        return motor.estado(v)
+
+    def motor_atualizar(self):
+        r = self._motor_checar(forcar=True)
+        r["estado"] = self.motor_estado()
+        return r
+
+    QUEBROU_YT = re.compile(r"Unable to extract|Signature extraction|nsig|Requested format is not available|"
+                            r"Precondition check failed|HTTP Error 403|Unable to download API page", re.I)
+
+    def _talvez_motor(self, erro, url):
+        """O YouTube mudou e o download quebrou: procura um motor novo na hora (no máximo a cada 30 min)."""
+        if not self.QUEBROU_YT.search(str(erro)) or not re.search(r"youtu\.?be", url or "", re.I):
+            return
+        if time.time() - self._motor_forcado < 1800:
+            return
+        self._motor_forcado = time.time()
+        threading.Thread(target=self._motor_checar, kwargs={"forcar": True}, daemon=True).start()
+
+    def reiniciar_app(self):
+        """Fecha e abre o app de novo (para valer o motor novo)."""
+        try:
+            self._fila_sujo = True
+            self._fila_salvar()
+            if getattr(sys, "frozen", False):
+                cmd = [sys.executable]
+            else:
+                cmd = [sys.executable, os.path.abspath(__file__)]
+            kw = {"creationflags": 0x00000008 | 0x00000200} if os.name == "nt" else {"start_new_session": True}
+            subprocess.Popen(cmd, close_fds=True, **kw)
+            threading.Timer(0.3, lambda: self._janela and self._janela.destroy()).start()
+            return {"ok": True}
+        except Exception as e:  # noqa: BLE001
+            return {"erro": str(e)[:150]}
+
+    # ---------------------------------------------------------------- 0.64: contas (login dentro do app)
+    CONTAS = {
+        "youtube": ("YouTube", "https://accounts.google.com/ServiceLogin?service=youtube&continue="
+                    "https%3A%2F%2Fwww.youtube.com%2F", "youtube.com", ("SID", "__Secure-3PSID")),
+        "instagram": ("Instagram", "https://www.instagram.com/accounts/login/", "instagram.com", ("sessionid",)),
+        "x": ("X (Twitter)", "https://x.com/i/flow/login", "x.com", ("auth_token",)),
+        "tiktok": ("TikTok", "https://www.tiktok.com/login", "tiktok.com", ("sessionid", "sid_tt")),
+    }
+
+    def _conta_arquivo(self, site):
+        return os.path.join(_dir_config(), "contas", f"{site}.txt")
+
+    def _conta_cookies(self, site):
+        c = self._conta_arquivo(site)
+        return c if os.path.isfile(c) else None
+
+    @staticmethod
+    def _site_de(url):
+        h = (urllib.parse.urlparse(url or "").hostname or "").lower()
+        for site, dom in (("youtube", "youtube.com"), ("youtube", "youtu.be"), ("instagram", "instagram.com"),
+                          ("x", "x.com"), ("x", "twitter.com"), ("tiktok", "tiktok.com")):
+            if h == dom or h.endswith("." + dom):
+                return site
+        return None
+
+    def contas_estado(self):
+        return {s: {"nome": v[0], "ok": bool(self._conta_cookies(s))} for s, v in self.CONTAS.items()}
+
+    def conta_sair(self, site):
+        try:
+            os.remove(self._conta_arquivo(site))
+        except OSError:
+            pass
+        if site == "youtube" and self._yt_jeito == "sua conta do YouTube":
+            self._yt_jeito = None
+        return self.contas_estado()
+
+    @staticmethod
+    def _cookies_netscape(cookies, host):
+        """Cookies do pywebview (SimpleCookie) no formato que o yt-dlp lê (cookies.txt)."""
+        from email.utils import parsedate_to_datetime
+        agora = int(time.time())
+        linhas = ["# Netscape HTTP Cookie File", "# Baixador: login feito dentro do app", ""]
+        for c in cookies:
+            for nome, m in c.items():
+                dom = m["domain"] or ("." + host)
+                try:
+                    exp = int(parsedate_to_datetime(m["expires"]).timestamp())
+                except Exception:  # noqa: BLE001
+                    exp = 0
+                if exp <= agora:
+                    exp = agora + 30 * 86400
+                linhas.append("\t".join([dom, "TRUE" if dom.startswith(".") else "FALSE", m["path"] or "/",
+                                         "TRUE" if m["secure"] else "FALSE", str(exp), nome, m.value]))
+        return "\n".join(linhas) + "\n"
+
+    def conta_entrar(self, site):
+        """Abre uma janela com a página de login do site. Quando a pessoa entra, guarda o login
+        (cookies) só neste computador, em %APPDATA%\\Baixador\\contas, e fecha a janela."""
+        if site not in self.CONTAS:
+            return {"erro": "Site desconhecido."}
+        import webview
+        nome, url, host, precisa = self.CONTAS[site]
+        velha = self._contas_janela.get(site)
+        if velha:
+            try:
+                velha.destroy()
+            except Exception:  # noqa: BLE001
+                pass
+        try:
+            w = webview.create_window(f"Entrar no {nome} — Baixador", url, width=520, height=760,
+                                      background_color="#0f0f0f")
+        except Exception as e:  # noqa: BLE001
+            return {"erro": f"Não consegui abrir a janela de login: {str(e)[:120]}"}
+        self._contas_janela[site] = w
+        fechada = threading.Event()
+        try:
+            w.events.closed += lambda: fechada.set()
+        except Exception:  # noqa: BLE001
+            pass
+
+        def vigiar():
+            fim = time.time() + 15 * 60
+            while time.time() < fim and not fechada.is_set():
+                time.sleep(1.5)
+                try:
+                    atual = w.get_current_url() or ""
+                    h = (urllib.parse.urlparse(atual).hostname or "").lower()
+                    if not (h == host or h.endswith("." + host)):
+                        continue
+                    cookies = w.get_cookies() or []
+                    nomes = {n for c in cookies for n in c.keys()}
+                    if not any(n in nomes for n in precisa):
+                        continue
+                    time.sleep(2)            # deixa o site terminar de gravar os outros cookies
+                    cookies = w.get_cookies() or cookies
+                    caminho = self._conta_arquivo(site)
+                    os.makedirs(os.path.dirname(caminho), exist_ok=True)
+                    with open(caminho, "w", encoding="utf-8") as f:
+                        f.write(self._cookies_netscape(cookies, host))
+                    diagnostico.passo(f"conta: login no {nome} guardado ({len(cookies)} cookies)")
+                    self._emitir("conta", site=site, nome=nome, ok=True)
+                    try:
+                        w.destroy()
+                    except Exception:  # noqa: BLE001
+                        pass
+                    return
+                except Exception as e:  # noqa: BLE001
+                    diagnostico.passo(f"conta {site}: {e}")
+            if not self._conta_cookies(site):
+                self._emitir("conta", site=site, nome=nome, ok=False)
+        threading.Thread(target=vigiar, daemon=True).start()
+        return {"ok": True}
+
+    BOT_YT = re.compile(r"confirm you.re not a bot|Sign in to confirm|age-restricted|inappropriate for some users", re.I)
 
     def _jeitos_yt(self):
         """Planos para quando o YouTube pede "confirme que não é um robô":
         outro tipo de acesso e, se a pessoa deixar, o login que ela já tem no navegador."""
         jeitos = [({"extractor_args": {"youtube": {"player_client": ["tv_simply", "web_embedded", "android_vr"]}}},
                    "outro tipo de acesso")]
+        conta = self._conta_cookies("youtube")
+        if conta:
+            jeitos.insert(0, ({"cookiefile": conta}, "sua conta do YouTube"))
         if self._cfg.get("login_navegador", True):
             loc, roam = os.environ.get("LOCALAPPDATA", ""), os.environ.get("APPDATA", "")
             casa = os.path.expanduser("~")
@@ -4094,6 +4373,9 @@ $c = $tm.GetCurrentAccessPointConfiguration()
         prog, pos = self._ganchos(it)
         opts["progress_hooks"], opts["postprocessor_hooks"] = [prog], [pos]
         self._atualizar(it, estado="baixando", pct=None, detalhe="Lendo o link…")
+        site = self._site_de(it["url"])
+        if site in ("instagram", "x", "tiktok") and self._conta_cookies(site):
+            opts["cookiefile"] = self._conta_cookies(site)     # 0.64: login feito dentro do app
         ydl, info = self._ler_link(opts, it["url"], it)
         with ydl:
             if not info:
