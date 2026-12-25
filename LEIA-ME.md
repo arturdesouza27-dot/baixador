@@ -2,7 +2,7 @@
 
 Baixe vídeos e músicas do **YouTube**, do **YouTube Music** e playlists do **Spotify**, use
 **ferramentas de PDF**, **converta arquivos** e **veja** PSD, SVG, PDF e outros sem abrir
-nenhum programa pesado. Tudo num app só, com as seções numa barra lateral.
+nenhum programa pesado. Tudo num app só, com as seções num menu em cima.
 
 ## O que ele faz
 
@@ -10,14 +10,14 @@ O app abre no **Início**. No alto há um **céu que muda com a hora do dia** (m
 tarde e noite, com sol ou lua no lugar certo). Logo abaixo: cole um link e clique em **Baixar**, escolha
 uma das **categorias**, veja suas **favoritas**, as **mais usadas por você**, os **baixados
 recentemente** (com Abrir, Abrir pasta e No celular) e se o celular está conectado. Arrastar arquivos
-para o Início manda PDFs para o PDF e o resto para Converter. **Início**, no alto da barra lateral,
+para o Início manda PDFs para o PDF e o resto para Converter. **Início**, no começo do menu de cima,
 volta para cá.
 
-**Procurar (Ctrl+K):** a caixa no alto da barra lateral acha qualquer ferramenta: digite "tirar
+**Procurar (Ctrl+K):** a caixa no alto, à direita, acha qualquer ferramenta: digite "tirar
 fundo", "juntar pdf", "mp3", "abnt"… e aperte Enter.
 
 **Favoritas:** com uma ferramenta aberta, clique na **estrela ☆** no canto de cima à direita. As
-favoritas aparecem no topo da barra lateral e no Início.
+favoritas aparecem no Início.
 
 **Arrastar arquivos:** solte arquivos em qualquer tela. Se uma ferramenta estiver aberta, eles vão
 para ela; senão o app pergunta o que fazer (tirar o fundo, juntar, comprimir, converter, abrir nas
@@ -29,10 +29,11 @@ A setinha **Voltar**, no canto de cima à esquerda (ou **Alt + ←**, ou o botã
 volta para a tela anterior, como num navegador.
 
 A janela pode ficar pequena: os botões descem para baixo do nome em vez de sumir, e abaixo de uns
-560 pixels de largura a barra lateral vai para o alto.
+pouca largura o menu de cima rola para o lado.
 
-A barra lateral é curta e fixa: **Início**, **Favoritas**, as **Categorias** e, no rodapé,
-**Configurações** e **Atualizar**. Clicar numa categoria abre uma página com todas as ferramentas dela
+O menu de cima fica sempre visível: **Início**, as **Categorias** e **Celular**; à direita, a busca,
+a engrenagem de **Configurações** e **Atualizar**. O Início mostra o céu da hora com a caixa de link dentro,
+os **Atalhos** mais comuns, as favoritas, as mais usadas e os baixados recentemente em cartões. Clicar numa categoria abre uma página com todas as ferramentas dela
 em cartões, separados por seção, com **filtros** no alto para ver só uma seção:
 
 - **Vídeo e imagem:** Baixar (vídeos e músicas, cortar um trecho), Vídeo (formato para redes,
@@ -48,11 +49,11 @@ onde você está: clique numa parte dele para voltar. As **abas** logo abaixo le
 vizinhas da mesma seção. Os cartões sobem um pouco ao passar o mouse e "abrem" para a ferramenta com
 uma animação curta (se o Windows estiver com "mostrar animações" desligado, elas não aparecem).
 
-**Configurações**, no rodapé da barra lateral (ou Ctrl + vírgula), abre:
+**Configurações**, a engrenagem no canto de cima à direita (ou Ctrl + vírgula), abre:
 **Geral** (**Onde salvar**, uma pasta para vídeos, músicas, design e ferramentas, **cor de destaque** (padrão, azul, verde, roxo,
 laranja ou rosa), **avisar quando terminar** (aviso no canto da tela e ícone piscando na barra de
 tarefas quando algo termina com o app minimizado, com botão **Testar**), tema, tamanho do texto, Spotify,
-botão direito do Windows e ajuda) e **Histórico**. **Atualizar** fica embaixo da barra lateral; uma bolinha
+botão direito do Windows e ajuda) e **Histórico**. **Atualizar** fica ao lado da engrenagem; uma bolinha
 vermelha avisa que tem versão nova.
 
 A caixa de links e o **formato** (Vídeo/Música e qualidade) aparecem tanto em **Vídeos e músicas**
@@ -206,7 +207,7 @@ recorte andando; Imagens → PDF mostra as páginas.
   vídeo (quase todas dos últimos anos servem, inclusive as integradas Intel/AMD); se não der,
   o app faz no modo simples e avisa. A IA (45 MB) não vem mais no instalador: é baixada do GitHub
   oficial do Real-ESRGAN na primeira vez que você aumenta uma imagem, e fica guardada.
-- **Formato do vídeo** (também em **Vídeo para redes**, na parte Baixar da internet da barra lateral): aceita
+- **Formato do vídeo** (também em **Vídeo para redes**, na categoria Vídeo e imagem): aceita
   arquivos do PC ou um **link** — cole o link (ou copie e abra a aba, que ele já aparece) e aperte
   **Baixar e usar**; "Usar os links que estão em Baixar" baixa todos de uma vez. Deixa o vídeo em **9:16** (Reels, TikTok, Shorts), **16:9**, **1:1** ou
   **4:5**, de três jeitos:
@@ -272,7 +273,7 @@ O texto fica guardado mesmo se você trocar de ferramenta ou fechar o app.
 
 ## Celular
 
-O **Celular** tem um lugar só dele na barra lateral, logo abaixo de Início (com uma bolinha verde
+O **Celular** tem um lugar só dele no menu de cima, no fim (com uma bolinha verde
 quando o celular está conectado). Manda arquivos do PC para o celular (e do celular para o PC)
 **pelo Wi-Fi de casa**, sem cabo, sem conta e sem internet.
 
@@ -663,7 +664,7 @@ da versão mais nova e dê dois cliques. Ele instala só para o seu usuário (n�
 administrador), cria os atalhos, liga o menu do botão direito e aparece em "Adicionar ou
 remover programas". Cada mudança no código gera um instalador novo sozinho (GitHub Actions).
 Depois de instalado, o app procura versões novas sozinho ao abrir: quando tiver, aparece
-**● Atualizar** no canto de baixo da barra lateral. Clique, depois em **Atualizar agora**: ele
+**● Atualizar** no canto de cima, ao lado da engrenagem. Clique, depois em **Atualizar agora**: ele
 baixa direto a versão **mais nova** (pula as do meio; só a barra de progresso aparece), fecha,
 instala sem mostrar janelas e abre de novo sozinho quando termina
 (configurações e histórico continuam). A partir da versão 0.27 isso é invisível; na passagem da
@@ -709,7 +710,7 @@ sendo testadas e podem mudar:
 - Temas **Escuro**, **Claro**, **Alto contraste** (e, em teste, Papel, Meia-noite, Café e automático), e texto ajustável (**A− / A+**).
 - Tudo funciona pelo teclado. O item em foco ganha uma borda destacada.
   - **Ctrl+Enter** baixa / executa / converte, **Esc** cancela e **F1** abre a ajuda.
-  - **Ctrl+1 … 9** vai para cada seção (Ctrl+1 é o Início); **↑ ↓** anda pela barra lateral.
+  - **Ctrl+1 … 9** vai para cada seção (Ctrl+1 é o Início); **← →** anda pelo menu de cima.
   - **Alt + ←** volta para a tela anterior.
 - Funciona com leitores de tela (Narrador, NVDA): os campos têm nome e o andamento é
   anunciado.

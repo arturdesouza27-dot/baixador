@@ -1385,6 +1385,69 @@
   #toast { position: fixed; left: 50%; bottom: 1.4rem; transform: translate(-50%, 1rem); opacity: 0; pointer-events: none; z-index: 80;
     background: var(--fundo2); border: 1px solid var(--linha2); padding: .6rem 1.1rem; border-radius: 999px; transition: opacity .2s, transform .2s; max-width: 90vw; }
   #toast.on { opacity: 1; transform: translate(-50%, 0); }
+  /* ================================================ 0.65: layout B1 — menu em cima e caixa de link dentro do céu */
+  :root { --lado: 0px; --topo: 4.1rem; }
+  .app { display: flex; flex-direction: column; grid-template-columns: none; min-height: 100vh; }
+  .app > aside { position: sticky; top: 0; z-index: 60; height: var(--topo); overflow: visible; flex-direction: row; align-items: center; gap: 1.2rem;
+    padding: 0 2rem; border-right: 0; border-bottom: 1px solid var(--linha); background: var(--fundo); }
+  .app > aside .topo-aside { margin: 0; padding: 0; flex: none; }
+  .app > aside .marca { padding: 0; font-size: 1.5rem; }
+  .app > aside .nav { flex-direction: row; align-items: center; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; gap: .1rem; }
+  .app > aside .nav::-webkit-scrollbar { display: none; }
+  .app > aside .nav-rot, .app > aside #navFav, .app > aside .nav-it small:not(#navCelPonto) { display: none; }
+  .app > aside #navCats { display: contents; }
+  .app > aside .nav-it { width: auto; margin: 0; padding: .55rem .75rem; flex: none; border: 0; border-radius: 0; background: none; color: var(--suave);
+    font-size: .98rem; box-shadow: inset 0 -2px transparent; height: var(--topo); }
+  .app > aside .nav-it span { overflow: visible; }
+  .app > aside .nav .nav-it svg { display: none; }
+  .app > aside .nav-it:hover { background: none; color: var(--texto); }
+  .app > aside .nav-it[aria-current] { background: none; color: var(--texto); font-weight: 650; box-shadow: inset 0 -2px var(--texto); }
+  .app > aside .nav-it:active { transform: none; }
+  .app > aside #navInicio { margin-top: 0; order: 0; }
+  .app > aside #navCats .nav-it { order: 1; }
+  .app > aside #navCelular { order: 2; }
+  .app > aside .busca { margin: 0; flex: 0 1 14rem; min-width: 9rem; }
+  .app > aside .nav-rodape { margin: 0; padding: 0; border: 0; display: flex; flex-direction: row; align-items: center; gap: .5rem; flex: none; }
+  .app > aside #btnConfig { width: 2.4rem; height: 2.4rem; padding: 0; justify-content: center; border: 1px solid var(--linha); border-radius: 10px; margin: 0; }
+  .app > aside #btnConfig span { display: none; }
+  .app > aside #btnConfig.nova::after { top: .25rem; left: auto; right: .25rem; }
+  .app > aside #btnAtualizar { margin: 0; padding: .2rem .3rem; font-size: .8rem; white-space: nowrap; }
+  main { max-width: 86rem; margin: 0 auto; padding: 1.6rem 2rem 2.6rem; padding-top: 1.6rem; }
+  main:has(> #btnVoltar:not([hidden])) { padding-top: 3.6rem; }
+  #btnVoltar { top: calc(var(--topo) + .8rem); left: 1.1rem; }
+  #btnFav { top: calc(var(--topo) + .8rem); }
+  /* Início */
+  #p-inicio .ceu { min-height: 19rem; padding: 2.6rem 2.8rem 2rem; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 1.6rem; }
+  #p-inicio .ceu-texto { flex: none; }
+  #p-inicio .ceu-texto h2 { font-size: clamp(1.8rem, 3vw, 2.5rem); }
+  #p-inicio .ceu .in-link { position: relative; margin: 0; padding: .55rem .55rem .55rem 1rem; border: 0; border-radius: 16px;
+    background: color-mix(in srgb, var(--fundo) 88%, transparent); backdrop-filter: blur(8px); color: var(--texto); box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+  #p-inicio .ceu .in-link input { background: transparent; border: 0; box-shadow: none; }
+  #p-inicio .ceu .in-link .btn-principal { border-radius: 12px; padding: .75rem 1.6rem; }
+  #p-inicio[data-sem~="ceu"] .ceu { display: flex !important; min-height: 0; padding: 0; background: none; }
+  #p-inicio[data-sem~="ceu"] .ceu > :not(.in-link) { display: none; }
+  #p-inicio[data-sem~="ceu"] .ceu .in-link { background: var(--fundo2); box-shadow: none; border: 1px solid var(--linha); }
+  #p-inicio[data-sem~="ceu"][data-sem~="link"] .ceu { display: none !important; }
+  #p-inicio .in-cats { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
+  #p-inicio .in-cat { display: flex; flex-direction: column; align-items: flex-start; gap: .9rem; padding: 1.1rem 1rem; }
+  #p-inicio .in-cat b { font-weight: 500; }
+  #p-inicio .in-baixo { grid-template-columns: minmax(0, 1fr); }
+  #p-inicio .in-baixo > .cartao { background: none; border: 0; padding: 0; box-shadow: none; }
+  #p-inicio .in-baixo h3 { margin: .4rem 0 .7rem; }
+  #p-inicio .in-recentes { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .8rem; }
+  #p-inicio .in-recentes li { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden; border: 1px solid var(--linha);
+    border-radius: var(--raio); background: var(--fundo2); }
+  #p-inicio .in-recentes .capa { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 0; }
+  #p-inicio .in-recentes .nome { flex: none; padding: .6rem .75rem .3rem; }
+  #p-inicio .in-recentes .in-acoes { display: flex; flex-wrap: wrap; gap: .3rem; padding: 0 .6rem .65rem; }
+  #p-inicio .in-recentes .in-acoes .btn { font-size: .78rem; padding: .25rem .55rem; }
+  #p-inicio .in-baixo > .cartao:last-child { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  #p-inicio .in-baixo > .cartao:last-child h3 { margin: 0; }
+  #p-inicio .in-baixo > .cartao:last-child .in-cel { margin: 0; }
+  .app > aside .topo-aside { order: 0; } .app > aside .nav { order: 1; } .app > aside .busca { order: 2; } .app > aside .nav-rodape { order: 3; }
+  #p-inicio .ceu .in-link #inLink { background: transparent; border-color: transparent; box-shadow: none; outline-offset: 2px; }
+  @media (max-width: 1100px) { .app > aside { padding: 0 1rem; gap: .6rem; } .app > aside .nav-it { padding: .55rem .5rem; font-size: .92rem; } .app > aside #btnAtualizar { display: none; } .app > aside .busca { flex-basis: 10rem; } }
+  @media (max-width: 760px) { main { padding: 1.2rem 1rem 2rem; } #p-inicio .ceu { padding: 1.6rem 1.3rem 1.3rem; min-height: 15rem; } }
 </style>
 </head>
 <body>
@@ -1557,17 +1620,16 @@
         <div class="ceu-texto">
           <span class="ceu-hora" id="ceuHora"></span>
           <h2 id="inTitulo">Olá! O que vamos fazer?</h2>
-          <p class="sub">Cole um link, arraste arquivos para esta janela ou escolha uma categoria.</p>
+          <p class="sub">Cole um link, escreva o nome de uma música ou arraste arquivos para esta janela.</p>
         </div>
+        <form class="cartao in-link" id="inForm">
+          <label for="inLink" class="sr">Link para baixar</label>
+          <input type="text" id="inLink" placeholder="Cole o link ou escreva o nome da música…" autocomplete="off">
+          <button class="btn-principal" id="inBaixar" type="submit">Baixar</button>
+        </form>
       </div>
       <div class="in-aviso" id="inAtualizado" hidden role="status"></div>
-      <form class="cartao in-link" id="inForm">
-        <label for="inLink" class="sr">Link para baixar</label>
-        <input type="text" id="inLink" placeholder="Cole aqui o link de um vídeo ou música (YouTube, Spotify…)" autocomplete="off">
-        <button class="btn-principal" id="inBaixar" type="submit">Baixar</button>
-      </form>
-      <div class="in-soltar" aria-hidden="true">ou arraste arquivos para qualquer tela: o app pergunta o que fazer com eles</div>
-      <h3 class="rotulo-bloco in-rot" id="inCatsRot">Categorias</h3>
+      <h3 class="rotulo-bloco in-rot" id="inCatsRot">Atalhos</h3>
       <div class="in-cats" id="inCats"></div>
       <div class="in-atalhos" id="inAtalhos" hidden></div>
       <h3 class="rotulo-bloco in-rot" id="inFavRot" hidden>Favoritas</h3>
@@ -2846,7 +2908,7 @@
     <h3>Baixar</h3>
     <ol>
       <li><strong>Baixar vídeos e músicas:</strong> cole links do YouTube, YouTube Music ou Spotify, ou escreva <em>Artista - Música</em>. Um link de playlist do Spotify vira a lista de músicas sozinho.</li>
-      <li>Embaixo, escolha <strong>vídeo ou música</strong> e a qualidade. A pasta onde salva fica na engrenagem (<strong>Configurações</strong>), no alto da barra lateral.</li>
+      <li>Embaixo, escolha <strong>vídeo ou música</strong> e a qualidade. A pasta onde salva fica na engrenagem (<strong>Configurações</strong>), no canto de cima à direita.</li>
       <li><strong>Cortar um trecho:</strong> cole o link, arraste as bolinhas. A prévia toca só a parte escolhida.</li>
       <li>Aperte <strong>Baixar</strong>.</li>
     </ol>
@@ -2873,7 +2935,7 @@
       <span><kbd>Ctrl</kbd>+<kbd>K</kbd></span><span>Procurar qualquer ferramenta</span>
       <span><kbd>Ctrl</kbd>+<kbd>,</kbd></span><span>Configurações (salvar em, histórico, tema)</span>
       <span><kbd>Alt</kbd>+<kbd>←</kbd></span><span>Voltar para a tela anterior</span>
-      <span><kbd>↑</kbd> <kbd>↓</kbd></span><span>Andar pela barra lateral</span>
+      <span><kbd>↑</kbd> <kbd>↓</kbd></span><span>Andar pelo menu</span>
       <span><kbd>←</kbd> <kbd>→</kbd></span><span>Trocar de ferramenta de PDF</span>
       <span><kbd>Ctrl</kbd>+<kbd>O</kbd></span><span>Escolher pasta / adicionar arquivos</span>
       <span><kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>−</kbd> / <kbd>0</kbd></span><span>Aumentar / diminuir / texto normal</span>
@@ -2992,10 +3054,11 @@ $(".nav").addEventListener("keydown", e => {
   e.preventDefault(); irAba(NAV[i]);
 });
 $(".nav").addEventListener("keydown", e => {
-  if (!e.target.matches(".nav-it, .fav-lista .sub-item") || !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
-  const l = [...document.querySelectorAll(".nav .nav-it, .nav .fav-lista .sub-item")].filter(b => b.getClientRects().length);
+  if (!e.target.matches(".nav-it, .fav-lista .sub-item") || !["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+  const l = [...document.querySelectorAll(".nav .nav-it, .nav .fav-lista .sub-item")].filter(b => b.getClientRects().length)
+    .sort((x, y) => x.getBoundingClientRect().left - y.getBoundingClientRect().left || x.getBoundingClientRect().top - y.getBoundingClientRect().top);
   let i = l.indexOf(e.target);
-  i = e.key === "Home" ? 0 : e.key === "End" ? l.length - 1 : (i + (e.key === "ArrowDown" ? 1 : l.length - 1)) % l.length;
+  i = e.key === "Home" ? 0 : e.key === "End" ? l.length - 1 : (i + (["ArrowDown", "ArrowRight"].includes(e.key) ? 1 : l.length - 1)) % l.length;
   e.preventDefault(); l[i].focus();
 });
 $("#cfgTopo").addEventListener("keydown", e => {
@@ -8800,7 +8863,7 @@ catMontar(); navCatsDesenhar();
 /* =================================================================== 0.40: recursos em teste (nome, fundo, Início, sons) */
 function prefLer(k, p) { try { const v = localStorage.getItem(k); return v === null ? p : v; } catch (e) { return p; } }
 function prefSalvar(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* sem espaço */ } }
-const INICIO_BLOCOS = [["ceu", "Céu e saudação"], ["link", "Caixa de link"], ["cats", "Categorias"], ["fav", "Favoritas"], ["usadas", "Mais usadas"], ["baixo", "Recentes e celular"]];
+const INICIO_BLOCOS = [["ceu", "Céu e saudação"], ["link", "Caixa de link"], ["cats", "Atalhos"], ["fav", "Favoritas"], ["usadas", "Mais usadas"], ["baixo", "Recentes e celular"]];
 function inicioAplicar() { $("#p-inicio").dataset.sem = prefLer("bx_inicio_sem", ""); }
 $("#cfgInicio").innerHTML = INICIO_BLOCOS.map(([k, n]) => `<label><input type="checkbox" data-bloco="${k}"> ${esc(n)}</label>`).join("");
 $("#cfgInicio").querySelectorAll("input").forEach(c => {
@@ -8867,18 +8930,20 @@ function ceuAtualizar() {
 }
 setInterval(() => { if (abaAtual() === "inicio") ceuAtualizar(); }, 60 * 1000);
 /* categorias no Início */
+const IN_ATALHOS = [["links", "Baixar", "baixar"], ["conv", "Converter", "conv"], ["f:juntar", "Juntar PDF", "juntar"],
+  ["f:f_fundo", "Tirar o fundo", "fundo"], ["f:f_sincronizar", "Sincronizar", "juntar"], ["f:f_comprimir", "Comprimir", "comprimir"]];
 function inCatsDesenhar() {
-  $("#inCats").innerHTML = Object.entries(CAT_INFO).map(([k, c], j) =>
-    `<button class="cat-card in-cat" data-cat="${k}" style="--j:${j}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[c.i]}</svg><b>${esc(c.n)} <small>${catTodos(k).length}</small></b><span>${esc(c.d)}</span></button>`).join("");
-  $("#inCats").querySelectorAll("[data-cat]").forEach(b => b.onclick = e => cardAbrir(b, () => abrirCat(b.dataset.cat), e));
+  $("#inCats").innerHTML = IN_ATALHOS.map(([a, n, i], j) =>
+    `<button class="cat-card in-cat" data-alvo="${a}" style="--j:${j}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[i] || IC.conv}</svg><b>${esc(n)}</b></button>`).join("");
+  $("#inCats").querySelectorAll("[data-alvo]").forEach(b => b.onclick = e => cardAbrir(b, () => irAtalho(b.dataset.alvo), e));
 }
 inCatsDesenhar(); ceuAtualizar();
 
 /* =================================================================== tour */
 const TOUR = [
   ["#busca", "Procure qualquer coisa", "Digite o que quer fazer (“tirar fundo”, “juntar pdf”, “mp3”) e aperte Enter. Atalho: Ctrl+K."],
-  ["#navCats", "Tudo separado por categoria", "Clique numa categoria para ver todas as ferramentas dela em cartões. Dentro de uma ferramenta, as abas no alto levam às parecidas."],
-  ["#inCats", "Favoritas e mais usadas", "Abra uma ferramenta e clique na estrela ☆ lá no alto: ela aparece no Início e no topo da barra lateral."],
+  ["#navCats", "Tudo separado por categoria", "As categorias ficam no menu de cima. Clique numa para ver todas as ferramentas dela em cartões. Dentro de uma ferramenta, as abas no alto levam às parecidas."],
+  ["#inCats", "Favoritas e mais usadas", "Abra uma ferramenta e clique na estrela ☆ lá no alto: ela aparece no Início, em Favoritas."],
   ["main", "Arraste arquivos para qualquer tela", "Solte fotos, vídeos, PDFs ou textos em qualquer lugar: o app pergunta o que você quer fazer com eles."],
   ["#btnConfig", "Do seu jeito", "Em Configurações você escolhe a cor do app, o tema, a cidade da previsão do tempo e liga os avisos de quando algo termina."],
 ];
