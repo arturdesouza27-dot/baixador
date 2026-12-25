@@ -1,6 +1,6 @@
 ## Novidades
 
-- **Quando o YouTube pede verificação** (“confirme que não é um robô”), o app agora tenta sozinho outro tipo de acesso e o login que você já tem no navegador (Firefox, Edge, Chrome…). O que der certo fica valendo para os próximos
-- Para funcionar melhor, entre na sua conta do YouTube no Firefox. Dá para desligar em Configurações → Geral
+- **Antivírus não apaga mais o app:** usar o login do navegador quando o YouTube pede verificação agora vem **desligado**. O app só tenta outro tipo de acesso sozinho
+- Se o YouTube continuar pedindo verificação, ligue em Configurações → Geral “usar o login do seu navegador”. Se o antivírus reclamar, restaure e marque como permitido
 
 Seus arquivos, histórico e configurações continuam do jeito que estão.

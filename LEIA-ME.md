@@ -719,11 +719,13 @@ sendo testadas e podem mudar:
 O YouTube muda com frequência. Rode o `GERAR_EXE.bat` de novo para atualizar.
 
 **“O YouTube pediu uma verificação”** (o YouTube acha que é um robô): o app tenta sozinho outro tipo
-de acesso e, depois, o login que você já tem no navegador (Firefox, Edge, Chrome, Brave ou Opera). O que
+de acesso. Se continuar, ligue em Configurações → Geral **usar o login do seu navegador** (vem desligado,
+porque alguns antivírus estranham e apagam o app; se acontecer, restaure no antivírus e marque como
+permitido). Ligado, o app usa o login que você já tem no Firefox, Edge, Chrome, Brave ou Opera, e o que
 funcionar fica valendo para os próximos downloads. Para isso dar certo, entre na sua conta do YouTube
 no **Firefox** (o mais garantido) ou no Edge/Chrome. Com Edge ou Chrome, feche o navegador antes de
 usar “Tentar de novo”, porque abertos eles travam o arquivo do login. O login só é usado para falar com o
-próprio YouTube e nunca sai do seu computador. Dá para desligar em Configurações → Geral.
+próprio YouTube e nunca sai do seu computador.
 
 ## Se não abrir
 
