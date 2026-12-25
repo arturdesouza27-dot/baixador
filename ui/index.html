@@ -1500,7 +1500,7 @@
         <label class="interruptor"><input type="checkbox" id="cfgPerguntar" role="switch"><span class="trilho" aria-hidden="true"></span>Perguntar onde salvar a cada download</label>
         <label class="interruptor"><input type="checkbox" id="cfgLetras" role="switch" checked><span class="trilho" aria-hidden="true"></span>Baixar a letra das músicas (dentro do arquivo e em .lrc)</label>
         <label class="interruptor"><input type="checkbox" id="cfgSincAuto" role="switch"><span class="trilho" aria-hidden="true"></span>Com “vídeo e música juntos”, já fazer o clipe sincronizado com a música</label>
-        <label class="interruptor"><input type="checkbox" id="cfgLoginNav" role="switch"><span class="trilho" aria-hidden="true"></span>Se o YouTube pedir verificação, usar o login do seu navegador (Firefox, Edge, Chrome…)<small style="display:block;color:var(--fraco)">Alguns antivírus estranham e podem apagar o app. Se acontecer, restaure no antivírus e marque como permitido.</small></label>
+        <label class="interruptor"><input type="checkbox" id="cfgLoginNav" role="switch" checked><span class="trilho" aria-hidden="true"></span>Se o YouTube pedir verificação, usar o login do seu navegador (Firefox, Edge, Chrome…)</label>
       </div>
       <div class="cfg-lista">
         <div class="cartao cfg-linha"><div><b>Cor de destaque</b><small>A cor dos botões principais e do que está selecionado.</small></div>
@@ -5158,7 +5158,7 @@ async function iniciarApp() {
   $("#cfgPerguntar").checked = ini.cfg.perguntar_pasta === true;
   $("#cfgLetras").checked = ini.cfg.letras !== false;
   $("#cfgSincAuto").checked = !!ini.cfg.sincronizar_auto;
-  $("#cfgLoginNav").checked = !!ini.cfg.login_navegador;
+  $("#cfgLoginNav").checked = ini.cfg.login_navegador !== false;
   if (ini.cfg.celular_auto) api().celular_ligar().then(r => { if (r && !r.erro) celInfo(r); });
   const abrir = ini.abrir || [];
   if (abrir.length && abrir.every(a => a.tipo === "pdf")) {

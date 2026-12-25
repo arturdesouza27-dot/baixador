@@ -792,7 +792,7 @@ class Api:
                 "perguntar_pasta": bool(self._cfg.get("perguntar_pasta", False)),
                 "letras": bool(self._cfg.get("letras", True)),
                 "sincronizar_auto": bool(self._cfg.get("sincronizar_auto", False)),
-                "login_navegador": bool(self._cfg.get("login_navegador", False)),
+                "login_navegador": bool(self._cfg.get("login_navegador", True)),
                 "pastas": self.pastas(),
             },
             "atualizado": "--atualizado" in sys.argv,
@@ -4026,7 +4026,7 @@ $c = $tm.GetCurrentAccessPointConfiguration()
         outro tipo de acesso e, se a pessoa deixar, o login que ela já tem no navegador."""
         jeitos = [({"extractor_args": {"youtube": {"player_client": ["tv_simply", "web_embedded", "android_vr"]}}},
                    "outro tipo de acesso")]
-        if self._cfg.get("login_navegador", False):   # desligado de fábrica: antivírus estranham ler o navegador
+        if self._cfg.get("login_navegador", True):
             loc, roam = os.environ.get("LOCALAPPDATA", ""), os.environ.get("APPDATA", "")
             casa = os.path.expanduser("~")
             nav = [("firefox", "Firefox", [os.path.join(roam, "Mozilla", "Firefox", "Profiles"),
@@ -4080,9 +4080,6 @@ $c = $tm.GetCurrentAccessPointConfiguration()
                 return r
             except Exception as e:  # noqa: BLE001
                 diagnostico.passo(f"youtube: {rotulo} não serviu: {limpar_erro(e)[:120]}")
-        if not self._cfg.get("login_navegador", False):
-            raise RuntimeError("O YouTube pediu uma verificação. Espere uns minutos e use “Tentar de novo”. "
-                               "Se continuar, ligue em Configurações → Geral “usar o login do seu navegador”.")
         raise primeiro
 
     def _baixar_video(self, it):
